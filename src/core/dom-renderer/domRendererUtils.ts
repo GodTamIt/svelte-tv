@@ -224,22 +224,6 @@ export function nodeHasTextureSource(node: DOMNode): boolean {
   );
 }
 
-/**
- * Normalize a `boundsMargin` value (scalar or per-side tuple) into a
- * `[top, right, bottom, left]` tuple.
- */
-export function normalizeBoundsMargin(
-  margin: number | number[] | null | undefined,
-): [number, number, number, number] {
-  if (margin == null) return [0, 0, 0, 0];
-  if (Array.isArray(margin) === false) {
-    const m = (margin as number) || 0;
-    return [m, m, m, m];
-  }
-  const arr = margin as number[];
-  return [arr[0] || 0, arr[1] || 0, arr[2] || 0, arr[3] || 0];
-}
-
 export function computeRenderStateForNode(
   node: DOMNode,
 ): lng.CoreNodeRenderState | null {
@@ -255,7 +239,9 @@ export function computeRenderStateForNode(
   const rootRight = rootLeft + rootWidth;
   const rootBottom = rootTop + rootHeight;
 
-  const margin = normalizeBoundsMargin(node.stage.renderer.boundsMargin);
+  const margin = node.stage.renderer.boundsMargin;
+  const sides = Array.isArray(margin) ? margin : null;
+  const uniform = typeof margin === "number" ? margin || 0 : 0;
 
   const width = node.props.w ?? 0;
   const height = node.props.h ?? 0;
@@ -265,10 +251,10 @@ export function computeRenderStateForNode(
   const right = left + width;
   const bottom = top + height;
 
-  const expandedLeft = rootLeft - margin[3];
-  const expandedTop = rootTop - margin[0];
-  const expandedRight = rootRight + margin[1];
-  const expandedBottom = rootBottom + margin[2];
+  const expandedLeft = rootLeft - (sides?.[3] || uniform);
+  const expandedTop = rootTop - (sides?.[0] || uniform);
+  const expandedRight = rootRight + (sides?.[1] || uniform);
+  const expandedBottom = rootBottom + (sides?.[2] || uniform);
 
   const intersectsBounds =
     right >= expandedLeft &&

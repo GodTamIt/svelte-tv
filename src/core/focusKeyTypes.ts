@@ -34,18 +34,28 @@ export interface FocusNode {
 }
 
 export type KeyNameOrKeyCode = string | number;
+type KeyMapping = KeyNameOrKeyCode | KeyNameOrKeyCode[] | null;
 
 export interface DefaultKeyMap {
-  Left: KeyNameOrKeyCode | KeyNameOrKeyCode[] | null;
-  Right: KeyNameOrKeyCode | KeyNameOrKeyCode[] | null;
-  Up: KeyNameOrKeyCode | KeyNameOrKeyCode[] | null;
-  Down: KeyNameOrKeyCode | KeyNameOrKeyCode[] | null;
-  Enter: KeyNameOrKeyCode | KeyNameOrKeyCode[] | null;
-  Last: KeyNameOrKeyCode | KeyNameOrKeyCode[] | null;
+  Left: KeyMapping;
+  Right: KeyMapping;
+  Up: KeyMapping;
+  Down: KeyMapping;
+  Enter: KeyMapping;
+  Last: KeyMapping;
+  MediaPlayPause: KeyMapping;
+  MediaPlay: KeyMapping;
+  MediaPause: KeyMapping;
+  MediaStop: KeyMapping;
+  MediaRewind: KeyMapping;
+  MediaFastForward: KeyMapping;
+  MediaTrackPrevious: KeyMapping;
+  MediaTrackNext: KeyMapping;
+  MediaRecord: KeyMapping;
 }
 
 export interface KeyMap extends DefaultKeyMap {
-  [key: string]: KeyNameOrKeyCode | KeyNameOrKeyCode[] | null;
+  [key: string]: KeyMapping;
 }
 
 export type EventHandlers<Map> = {

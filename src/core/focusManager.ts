@@ -42,6 +42,25 @@ const defaultKeyMapEntries: KeyMapEntries = Object.assign(Object.create(null), {
   10009: "Back",
   Escape: "Escape",
   27: "Escape",
+  MediaPlayPause: "MediaPlayPause",
+  MediaPlay: "MediaPlay",
+  MediaPause: "MediaPause",
+  MediaStop: "MediaStop",
+  MediaRewind: "MediaRewind",
+  MediaFastForward: "MediaFastForward",
+  MediaTrackPrevious: "MediaTrackPrevious",
+  MediaTrackNext: "MediaTrackNext",
+  MediaRecord: "MediaRecord",
+  // Older Samsung TVs expose transport keys only by code.
+  10252: "MediaPlayPause",
+  415: "MediaPlay",
+  19: "MediaPause",
+  413: "MediaStop",
+  412: "MediaRewind",
+  417: "MediaFastForward",
+  10232: "MediaTrackPrevious",
+  10233: "MediaTrackNext",
+  416: "MediaRecord",
 });
 
 const flattenKeyMap = (keyMap: Partial<KeyMap>): KeyMapEntries => {
@@ -401,7 +420,8 @@ const updateFocusPath = (
 };
 
 let lastGlobalKeyPressTime = 0;
-let lastPressedKey: KeyNameOrKeyCode | undefined;
+let lastPressedName: KeyNameOrKeyCode | undefined;
+let lastPressedCode: KeyNameOrKeyCode | undefined;
 
 const nowMs = () => globalThis.performance?.now?.() ?? Date.now();
 
@@ -424,9 +444,15 @@ const propagateKeyPress = (
   isUp: boolean = false,
 ): boolean => {
   const currentTime = nowMs();
-  const key: KeyNameOrKeyCode = e.key || e.keyCode;
-  const sameKey = lastPressedKey === key;
-  if (!isUp) lastPressedKey = key;
+  let sameKey = false;
+  if (!isUp) {
+    const name = keyNameId(e);
+    const code = keyCodeId(e);
+    sameKey = (name !== undefined && name === lastPressedName) ||
+      (code !== undefined && code === lastPressedCode);
+    lastPressedName = name;
+    lastPressedCode = code;
+  }
 
   if (!isUp && Config.throttleInput) {
     if (
@@ -448,7 +474,7 @@ const propagateKeyPress = (
 
   // Keyup events don't trigger focus changes, so don't record their key.
   if (!isUp) {
-    _pendingHistoryKey.keyPressed = key;
+    _pendingHistoryKey.keyPressed = e.key || e.keyCode;
     _pendingHistoryKey.mappedKey = mappedEvent;
   }
 

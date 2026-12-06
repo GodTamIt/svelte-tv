@@ -6,5 +6,6 @@
   <icon src="icon.png"/>
   <tizen:application id="SvelteTV00.gallery" package="SvelteTV00" required_version="3.0"/>
   <tizen:profile name="tv-samsung"/>
+  <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
   <tizen:setting screen-orientation="landscape" context-menu="disable" hwkey-event="enable"/>
 </widget>

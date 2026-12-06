@@ -34,6 +34,11 @@ export default defineConfig(({ mode }) => {
     plugins: [
       legacyProps(),
       svelteTV(),
+      hostAssets(new URL("../../", import.meta.url), ["LICENSE", "NOTICE", "LICENSES/Apache-2.0.txt"], "notices"),
+      // The renderer does not export its package.json.
+      hostAssets(new URL("../../node_modules/@solidtv/renderer/", import.meta.url), ["LICENSE", "NOTICE"], "notices/@solidtv/renderer"),
+      hostAssets(new URL(".", import.meta.resolve("svelte/package.json")), ["LICENSE.md"], "notices/svelte"),
+      !native && hostAssets(new URL(".", import.meta.resolve("core-js/package.json")), ["LICENSE"], "notices/core-js"),
       target === "tizen" && hostAssets(new URL("../../hosts/tizen/", import.meta.url), ["config.xml", "icon.png"]),
       target === "webos" && hostAssets(new URL("../../hosts/webos/", import.meta.url), ["appinfo.json", "icon.png", "largeIcon.png"]),
       target === "firebolt" && hostAssets(new URL(".", import.meta.resolve("@firebolt-js/sdk/package.json")), ["LICENSE", "NOTICE"]),

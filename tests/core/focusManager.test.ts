@@ -254,6 +254,24 @@ it.each(["global", "element"])("does not let a release change the key used for %
   expect(leaf.onRight).toHaveBeenCalledTimes(1);
 });
 
+it.each(["global", "element"])("uses remote codes for %s throttling when the key name is missing", (scope) => {
+  const target = new NativeTarget();
+  const leaf = new ElementNode("view");
+  leaf.onLeft = vi.fn(() => true);
+  leaf.onUp = vi.fn(() => true);
+  if (scope === "global") Config.throttleInput = 10_000;
+  else leaf.throttleInput = 10_000;
+  setActiveElementCore(leaf);
+  dispose = useFocusManager(undefined, target);
+
+  target.dispatch("keydown", { key: "ArrowLeft", keyCode: 37, repeat: false });
+  target.dispatch("keydown", { key: "Unidentified", keyCode: 37, repeat: true });
+  target.dispatch("keydown", { key: "Unidentified", keyCode: 38, repeat: false });
+
+  expect(leaf.onLeft).toHaveBeenCalledOnce();
+  expect(leaf.onUp).toHaveBeenCalledOnce();
+});
+
 it("maps remote key codes on engines without KeyboardEvent.key", () => {
   const target = new NativeTarget();
   const leaf = new ElementNode("view");
@@ -271,6 +289,29 @@ it("maps remote key codes on engines without KeyboardEvent.key", () => {
   expect(leaf.onUp).toHaveBeenCalledTimes(1);
   expect(leaf.onEnter).toHaveBeenCalledTimes(1);
   expect(leaf.onBack).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+  { key: "MediaPlayPause", keyCode: 0 },
+  { key: "Unidentified", keyCode: 10252 },
+])("routes play/pause from a modern or legacy host: $key/$keyCode", (identity) => {
+  const target = new NativeTarget();
+  const leaf = new ElementNode("view");
+  leaf.onMediaPlayPause = vi.fn(() => true);
+  leaf.onMediaPlayPauseRelease = vi.fn(() => true);
+  setActiveElementCore(leaf);
+  dispose = useFocusManager(undefined, target);
+  const press = { ...identity, repeat: false, preventDefault: vi.fn() };
+  const release = { ...press, preventDefault: vi.fn() };
+  Config.preventDefaultOnHandledKeys = true;
+
+  target.dispatch("keydown", press);
+  target.dispatch("keyup", release);
+
+  expect(leaf.onMediaPlayPause).toHaveBeenCalledExactlyOnceWith(press, leaf, leaf, "MediaPlayPause");
+  expect(leaf.onMediaPlayPauseRelease).toHaveBeenCalledExactlyOnceWith(release, leaf, leaf, "MediaPlayPause");
+  expect(press.preventDefault).toHaveBeenCalledOnce();
+  expect(release.preventDefault).toHaveBeenCalledOnce();
 });
 
 it("releases a key mapped by name when its key-up carries only the code", () => {

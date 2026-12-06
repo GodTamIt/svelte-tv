@@ -14,6 +14,17 @@ From the repository root, run `npm ci` with Node 24. Each `npm run build -- --mo
 
 The classic files and browser fallback must parse as ES5. This checks syntax, not device APIs: verify first paint, text, remote input, and Back on the oldest hardware you intend to ship. For browser and DOM previews, serve the output directory over HTTP rather than opening the HTML as a local file.
 
+## Network access in consuming apps
+
+The gallery uses bundled assets. Keep its manifests and Android asset interceptor offline; configure network access in the consuming app's own hosts. For NoFlex, carry over the network policy from its existing hosts when replacing the scene framework.
+
+- **Android:** Add `android.permission.INTERNET` in the app manifest. Keep the intercepted HTTPS asset origin for bundled files, but let permitted HTTPS API and media requests reach the network rather than returning the gallery's offline 404. Keep top-level WebView navigation restricted. Plain HTTP LAN servers need a separate app-specific transport policy; the Internet permission does not allow cleartext or mixed content.
+- **Tizen:** Add the `http://tizen.org/privilege/internet` privilege and `<access origin="…"/>` entries for the required origins in the app's [`config.xml`](https://developer.samsung.com/smarttv/develop/faq/networking-and-connectivity.html).
+- **webOS and hosted browsers:** Ordinary HTTP(S) requests do not require a webOS Luna permission. Configure the API for the app's actual origin and any CORS preflights, and check the operator policy for hosted TV deployments.
+- **iOS and tvOS:** Keep HTTPS by default. Configure App Transport Security exceptions only where needed. If the iOS app connects to a LAN server, supply `NSLocalNetworkUsageDescription`; add `NSBonjourServices` if it browses for Bonjour services.
+
+On the target device, verify both the API request and media playback. Manifest permissions do not fix CORS, mixed content, or an unreachable LAN server.
+
 ## Tizen
 
 Install Tizen Studio with the TV extension and Samsung Certificate Extension. Enable TV developer mode, connect the target in Device Manager and create an active signing profile. If needed, change the package/application IDs in `hosts/tizen/config.xml` before building.

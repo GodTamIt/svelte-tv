@@ -5,8 +5,35 @@ import { startGallery } from "./main.js";
 declare const __GALLERY_TARGET__: "browser" | "dom" | "tizen" | "webos" | "android" | "firebolt";
 
 type TizenWindow = Window & {
-  tizen?: { application: { getCurrentApplication(): { exit(): void } } };
+  tizen?: {
+    application: { getCurrentApplication(): { exit(): void } };
+    tvinputdevice?: {
+      getSupportedKeys(): { name: string }[];
+      registerKey(name: string): void;
+    };
+  };
 };
+
+function registerTizenMediaKeys() {
+  const mediaKeys = [
+    "MediaPlayPause", "MediaPlay", "MediaPause", "MediaStop", "MediaRewind",
+    "MediaFastForward", "MediaTrackPrevious", "MediaTrackNext",
+  ];
+  try {
+    const input = (window as TizenWindow).tizen?.tvinputdevice;
+    if (!input || typeof input.registerKey !== "function") return;
+    for (const { name } of input.getSupportedKeys()) {
+      if (mediaKeys.indexOf(name) === -1) continue;
+      try {
+        input.registerKey(name);
+      } catch {
+        // A rejected key must not stop registration of the remaining keys.
+      }
+    }
+  } catch {
+    // A preview or restricted host can lack access to the input device API.
+  }
+}
 
 const status = document.getElementById("boot-status");
 
@@ -23,6 +50,8 @@ if (__GALLERY_TARGET__ === "tizen" || __GALLERY_TARGET__ === "webos") {
     }
   });
 }
+
+if (__GALLERY_TARGET__ === "tizen") registerTizenMediaKeys();
 
 startGallery({ backend: __GALLERY_TARGET__ === "dom" ? "dom" : "webgl" }).then(({ renderer }) => {
   status?.remove();

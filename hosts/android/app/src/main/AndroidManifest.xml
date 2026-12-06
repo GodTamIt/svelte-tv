@@ -9,7 +9,7 @@
         android:banner="@drawable/gallery_banner"
         android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen"
         android:hardwareAccelerated="true"
-        android:enableOnBackInvokedCallback="false"
+        android:enableOnBackInvokedCallback="true"
         android:usesCleartextTraffic="false"
         android:allowBackup="false">
         <!-- A gamepad, a resolution switch or match-content would otherwise

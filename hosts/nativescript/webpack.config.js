@@ -11,6 +11,7 @@ module.exports = (env) => {
   if (!existsSync(scene)) throw new Error("Run npm run scene before invoking NativeScript");
   webpack.init(env);
   webpack.Utils.addCopyRule({ from: resolve(dist, "fonts"), to: "fonts" });
+  webpack.Utils.addCopyRule({ from: resolve(dist, "notices"), to: "notices" });
   webpack.chainWebpack((config) => {
     config.resolve.alias.set("gallery-scene$", scene);
     // The Vite output lives outside this package and would otherwise load the web copy.

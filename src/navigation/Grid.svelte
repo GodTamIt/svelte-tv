@@ -42,31 +42,36 @@
     ref?.(node);
   }
 
-  function focus() {
-    const node = view?.children[focusedIndex];
+  function focusAt(index: number) {
+    const node = view?.children[index];
     if (!view || !(node instanceof ElementNode) || node.skipFocus || hasFocus(node)) return false;
+    focusedIndex = index;
     node.setFocus();
-    onSelectedChanged?.call(view, focusedIndex, view, node);
+    onSelectedChanged?.call(view, index, view, node);
     return true;
+  }
+
+  function focus() {
+    return focusAt(focusedIndex);
   }
 
   function move(delta: number, horizontal = false) {
     if (!items.length) return false;
+    const step = Math.abs(delta);
+    const first = horizontal ? Math.floor(focusedIndex / columns) * columns : focusedIndex % columns;
+    const last = horizontal
+      ? Math.min(first + columns, items.length) - 1
+      : first + Math.floor((items.length - 1 - first) / columns) * columns;
     let index = focusedIndex + delta;
-    if (horizontal) {
-      const first = Math.floor(focusedIndex / columns) * columns;
-      const last = Math.min(first + columns, items.length) - 1;
+    for (let visited = first; visited <= last; visited += step, index += delta) {
       if (index < first || index > last) {
-        if (!looping) return false;
+        if (!looping) break;
         index = delta < 0 ? last : first;
       }
-    } else if (index < 0 || index >= items.length) {
-      if (!looping) return false;
-      index = focusedIndex % columns;
-      if (delta < 0) index += Math.floor((items.length - 1 - index) / columns) * columns;
+      if (index === focusedIndex) break;
+      if (focusAt(index)) return true;
     }
-    focusedIndex = index;
-    return focus();
+    return false;
   }
 
   function scrollToIndex(index: number, options?: { noFocus?: boolean }) {
