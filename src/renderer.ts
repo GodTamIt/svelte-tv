@@ -5,6 +5,7 @@ import type { INode } from "@solidtv/renderer";
 import { ElementNode, enqueueDelete } from "./core/elementNode.js";
 import { TextNode } from "./core/nodeTypes.js";
 import { isElementText } from "./core/utils.js";
+import { sceneTransition, type TransitionSource } from "./transition/runtime.js";
 import type { DOMNode } from "./core/dom-renderer/domRenderer.js";
 import type {} from "./elements.js";
 
@@ -81,6 +82,9 @@ function insert(parent: SceneParent, node: SceneChild | SceneFragment, anchor: S
   const position = index < 0 ? end : index;
   list.splice(position, 0, node);
   parents.set(node, parent);
+  if (node instanceof ElementNode && node._queueDelete !== undefined && node._queueDelete < 0) {
+    enqueueDelete(node, 1);
+  }
 
   if (parent instanceof ElementNode && participates(parent, node)) {
     let before: ElementNode | TextNode | null = null;
@@ -93,24 +97,21 @@ function insert(parent: SceneParent, node: SceneChild | SceneFragment, anchor: S
     }
     // Removal keeps the backend node attached until the delete queue flushes.
     const alreadyInHost = node instanceof ElementNode && node.rendered && node.lng.parent === parent.lng;
-    // A keyed move within one parent; a detach and reattach goes through remove() first.
     const moved = previous === parent && node instanceof ElementNode && node.rendered;
     parent.insertChild(node, before);
-    if (node instanceof ElementNode) {
-      if (node._queueDelete !== undefined && node._queueDelete < 0) enqueueDelete(node, 1);
-      if (parent.rendered) {
-        if (!moved) node.render(true);
-        if (before instanceof ElementNode || alreadyInHost) {
-          reorderRendered(parent, node, before instanceof ElementNode ? before : null);
-        }
-      } else if (node.rendered) {
-        parent._hasRenderedChildren = true;
+    if (node instanceof ElementNode && parent.rendered) {
+      if (!moved) node.render(true);
+      if (before instanceof ElementNode || alreadyInHost) {
+        reorderRendered(parent, node, before instanceof ElementNode ? before : null);
       }
     }
     updateText(parent);
-  } else if (previous instanceof ElementNode && participates(previous, node)) {
-    previous.removeChild(node);
-    node.parent = undefined;
+  } else {
+    if (previous instanceof ElementNode && participates(previous, node)) {
+      previous.removeChild(node);
+      node.parent = undefined;
+    }
+    if (node instanceof ElementNode) node._parkRendered();
   }
 
   if (previous instanceof ElementNode && previous !== parent && node instanceof TextNode) {
@@ -150,12 +151,13 @@ function handlerKey(type: string, options?: boolean | { capture?: boolean }) {
   return (capture ? "onCapture" : "on") + type.charAt(0).toUpperCase() + type.slice(1);
 }
 
-// `svelteTV()` renames scene handler attributes so Svelte assigns them
-// instead of wrapping them as listeners; see src/build/sceneHandlers.js.
-const HANDLER_PREFIX = "scene-";
+// `scenePreprocess()` renames scene handler attributes so Svelte assigns them
+// instead of wrapping them as listeners, and turns transition directives into
+// attributes; see src/build/sceneMarkup.js.
+const SCENE_PREFIX = "scene-";
 
 function sceneKey(key: string) {
-  return key.startsWith(HANDLER_PREFIX) ? key.slice(HANDLER_PREFIX.length) : key;
+  return key.startsWith(SCENE_PREFIX) ? key.slice(SCENE_PREFIX.length) : key;
 }
 
 function removeAttribute(node: ElementNode, key: string) {
@@ -175,6 +177,10 @@ function setAttribute(node: ElementNode, key: string, value: unknown) {
   key = sceneKey(key);
   if (key === "_sceneProps") {
     setSceneProps(node, value as Record<string, unknown>);
+    return;
+  }
+  if (key.startsWith("transition-")) {
+    if (typeof value === "function") sceneTransition(node, key, value as TransitionSource);
     return;
   }
   if (value == null) {

@@ -54,6 +54,7 @@ import { NodeType, TextNode } from "./nodeTypes.js";
 import {
   clearDestroyedFocus,
   isDestroyedFocusTarget,
+  isParkedFocusTarget,
   setActiveElementCore,
   type ForwardFocusHandler,
   type FocusNode,
@@ -77,11 +78,31 @@ let lateLayoutStage: typeof renderer.stage | undefined;
 let lateLayoutCallback: (() => void) | undefined;
 let nextActiveElement: ElementNode | null = null;
 const deferredAutofocus = new Set<ElementNode>();
+const afterLayoutQueue: Array<() => void> = [];
 const suspendedAutofocus = new WeakMap<ElementNode, ElementNode | undefined>();
 const layoutQueue = new Set<ElementNode>();
 const layoutBatch: Array<ElementNode | undefined> = [];
 let layoutBatchLength = 0;
 const elementDeleteQueue: ElementNode[] = [];
+const parkedRoots = new Set<ElementNode>();
+
+/** @internal */
+export function hasParkedRoots(): boolean {
+  return parkedRoots.size !== 0;
+}
+
+/** @internal */
+export function disposeParkedRoots(backend: typeof renderer): void {
+  if (backend !== renderer) return;
+  // Svelte can skip a subtree's remove calls when it removes an enclosing node.
+  // The backend's root walk cannot reach parked roots, and an explicit removal
+  // may already be waiting on its onDestroy hook.
+  try {
+    for (const node of parkedRoots) node._destroy();
+  } finally {
+    parkedRoots.clear();
+  }
+}
 
 export function enqueueDelete(node: ElementNode, n: number): void {
   if (node._queueDelete === undefined) {
@@ -140,6 +161,7 @@ function runPostMutation() {
   if (
     elementDeleteQueue.length ||
     layoutQueue.size ||
+    afterLayoutQueue.length ||
     deferredAutofocus.size ||
     nextActiveElement !== null ||
     ancestryChanged
@@ -171,14 +193,27 @@ function drainPostMutation() {
     }
   }
 
+  if (afterLayoutQueue.length) {
+    const callbacks = afterLayoutQueue.splice(0);
+    for (const callback of callbacks) callback();
+  }
+
   // Resolve autofocus after the renderer has applied subtree visibility and layout.
   let autofocus: ElementNode | undefined;
   for (const node of deferredAutofocus) {
     if (!node.autofocus || isDestroyedFocusTarget(node)) continue;
     let scope: ElementNode | undefined = node;
-    while (scope && !suspendedAutofocus.has(scope)) scope = scope.parent;
-    if (scope) suspendedAutofocus.set(scope, node);
-    else autofocus = node;
+    for (; scope; scope = scope.parent) {
+      if (suspendedAutofocus.has(scope)) {
+        suspendedAutofocus.set(scope, node);
+        break;
+      }
+      if (scope._parkedAutofocus !== undefined) {
+        scope._parkedAutofocus = node;
+        break;
+      }
+    }
+    if (!scope) autofocus = node;
   }
   deferredAutofocus.clear();
   autofocus?.setFocus();
@@ -194,6 +229,12 @@ function drainPostMutation() {
 
 function queueAutofocus(node: ElementNode) {
   deferredAutofocus.add(node);
+  schedulePostMutation();
+}
+
+/** Runs `callback` once the pending deletions and layout have applied, before autofocus. */
+export function afterLayout(callback: () => void): void {
+  afterLayoutQueue.push(callback);
   schedulePostMutation();
 }
 
@@ -496,7 +537,8 @@ export interface ElementNode extends RendererNode, FocusNode {
   _flexBaseSize?: number;
   /** The main-axis size flex last wrote to this item. */
   _flexSize?: number;
-  _hasRenderedChildren?: boolean;
+  /** @internal Null while parked without a pending autofocus target. */
+  _parkedAutofocus?: ElementNode | null;
   _effects?: Record<string, any>;
   /** The props of a shader convertToShader made, kept to swap its type. */
   _shaderProps?: Record<string, unknown>;
@@ -903,6 +945,14 @@ export interface ElementNode extends RendererNode, FocusNode {
    * @see https://solid-tv.github.io/solid/#/primitives/KeepAlive
    */
   onRemove?: (this: ElementNode, el: ElementNode) => void;
+  /** Called as a `transition:` or `in:` transition starts. */
+  onIntroStart?: (this: ElementNode, el: ElementNode) => void;
+  /** Called as a `transition:` or `in:` transition finishes. */
+  onIntroEnd?: (this: ElementNode, el: ElementNode) => void;
+  /** Called as a `transition:` or `out:` transition starts. */
+  onOutroStart?: (this: ElementNode, el: ElementNode) => void;
+  /** Called as a `transition:` or `out:` transition finishes, before the node goes. */
+  onOutroEnd?: (this: ElementNode, el: ElementNode) => void;
   /**
    * Listen to Events coming from the renderer
    * @param NodeEvents
@@ -990,7 +1040,7 @@ export class ElementNode {
     this._containsFlexGrow = undefined;
     this._flexBaseSize = undefined;
     this._flexSize = undefined;
-    this._hasRenderedChildren = undefined;
+    this._parkedAutofocus = undefined;
     this._effects = undefined;
     this._shaderProps = undefined;
     this._shaderFeatures = undefined;
@@ -1101,11 +1151,38 @@ export class ElementNode {
     const previous = this._parent;
     this._parent = p;
     if (this.rendered) {
-      if (p?.rendered) this.lng.parent = (p.lng as IRendererNode) ?? null;
+      if (p?.rendered) this._attachRendered(p);
+      else if (p) this._parkRendered();
       if (previous !== p) {
         ancestryChanged = true;
         schedulePostMutation();
       }
+    }
+  }
+
+  /** @internal A move offscreen keeps the backend handle and its descendants alive. */
+  _parkRendered() {
+    if (
+      !this.rendered || this._parkedAutofocus !== undefined || isDestroyedFocusTarget(this)
+    ) return;
+    this._parkedAutofocus = null;
+    parkedRoots.add(this);
+    this.lng.parent = null;
+    ancestryChanged = true;
+    schedulePostMutation();
+  }
+
+  _attachRendered(parent: ElementNode) {
+    this.lng.parent = parent.lng as IRendererNode;
+    const target = this._parkedAutofocus;
+    if (target === undefined) return;
+    parkedRoots.delete(this);
+    this._parkedAutofocus = undefined;
+    if (!target) return;
+    for (let node: ElementNode | undefined = target; node; node = node.parent) {
+      if (node !== this) continue;
+      queueAutofocus(target);
+      break;
     }
   }
 
@@ -1183,11 +1260,6 @@ export class ElementNode {
     } else if (node.parent) {
       // Moving from another parent: remove it there first.
       node.parent.removeChild(node);
-
-      // We're inserting a node thats been rendered into a node that hasn't been
-      if (!this.rendered) {
-        this._hasRenderedChildren = true;
-      }
     }
 
     node.parent = this;
@@ -1381,6 +1453,7 @@ export class ElementNode {
   }
 
   setFocus(): void {
+    if (isParkedFocusTarget(this)) return;
     if (this.rendered) {
       // can be 0
       if (this.forwardFocus !== undefined) {
@@ -1457,7 +1530,11 @@ export class ElementNode {
   _destroy() {
     this._endAnimationChain();
     if (isINode(this.lng)) {
-      this.lng.destroy();
+      if (!this.lng.destroyed) this.lng.destroy();
+      if (this._parkedAutofocus !== undefined) {
+        parkedRoots.delete(this);
+        this._parkedAutofocus = undefined;
+      }
       schedulePostMutation();
     }
   }
@@ -1844,8 +1921,8 @@ export class ElementNode {
     }
 
     if (this.rendered) {
-      // This happens if Array of items is reordered to reuse elements.
-      // We return after layout is queued so the change can trigger layout updates.
+      // Attach retained and new children in the same order when a parent first renders.
+      if (this._parkedAutofocus !== undefined) this._attachRendered(parent);
       this.onRender?.(this);
       return;
     }
@@ -2024,16 +2101,6 @@ export class ElementNode {
       node.lng = renderer.createNode(
         props as Partial<INodeProps> & Partial<IRendererNodeProps>,
       );
-
-      if (node._hasRenderedChildren) {
-        node._hasRenderedChildren = false;
-
-        for (const child of node.children) {
-          if (isElementNode(child) && isINode(child.lng)) {
-            child.lng.parent = node.lng as INode;
-          }
-        }
-      }
     }
 
     node.rendered = true;

@@ -2,6 +2,7 @@
 
 <script lang="ts">
   import { View, Text, Row, Column } from "svelte-tv";
+  import { fade } from "svelte-tv/transition";
   import { plates, type Plate } from "./plates.js";
 
   const bg = 0x07080bff, surface = 0x171a1eff, ink = 0xf4f5f1ff;
@@ -36,12 +37,14 @@
           height={Math.round((cy + h) * width / 1000) - top} {color} />
       {/each}
       {#if annotated}
-        {#each plate.notes as note, i}
-          <View x={note.at[0] * width / 1000} y={note.at[1] * width / 1000}
-            width={44} height={44} color={bg}>
-            <Text x={12} y={5} width={32} height={36} fontSize={28} color={paper} text={i ? "B" : "A"} />
-          </View>
-        {/each}
+        <view transition:fade={{ duration: 200 }}>
+          {#each plate.notes as note, i}
+            <View x={note.at[0] * width / 1000} y={note.at[1] * width / 1000}
+              width={44} height={44} color={bg}>
+              <Text x={12} y={5} width={32} height={36} fontSize={28} color={paper} text={i ? "B" : "A"} />
+            </View>
+          {/each}
+        </view>
       {/if}
     {/snippet}
   </View>

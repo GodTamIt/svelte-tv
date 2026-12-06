@@ -8,6 +8,7 @@ import { initClickInspector } from "./clickInspector.js";
 import { Config, DOM_RENDERING } from "./config.js";
 import { DOMRendererMain, loadFontToDom } from "./dom-renderer/domRenderer.js";
 import type { DomRendererMainSettings } from "./dom-renderer/domRendererTypes.js";
+import { disposeParkedRoots } from "./elementNode.js";
 import type { FontLoadOptions } from "./intrinsicTypes.js";
 
 export type SdfFontType = "ssdf" | "msdf";
@@ -113,7 +114,11 @@ export function startLightningRenderer(
 /** @internal */
 export function destroyLightningRenderer(backend: typeof renderer) {
   try {
-    backend.destroy();
+    try {
+      disposeParkedRoots(backend);
+    } finally {
+      backend.destroy();
+    }
   } finally {
     // Like before startup, the renderer binding is only valid inside an active scene.
     if (renderer === backend) renderer = undefined!;

@@ -54,7 +54,6 @@ Use `View` and `Text` when passing scene `style` objects or spreading node props
 | --- | --- |
 | `LazyRow` (`Lazy`) and `LazyColumn` | Take `each`, a `children(item, index)` snippet, `upCount`, and the corresponding navigation props. `buffer`, `delay`, `sync`, `eagerLoad`, and `noRefocus` tune loading. These grow a prefix of the list; use `VirtualRow`/`VirtualColumn` for a moving window. |
 | `Image` | A `View` with `src`, optional `placeholder`, and optional `fallback` on failure. Requests and texture events depend on the backend. |
-| `FadeInOut` (`Fade`) | Toggles a `View` with `when`; `transition` configures the fade on backends that support animation. |
 | `Marquee`, `MarqueeText` | Scroll overflowing text when `marquee` is true. `Marquee` clips to its view width and takes `textProps`; `MarqueeText` takes `clipWidth` directly. Animation requires the renderer's text measurement and animation support. |
 | `Border`, `borderBox(node, options?)` | `Border` renders a frame; `borderBox` installs a focus-driven frame on an `ElementNode` and returns `update()` and `destroy()` handles. |
 | `FPSCounter`, `setupFPS({ renderer })`, `resetCounter()` | The counter reads renderer metrics. `setupFPS` binds listeners and returns their disposer; metrics depend on the backend. |

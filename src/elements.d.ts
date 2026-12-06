@@ -26,4 +26,12 @@ declare global {
     function createElement(tag: "view" | "node", attrs: SceneView): ElementNode;
     function createElement(tag: "text", attrs: SceneText): ElementNode;
   }
+
+  // Tools such as svelte-check type the node a directive receives by tag
+  // name, through ElementTagNameMap, which takes an HTML tag over an SVG one.
+  interface HTMLElementTagNameMap {
+    view: ElementNode;
+    text: ElementNode;
+    node: ElementNode;
+  }
 }

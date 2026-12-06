@@ -17,6 +17,7 @@
     "./focusManager": "./src/core/focusManager.ts",
     "./shaders": "./src/core/shaders.ts",
     "./devtools": "./src/devtools/index.ts",
+    "./transition": "./src/transition/index.ts",
     "./vite": { "types": "./src/vite.d.ts", "default": "./src/vite.js" },
     "./build": { "types": "./src/build/index.d.ts", "default": "./src/build/index.js" },
     "./legacy": { "types": "./src/legacy/plugin.d.ts", "default": "./src/legacy/plugin.js" },

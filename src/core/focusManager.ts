@@ -10,7 +10,7 @@ import type {
   IRendererStage,
 } from "./dom-renderer/domRendererTypes.js";
 export type * from "./focusKeyTypes.js";
-import type { ElementNode } from "./elementNode.js";
+import { hasParkedRoots, type ElementNode } from "./elementNode.js";
 import type { KeyNameOrKeyCode, KeyMap } from "./focusKeyTypes.js";
 import { isFunction } from "./utils.js";
 import { activeElement, setActiveElement } from "./activeElement.js";
@@ -263,7 +263,7 @@ export const printFocusHistory = (count: number): void => {
  * through the focus-path logic.
  */
 export const setActiveElementCore = (elm: ElementNode) => {
-  if (isDestroyedFocusTarget(elm)) return;
+  if (isDestroyedFocusTarget(elm) || isParkedFocusTarget(elm)) return;
   untrack(() => {
     const prev = activeElement();
     if (elm === prev) return;
@@ -282,6 +282,25 @@ export const [focusPath, setFocusPath] = createFocusSignal<ElementNode[]>([]);
 export function isDestroyedFocusTarget(node: ElementNode): boolean {
   const handle = node.lng as INode;
   return handle.destroyed || handle.stage?.root?.destroyed === true;
+}
+
+/** @internal */
+export function isParkedFocusTarget(node: ElementNode): boolean {
+  if (!hasParkedRoots()) return false;
+  for (let current: ElementNode | undefined = node; current; current = current.parent) {
+    if (current._parkedAutofocus !== undefined) return true;
+  }
+  return false;
+}
+
+function isBlockedFocusPath(path: ElementNode[]): boolean {
+  if (!hasParkedRoots()) return false;
+  // The leaf can move again before the published path drops its old ancestor.
+  for (let i = 0; i < path.length; i++) {
+    const node = path[i]!;
+    if (node._parkedAutofocus !== undefined || node.parent !== path[i + 1]) return true;
+  }
+  return false;
 }
 
 function dropDestroyedFocusState(node: ElementNode) {
@@ -311,18 +330,22 @@ export function clearDestroyedFocus(): void {
   untrack(() => {
     const path = focusPath();
     const leaf = path[0];
-    if (leaf && isDestroyedFocusTarget(leaf)) {
-      // A refetch can rebuild every item under a row. Hand focus to the nearest
-      // ancestor still in the scene, whose forwardFocus picks a surviving child;
-      // an empty path would leave the remote with nothing to dispatch to.
+    const parked = leaf !== undefined && isParkedFocusTarget(leaf);
+    if (leaf && (parked || isDestroyedFocusTarget(leaf))) {
+      // Hand focus to the nearest ancestor still in the scene, whose forwardFocus
+      // can pick a surviving child without leaving the remote with an empty path.
       const keep = firstAttached(path);
-      for (let i = 0; i < keep; i++) {
-        const node = path[i]!;
-        if (isDestroyedFocusTarget(node)) dropDestroyedFocusState(node);
-        else node._states?.remove(Config.focusStateKey);
-      }
       const survivor = path[keep];
-      setFocusPath(path.slice(keep));
+      if (parked && survivor) {
+        updateFocusPath(survivor, leaf);
+      } else {
+        for (let i = 0; i < keep; i++) {
+          const node = path[i]!;
+          if (isDestroyedFocusTarget(node)) dropDestroyedFocusState(node);
+          else node._states?.remove(Config.focusStateKey);
+        }
+        setFocusPath(path.slice(keep));
+      }
       setActiveElement(survivor);
       if (survivor?.rendered) survivor.setFocus();
       return;
@@ -340,7 +363,9 @@ export function clearDestroyedFocus(): void {
       }
     }
     const current = activeElement();
-    if (current && isDestroyedFocusTarget(current)) setActiveElement(undefined);
+    if (current && (isDestroyedFocusTarget(current) || isParkedFocusTarget(current))) {
+      setActiveElement(undefined);
+    }
   });
 }
 
@@ -479,7 +504,7 @@ const propagateKeyPress = (
   }
 
   const fp = focusPath();
-  if (fp.length === 0) return false;
+  if (fp.length === 0 || isBlockedFocusPath(fp)) return false;
 
   // The handler prop names for this key, built at its first event. This and
   // the two walks below are written out here rather than in helpers: a

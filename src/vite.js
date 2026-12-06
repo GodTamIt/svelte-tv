@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: BSD-2-Clause
 
 import { svelte } from "@sveltejs/vite-plugin-svelte";
-import { sceneHandlers } from "./build/sceneHandlers.js";
+import { scenePreprocess } from "./build/sceneMarkup.js";
 
-export { sceneHandlers };
+export { scenePreprocess };
 
-/** Compile app components and their snippets against the same scene renderer. */
-export function svelteTV() {
+/**
+ * Compile app components and their snippets against the same scene renderer.
+ *
+ * @param {{ preprocess?: import("svelte/compiler").PreprocessorGroup | import("svelte/compiler").PreprocessorGroup[] }} [options]
+ */
+export function svelteTV({ preprocess = [] } = {}) {
   return [
     {
       name: "svelte-tv:scene",
@@ -15,8 +19,9 @@ export function svelteTV() {
         optimizeDeps: { exclude: ["svelte-tv"] },
       }),
     },
-    sceneHandlers(),
     ...svelte({
+      // This replaces any preprocess in svelte.config.js.
+      preprocess: [...(Array.isArray(preprocess) ? preprocess : [preprocess]), scenePreprocess()],
       compilerOptions: { hmr: false, experimental: { customRenderer: "svelte-tv/renderer" } },
     }),
   ];

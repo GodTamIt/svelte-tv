@@ -6,11 +6,45 @@ Use Svelte components, runes, derived state, effects, context, snippets, keyed b
 
 ## Scene nodes, not DOM nodes
 
-Use `View` and `Text` for reactive scene props, `style` objects, and spread props. For example, returning `true` from a `View`'s `onEnter` consumes the action before it reaches ancestors. The wrappers preserve these values instead of applying Svelte's HTML attribute and event semantics. `svelteTV()` does the same for handler props written on a lowercase `<view>` or `<text>`, but not for a spread onto one. A custom Vite or Vitest config lists `sceneHandlers()` from `svelte-tv/vite` before `svelte()` to get this. A style object supplies initial defaults; use explicit props for reactive geometry and other changing values.
+Use `View` and `Text` for reactive scene props, `style` objects, and spread props. For example, returning `true` from a `View`'s `onEnter` consumes the action before it reaches ancestors. The wrappers preserve these values instead of applying Svelte's HTML attribute and event semantics. `svelteTV()` does the same for handler props written on a lowercase `<view>` or `<text>`, but not for a spread onto one. A config that calls `svelte()` directly adds `scenePreprocess()` from `svelte-tv/vite` last in its `preprocess` to get this. `svelteTV()` replaces any `preprocess` in `svelte.config.js`; pass the app's preprocessors to it as `svelteTV({ preprocess })`. A style object supplies initial defaults; use explicit props for reactive geometry and other changing values.
 
 Use `bind:ref` on the wrappers and `bind:this` on intrinsic `<view>` and `<text>` nodes. They expose `ElementNode`, which provides scene geometry, focus, and renderer-backed animation. Svelte attachments on either wrapper receive the same kind of node and can return a cleanup function. Attachments that expect an `HTMLElement` do not work on scene nodes.
 
-Scene components are client-rendered. The custom renderer does not hydrate HTML or support DOM-specific syntax such as `{@html}`, DOM-only bindings, or standard `transition:` and `animate:` directives. Use scene transitions, `FadeInOut`, or `node.animate()` for TV animations. Put any HTML-only controls or browser services in the host, outside the scene.
+Scene components are client-rendered. The custom renderer does not hydrate HTML or support DOM-specific syntax such as `{@html}`, DOM-only bindings, or the `animate:` directive. Put any HTML-only controls or browser services in the host, outside the scene.
+
+## Transitions
+
+`transition:`, `in:` and `out:` work on `<view>`, `<text>` and `<node>` as they do on DOM elements, with the functions from `svelte-tv/transition`:
+
+```svelte
+<script lang="ts">
+  import { fade, fly } from "svelte-tv/transition";
+  import { quintOut } from "svelte/easing";
+</script>
+
+{#if open}
+  <view in:fly={{ x: 120, easing: quintOut }} out:fade width={600} height={400} color={0x202020ff}>
+    <Menu />
+  </view>
+{/if}
+```
+
+Svelte runs them, so they behave as its own: an outro holds its `{#if}` branch or `{#each}` item in the scene until it ends, a transition reversed midway retraces its path from where it is, and a transition is local unless marked `|global`, playing only when its own block, not an enclosing one, adds or removes it. A leaving node takes no new focus.
+
+`fade`, `fly` and `scale` take Svelte's parameters, and any `svelte/easing` function. A custom transition returns `hidden`, the props the node has while out of view, in place of Svelte's `css`, and the renderer animates between those and the node's own props without running JavaScript each frame. It runs once the node is laid out, so it can read where the node settles. `tick` still runs each frame for effects props can't express. `onIntroStart`, `onIntroEnd`, `onOutroStart` and `onOutroEnd` on the node report progress.
+
+```ts
+import type { SceneTransition } from "svelte-tv/transition";
+
+export const drop: SceneTransition<{ height: number }> = (node, { height }) => ({
+  duration: 300,
+  hidden: { y: node.y - height, alpha: 0 },
+});
+```
+
+Directives go on scene elements, not on components such as `View`, as in Svelte. Wrap a component in a `<view>` to transition it. `svelte-check` reads the rewrite from `svelteTV()` in the Vite config.
+
+`svelteTV()` leaves Svelte's experimental async compilation off. To opt in, set `compilerOptions.experimental.async` to `true` in the app's `svelte.config.js`. When the async runtime moves a live branch into a fragment, the scene detaches it from painting and input without destroying it. Autofocus requested offscreen waits until the branch rejoins the scene. Use `Suspense` and `lazy` for deferred content without experimental async compilation.
 
 ## Older browsers without Proxy
 

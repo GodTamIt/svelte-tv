@@ -4,8 +4,6 @@
 export { default as Border } from "./Border.svelte";
 export * from "./borderBox.js";
 export { default as Image } from "./Image.svelte";
-export { default as FadeInOut, default as Fade } from "./FadeInOut.svelte";
-export * from "./fade.js";
 export { default as FPSCounter } from "./FPSCounter.svelte";
 export { resetCounter, setupFPS } from "./fps.js";
 export { default as Marquee } from "./Marquee.svelte";
