@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022", "DOM"],
+    "types": ["@nativescript/types"],
+    "strict": true,
+    "skipLibCheck": true
+  },
+  "include": ["app/**/*.ts", "nativescript.config.ts"]
+}

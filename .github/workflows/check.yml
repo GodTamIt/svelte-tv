@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: BSD-2-Clause
+
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+      - run: nix develop --command just install
+      - run: nix develop --command just check
+      - run: nix develop --command just build-all
+      - if: runner.os == 'Linux'
+        run: BROWSER_BIN=$(command -v google-chrome) nix develop --command just smoke browser dom tizen webos android firebolt
+
+  nativescript:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: npm ci
+      - working-directory: hosts/nativescript
+        run: npm ci
+      - working-directory: hosts/nativescript
+        run: npm run check
+      - name: Bundle the iOS and tvOS hosts
+        working-directory: hosts/nativescript
+        run: |
+          npm run scene
+          output=$(mktemp -d "${TMPDIR:-/tmp}/nativescript-bundle.XXXXXX")
+          trap 'rm -rf "$output"' EXIT
+          for platform in ios tvos; do
+            npm run bundle -- --env "$platform" --output-path "$output/$platform"
+            test -s "$output/$platform/bundle.mjs"
+            for font in Inter-400.msdf.png Inter-400.msdf.json Inter.txt; do
+              cmp "../../dist/native/fonts/$font" "$output/$platform/fonts/$font"
+            done
+          done

@@ -1,0 +1,4 @@
+// SPDX-License-Identifier: BSD-2-Clause
+
+TVOS_DEPLOYMENT_TARGET = 16.0
+TARGETED_DEVICE_FAMILY = 3

@@ -1,0 +1,13 @@
+{
+  "id": "dev.sveltetv.gallery",
+  "version": "0.1.0",
+  "type": "web",
+  "main": "index.html",
+  "title": "Svelte TV Gallery",
+  "vendor": "Svelte TV",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "resolution": "1920x1080",
+  "requiredACG": [],
+  "disableBackHistoryAPI": true
+}

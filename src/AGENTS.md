@@ -1,0 +1,9 @@
+# Scene framework
+
+- Keep Svelte's fragment and comment anchors in `renderer.ts`, outside `ElementNode.children`. Focus traversal, flex layout and selection indices count real scene nodes.
+- Preserve an `ElementNode` when Svelte moves a keyed child. Its renderer parent, draw order, logical siblings and focus identity must agree after the move.
+- Keep `View` and `Text` prop forwarding on the scene path. Svelte's DOM spread handling can serialize a style object or discard the boolean returned by a key handler.
+- Treat `createRenderer()` as the owner of one active stage. Await `scene.destroy()` before starting another; unregister input, animation and idle callbacks on teardown.
+- Keep reactive objects and arrays in `$state.raw` and replace them on update. The oldest supported browser has no `Proxy`; see [the exact legacy constraints](legacy/README.md) before changing public props.
+- Keep browser globals out of scene-module initialization. NativeScript binds its platform before loading the scene; Node tests compile Svelte client effects without installing a document.
+- Test a renderer change with both `tests/renderer/` and a painted gallery. A mock graph can have the right sibling order while real backend nodes still draw in the old order.

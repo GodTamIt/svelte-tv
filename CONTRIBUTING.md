@@ -18,7 +18,7 @@ just install
 ## Workflow
 
 - Keep commits small and focused. Title them `area: imperative summary` (`focus: keep focus on the active row`), and explain why in the body.
-- Before submitting a change, run the gates CI runs: `just check` and `just build` after `just install`.
+- Run `just install`, `just check` and `just build-all` before submitting a change. `just smoke` exercises the resulting gallery builds in Chromium.
 - Use `just test` to run just the Vitest suite. `just check` already runs it after the Svelte type-check.
 - Commit `package-lock.json` changes alongside changes to dependencies in `package.json`.
 

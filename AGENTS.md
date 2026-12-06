@@ -12,8 +12,9 @@ Before changing anything, read the `AGENTS.md` in each directory on the path to 
 
 ## Layout
 
-- `src/` — framework source and public entry points, declared in `package.json`.
-- `examples/gallery/` — browser example for exercising the framework.
+- [`src/AGENTS.md`](src/AGENTS.md) — scene, input and reactivity invariants. `package.json` declares the public entry points.
+- [`hosts/AGENTS.md`](hosts/AGENTS.md) — platform boot, packaging and native host constraints.
+- `examples/gallery/` — a shared app for exercising the framework across hosts.
 - `tests/` — framework tests.
 - `docs/` — contributor docs, linked from [`CONTRIBUTING.md`](CONTRIBUTING.md).
 - `flake.nix`, `.envrc`, `justfile` — the development toolchain and common commands.

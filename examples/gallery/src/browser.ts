@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: BSD-2-Clause
+
+import { startGallery } from './main.js';
+
+declare const __GALLERY_TARGET__: 'browser' | 'dom' | 'tizen' | 'webos' | 'android' | 'firebolt';
+
+type TizenWindow = Window & {
+  tizen?: { application: { getCurrentApplication(): { exit(): void } } };
+};
+
+const status = document.getElementById('boot-status');
+
+startGallery({ backend: __GALLERY_TARGET__ === 'dom' ? 'dom' : 'webgl' }).then(({ renderer }) => {
+  status?.remove();
+  if (__GALLERY_TARGET__ === 'tizen' || __GALLERY_TARGET__ === 'webos') {
+    document.addEventListener('keydown', (event) => {
+      if (event.defaultPrevented || event.repeat) return;
+      if (__GALLERY_TARGET__ === 'tizen' && event.keyCode === 10009) {
+        (window as TizenWindow).tizen?.application.getCurrentApplication().exit();
+      } else if (__GALLERY_TARGET__ === 'webos' && event.keyCode === 461) {
+        window.close();
+      }
+    });
+  }
+  if (__GALLERY_TARGET__ === 'firebolt' && 'pause' in renderer && 'resume' in renderer) {
+    void import('../../../hosts/firebolt/lifecycle.js').then(({ readyFirebolt }) => readyFirebolt(renderer)).catch((error: unknown) => {
+      console.warn('Firebolt startup failed', error);
+    });
+  }
+}).catch((error: unknown) => {
+  if (status) status.textContent = 'The gallery could not start.';
+  console.error('Gallery startup failed', error);
+});

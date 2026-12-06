@@ -1,0 +1,7 @@
+<!-- SPDX-License-Identifier: BSD-2-Clause -->
+<svg xmlns="http://www.w3.org/2000/svg" width="130" height="130" viewBox="0 0 130 130">
+  <rect width="130" height="130" fill="#07080b"/>
+  <path d="M28 28H102V102H28Z" fill="#f3e8cf"/>
+  <path d="M28 28H71V80H28Z" fill="#d4ff5a"/>
+  <path d="M62 54H102V102H62Z" fill="#303437"/>
+</svg>

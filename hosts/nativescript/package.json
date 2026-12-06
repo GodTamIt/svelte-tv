@@ -1,0 +1,39 @@
+{
+  "name": "svelte-tv-gallery-native",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "main": "app/app.ts",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "scene": "npm --prefix ../.. run build -- --mode native",
+    "bundle": "webpack --env production --env nativescriptLibPath=nativescript",
+    "build:tvos": "npm run scene && ns build tvos",
+    "build:ios": "npm run scene && ns build ios",
+    "run:tvos": "npm run scene && ns run tvos --emulator --no-hmr",
+    "run:ios": "npm run scene && ns run ios --emulator --no-hmr"
+  },
+  "dependencies": {
+    "@nativescript/canvas": "3.0.0-alpha.10",
+    "@nativescript/canvas-media": "3.0.0-alpha.10",
+    "@nativescript/canvas-polyfill": "3.0.0-alpha.10",
+    "@nativescript/canvas-svg": "file:./stubs/canvas-svg",
+    "@nativescript/core": "9.2.0-tvos.0",
+    "@solidtv/nativescript": "0.2.0",
+    "@solidtv/renderer": "2.0.11"
+  },
+  "devDependencies": {
+    "@nativescript/ios": "9.1.0",
+    "@nativescript/tvos": "9.1.0",
+    "@nativescript/types": "9.1.1",
+    "@nativescript/webpack": "5.0.39-tvos.0",
+    "nativescript": "9.2.0-tvos.0",
+    "typescript": "6.0.3"
+  },
+  "overrides": {
+    "@nativescript/canvas": "$@nativescript/canvas",
+    "@nativescript/canvas-media": "$@nativescript/canvas-media",
+    "@nativescript/canvas-svg": "$@nativescript/canvas-svg",
+    "webpack": "5.111.0"
+  }
+}
