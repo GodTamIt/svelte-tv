@@ -58,7 +58,13 @@ function reorderRendered(parent: ElementNode, node: ElementNode, before: Element
 
 function insert(parent: SceneParent, node: SceneChild | SceneFragment, anchor: SceneChild | null) {
   if ('children' in node && !(node instanceof ElementNode)) {
-    for (const child of node.children.slice()) insert(parent, child, anchor);
+    if (node === parent) return;
+    const pending = node.children;
+    node.children = [];
+    // Rendering a child can run user callbacks. Empty the source before attaching any child.
+    for (const child of pending) parents.delete(child);
+    if (anchor !== null && parents.get(anchor) !== parent) anchor = null;
+    for (const child of pending) insert(parent, child, anchor);
     return;
   }
   if (node === anchor) return;
@@ -70,8 +76,9 @@ function insert(parent: SceneParent, node: SceneChild | SceneFragment, anchor: S
   }
 
   const list = children(parent);
-  const index = anchor === null ? -1 : list.indexOf(anchor);
-  const position = index < 0 ? list.length : index;
+  const end = list.length;
+  const index = anchor === null ? -1 : list[end - 1] === anchor ? end - 1 : list.indexOf(anchor);
+  const position = index < 0 ? end : index;
   list.splice(position, 0, node);
   parents.set(node, parent);
 
@@ -84,12 +91,14 @@ function insert(parent: SceneParent, node: SceneChild | SceneFragment, anchor: S
         break;
       }
     }
+    // Removal keeps the backend node attached until the delete queue flushes.
+    const alreadyInHost = node instanceof ElementNode && node.rendered && node.lng.parent === parent.lng;
     parent.insertChild(node, before);
     if (node instanceof ElementNode) {
       if (node._queueDelete !== undefined && node._queueDelete < 0) enqueueDelete(node, 1);
       if (parent.rendered) {
         node.render(true);
-        if (before instanceof ElementNode || previous === parent) {
+        if (before instanceof ElementNode || alreadyInHost) {
           reorderRendered(parent, node, before instanceof ElementNode ? before : null);
         }
       } else if (node.rendered) {

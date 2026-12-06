@@ -112,6 +112,43 @@ describe('Svelte scene renderer', () => {
     expect(app.ref()).toBeUndefined();
   });
 
+  it('moves a same-tick reattachment to the end of the draw order without recreating it', async () => {
+    scene = createRenderer({});
+    const parent = renderer.createElement('view');
+    const a = renderer.createElement('view');
+    const b = renderer.createElement('view');
+    const anchor = renderer.createComment('end');
+    parent.display = 'flex';
+    a.w = b.w = 20;
+    a.h = b.h = 10;
+    const onCreate = a.onCreate = vi.fn();
+    const onRemove = a.onRemove = vi.fn();
+    const onRender = a.onRender = vi.fn();
+    renderer.insert(scene.rootNode, parent, null);
+    renderer.insert(parent, a, null);
+    renderer.insert(parent, b, null);
+    renderer.insert(parent, anchor, null);
+    await Promise.resolve();
+    expect([a.x, b.x]).toEqual([0, 20]);
+    const backend = a.lng;
+
+    renderer.remove(a);
+    expect(backend.parent).toBe(parent.lng);
+    renderer.insert(parent, a, anchor);
+    await Promise.resolve();
+
+    expect(parent.children).toEqual([b, a]);
+    expect(renderer.getNextSibling(a)).toBe(anchor);
+    expect(renderer.getParent(a)).toBe(parent);
+    expect([a.x, b.x]).toEqual([20, 0]);
+    expect((parent.lng as { children: unknown[] }).children).toEqual([b.lng, backend]);
+    expect(a.lng).toBe(backend);
+    expect(a.destroyed).toBe(false);
+    expect(onCreate).toHaveBeenCalledOnce();
+    expect(onRemove).toHaveBeenCalledOnce();
+    expect(onRender).toHaveBeenCalledTimes(2);
+  });
+
   it('drains fragments and keeps logical anchors out of navigation', () => {
     const parent = renderer.createElement('view');
     const first = renderer.createElement('view');
@@ -132,6 +169,44 @@ describe('Svelte scene renderer', () => {
     renderer.remove(comment);
     expect(renderer.getFirstChild(parent)).toBe(second);
     expect(renderer.getParent(comment)).toBeNull();
+  });
+
+  it('drains a large fragment before an end anchor without per-child source shifts or anchor searches', () => {
+    const parent = renderer.createFragment();
+    const fragment = renderer.createFragment();
+    const anchor = renderer.createComment('end');
+    const nodes = Array.from({ length: 1000 }, () => renderer.createComment(''));
+    for (const node of nodes) renderer.insert(fragment, node, null);
+    renderer.insert(parent, anchor, null);
+    const sourceSplice = vi.spyOn(fragment.children, 'splice');
+    const findAnchor = vi.spyOn(parent.children, 'indexOf');
+
+    renderer.insert(parent, fragment, anchor);
+
+    expect(sourceSplice.mock.calls.length).toBeLessThanOrEqual(1);
+    expect(findAnchor.mock.calls.length).toBeLessThanOrEqual(1);
+    expect(renderer.getFirstChild(fragment)).toBeNull();
+    expect(parent.children).toEqual([...nodes, anchor]);
+    expect(renderer.getParent(nodes[0]!)).toBe(parent);
+    expect(renderer.getNextSibling(nodes[nodes.length - 1]!)).toBe(anchor);
+  });
+
+  it('drains text fragments without including their comments in the rendered text', () => {
+    const parent = renderer.createElement('text');
+    const fragment = renderer.createFragment();
+    const a = renderer.createText('a');
+    const b = renderer.createText('b');
+    const anchor = renderer.createText('c');
+    renderer.insert(parent, anchor, null);
+    renderer.insert(fragment, a, null);
+    renderer.insert(fragment, renderer.createComment('anchor'), null);
+    renderer.insert(fragment, b, null);
+    renderer.insert(parent, fragment, anchor);
+
+    expect(parent.children).toEqual([a, b, anchor]);
+    expect(parent.text).toBe('abc');
+    renderer.setText(b, 'B');
+    expect(parent.text).toBe('aBc');
   });
 
   it('removes only the registered listener and restores the underlying scene handler', () => {

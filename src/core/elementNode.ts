@@ -52,8 +52,10 @@ import type {
 import { assertTruthy } from '@solidtv/renderer/utils';
 import { NodeType, TextNode } from './nodeTypes.js';
 import {
-  type ForwardFocusHandler,
+  clearDestroyedFocus,
+  isDestroyedFocusTarget,
   setActiveElementCore,
+  type ForwardFocusHandler,
   type FocusNode,
 } from './focusManager.js';
 
@@ -77,7 +79,8 @@ import type {
 // gone), and focus reads the laid-out tree.
 let postMutationQueued = false;
 let nextActiveElement: ElementNode | null = null;
-let deferredFocusElement: ElementNode | null = null;
+const deferredAutofocus = new Set<ElementNode>();
+const suspendedAutofocus = new WeakMap<ElementNode, ElementNode | undefined>();
 const layoutQueue = new Set<ElementNode>();
 const elementDeleteQueue: ElementNode[] = [];
 
@@ -126,23 +129,29 @@ function runPostMutation() {
     }
   }
 
-  // Phase 3: focus.  setFocus() may have evaluated forwardFocus pre-render
-  // (when no children existed yet); deferredFocusElement re-runs setFocus
-  // here once the subtree has rendered, then setActiveElementCore is applied.
-  if (deferredFocusElement !== null) {
-    const el = deferredFocusElement;
-    deferredFocusElement = null;
-    if (!isDestroyedFocusTarget(el)) el.setFocus();
-  } else if (nextActiveElement !== null) {
+  // Resolve autofocus after the renderer has applied subtree visibility and layout.
+  let autofocus: ElementNode | undefined;
+  for (const node of deferredAutofocus) {
+    if (!node.autofocus || isDestroyedFocusTarget(node)) continue;
+    let scope: ElementNode | undefined = node;
+    while (scope && !suspendedAutofocus.has(scope)) scope = scope.parent;
+    if (scope) suspendedAutofocus.set(scope, node);
+    else autofocus = node;
+  }
+  deferredAutofocus.clear();
+  autofocus?.setFocus();
+
+  if (nextActiveElement !== null) {
     const element = nextActiveElement;
     nextActiveElement = null;
-    if (!isDestroyedFocusTarget(element)) setActiveElementCore(element);
+    setActiveElementCore(element);
   }
+  clearDestroyedFocus();
 }
 
-function isDestroyedFocusTarget(node: ElementNode): boolean {
-  const handle = node.lng as INode;
-  return handle.destroyed || handle.stage?.root?.destroyed === true;
+function queueAutofocus(node: ElementNode) {
+  deferredAutofocus.add(node);
+  schedulePostMutation();
 }
 
 function addToLayoutQueue(node: ElementNode) {
@@ -1348,6 +1357,7 @@ export class ElementNode {
   _destroy() {
     if (isINode(this.lng)) {
       this.lng.destroy();
+      schedulePostMutation();
     }
   }
 
@@ -1408,14 +1418,14 @@ export class ElementNode {
         this.color = 0xffffffff;
       }
     } else {
+      if (typeof this.lng.src === 'string') this.lng.src = null;
       this.color = 0x00000000;
     }
   }
 
   get src(): string | null | undefined {
-    // Renderer 1.8 widened `src` to `string | Blob | ImageData`. The solid
-    // `src` prop only ever assigns strings (see the setter above), so the
-    // non-string arms are unreachable through this path.
+    // Renderer 1.8 widened `src` to `string | Blob | ImageData`. The scene
+    // `src` prop only assigns strings or clears the source.
     return this.lng.src as string | null | undefined;
   }
 
@@ -1488,16 +1498,27 @@ export class ElementNode {
    */
   set autofocus(val: any) {
     this._autofocus = val;
-    // Defer setFocus so children render first (forwardFocus needs them).
-    // The post-mutation focus phase calls setFocus on this element.
-    if (val) {
-      deferredFocusElement = this;
-      schedulePostMutation();
-    }
+    if (val && this.rendered) queueAutofocus(this);
   }
 
   get autofocus() {
     return this._autofocus;
+  }
+
+  /** @internal */
+  set _suspendAutofocus(suspended: boolean) {
+    if (suspended) {
+      if (!suspendedAutofocus.has(this)) suspendedAutofocus.set(this, undefined);
+      return;
+    }
+    const target = suspendedAutofocus.get(this);
+    suspendedAutofocus.delete(this);
+    if (!target) return;
+    for (let node: ElementNode | undefined = target; node; node = node.parent) {
+      if (node !== this) continue;
+      queueAutofocus(target);
+      break;
+    }
   }
 
   /**
@@ -1943,7 +1964,7 @@ export class ElementNode {
       schedulePostMutation();
     }
 
-    if (node._autofocus) node.setFocus();
+    if (node.autofocus) queueAutofocus(node);
   }
 }
 

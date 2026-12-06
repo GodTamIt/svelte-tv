@@ -6,16 +6,45 @@ import { activeElement } from './core/activeElement.js';
 import { toStore } from 'svelte/store';
 
 type Task = () => void;
-const queue: Task[] = [];
+interface Entry {
+  callback: Task | undefined;
+  prev?: Entry;
+  next?: Entry;
+}
+
+let head: Entry | undefined;
+let tail: Entry | undefined;
 let enabled = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
+function unlink(entry: Entry) {
+  if (entry.prev) entry.prev.next = entry.next;
+  else head = entry.next;
+  if (entry.next) entry.next.prev = entry.prev;
+  else tail = entry.prev;
+
+  const callback = entry.callback;
+  entry.prev = entry.next = entry.callback = undefined;
+  return callback;
+}
+
+function stopTimer() {
+  clearTimeout(timer);
+  timer = undefined;
+}
+
+function cancelTask(entry: Entry) {
+  if (!entry.callback) return;
+  unlink(entry);
+  if (!head) stopTimer();
+}
+
 function drain() {
-  if (!enabled || !queue.length || timer !== undefined) return;
+  if (!enabled || !head || timer !== undefined) return;
   timer = setTimeout(() => {
     timer = undefined;
-    if (enabled) {
-      try { queue.shift()?.(); } finally { drain(); }
+    if (enabled && head) {
+      try { unlink(head)?.(); } finally { drain(); }
     }
   }, Config.taskDelay ?? 50);
 }
@@ -26,15 +55,25 @@ export function setTasksEnabled(value: boolean) {
 }
 
 export function clearTasks() {
-  queue.length = 0;
-  clearTimeout(timer);
-  timer = undefined;
+  while (head) unlink(head);
+  stopTimer();
 }
 
 export function scheduleTask(callback: Task, priority: 'high' | 'low' = 'low') {
-  if (priority === 'high') queue.unshift(callback);
-  else queue.push(callback);
+  const entry: Entry = { callback };
+  if (priority === 'high') {
+    entry.next = head;
+    if (head) head.prev = entry;
+    else tail = entry;
+    head = entry;
+  } else {
+    entry.prev = tail;
+    if (tail) tail.next = entry;
+    else head = entry;
+    tail = entry;
+  }
   drain();
+  return cancelTask.bind(undefined, entry);
 }
 
 interface IdleSource {

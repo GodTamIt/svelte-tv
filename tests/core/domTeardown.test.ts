@@ -5,7 +5,7 @@ import { tick } from 'svelte';
 import { expect, it, vi } from 'vitest';
 import { activeElement } from '../../src/core/activeElement.js';
 import { Config } from '../../src/core/config.js';
-import { DOMRendererMain } from '../../src/core/dom-renderer/domRenderer.js';
+import { DOMNode, DOMRendererMain } from '../../src/core/dom-renderer/domRenderer.js';
 import { ElementNode } from '../../src/core/elementNode.js';
 import { focusPath } from '../../src/core/focusManager.js';
 import { createRenderer } from '../../src/mount.js';
@@ -107,6 +107,69 @@ it('tears down the real DOM backend and mounts a fresh scene without changing ho
     retainedCanvas.remove();
     if (bodyStyle === null) document.body.removeAttribute('style');
     else document.body.setAttribute('style', bodyStyle);
+  }
+});
+
+it('stops animations in a destroyed subtree without stopping its siblings', async () => {
+  vi.useFakeTimers();
+  const renderer = new DOMRendererMain({}, document.createElement('div'));
+  try {
+    const parent = renderer.createNode({ parent: renderer.root });
+    const child = renderer.createNode({ parent });
+    const sibling = renderer.createNode({ parent: renderer.root });
+    if (!(parent instanceof DOMNode) || !(child instanceof DOMNode)) throw new Error('Expected DOM nodes');
+    const removed = child.animate({ x: 100 }, { loop: true }).start();
+    const alsoRemoved = child.animate({ y: 100 }, { loop: true }).start();
+    const retained = sibling.animate({ x: 100 }, { duration: 1 }).start();
+    const overriding = sibling.animate({ x: 200 }, { duration: 1 }).start();
+    const stopped = removed.waitUntilStopped();
+
+    parent.destroy();
+
+    expect(child.destroyed).toBe(true);
+    expect(removed.state).toBe('stopped');
+    expect(alsoRemoved.state).toBe('stopped');
+    expect(retained.state).toBe('running');
+    expect(overriding.state).toBe('running');
+    await stopped;
+
+    vi.advanceTimersToNextTimer();
+    expect(retained.state).toBe('stopped');
+    expect(overriding.state).toBe('stopped');
+    expect(sibling.x).toBe(200);
+    expect(vi.getTimerCount()).toBe(0);
+  } finally {
+    renderer.destroy();
+    vi.useRealTimers();
+  }
+});
+
+it('releases queued text measurements and font listeners when a subtree is destroyed', () => {
+  vi.useFakeTimers();
+  const fontsDescriptor = Object.getOwnPropertyDescriptor(document, 'fonts');
+  const fonts = Object.assign(new EventTarget(), { status: 'loaded' });
+  const fontAdd = vi.spyOn(fonts, 'addEventListener');
+  const fontRemove = vi.spyOn(fonts, 'removeEventListener');
+  Object.defineProperty(document, 'fonts', { value: fonts, configurable: true });
+  const renderer = new DOMRendererMain({}, document.createElement('div'));
+  try {
+    const parent = renderer.createNode({ parent: renderer.root });
+    const text = renderer.createTextNode({ parent, text: 'discarded' });
+    if (!(parent instanceof DOMNode) || !(text instanceof DOMNode)) throw new Error('Expected DOM nodes');
+    const measure = vi.spyOn(text.div, 'getBoundingClientRect');
+    expect(fontAdd).toHaveBeenCalledWith('loadingdone', expect.any(Function));
+
+    parent.destroy();
+    vi.runAllTimers();
+
+    expect(text.destroyed).toBe(true);
+    expect(measure).not.toHaveBeenCalled();
+    expect(fontRemove).toHaveBeenCalledWith('loadingdone', fontAdd.mock.calls[0]![1]);
+  } finally {
+    renderer.destroy();
+    vi.useRealTimers();
+    if (fontsDescriptor) Object.defineProperty(document, 'fonts', fontsDescriptor);
+    else Reflect.deleteProperty(document, 'fonts');
   }
 });
 

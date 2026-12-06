@@ -23,6 +23,8 @@ vi.mock('@solidtv/renderer', () => {
       loadFont,
     };
     on() {}
+    off() {}
+    destroy() {}
   }
   return { RendererMain, prefetchFont };
 });
@@ -82,6 +84,28 @@ describe('loadFonts', () => {
     expect(loadFont).toHaveBeenCalledWith('sdf', sdfFont);
     // Nothing to prefetch — the stage is right there.
     expect(prefetchFont).not.toHaveBeenCalled();
+  });
+
+  it('prefetches between scenes and attaches only to the next renderer', async () => {
+    const init = await freshInit();
+    const { createRenderer } = await import('../../src/mount.js');
+    const first = createRenderer({});
+    await first.destroy();
+
+    const pending = init.loadFonts([sdfFont]);
+    const resolved = vi.fn();
+    void pending.then(resolved);
+    expect(prefetchFont).toHaveBeenCalledWith(sdfFont);
+    expect(loadFont).not.toHaveBeenCalled();
+    expect(init.getRenderer()).toBeUndefined();
+    await flush();
+    expect(resolved).not.toHaveBeenCalled();
+
+    const next = createRenderer({});
+    await pending;
+    expect(loadFont).toHaveBeenCalledExactlyOnceWith('sdf', sdfFont);
+    expect(loadFont.mock.contexts[0]).toBe(next.renderer.stage);
+    await next.destroy();
   });
 
   it('rejects the deferred call when attaching fails', async () => {

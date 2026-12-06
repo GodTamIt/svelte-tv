@@ -1,0 +1,66 @@
+# Scene components
+
+Compile these components and your app with `svelteTV()` from `svelte-tv/vite`. Their children are Svelte snippets; `<view>` and `<text>` are scene nodes, not HTML elements. `View`, `Text`, and navigation components are available from `svelte-tv`. `svelte-tv/primitives` also exports navigation and the primitives below; routing and speech have narrower `svelte-tv/primitives/router` and `svelte-tv/primitives/announcer` entry points.
+
+Use `View` and `Text` when passing scene `style` objects, spreading node props, or binding a dynamic remote handler. Lowercase tags go through Svelte's attribute/event compiler: CSS-style serialization and callback wrappers can lose the object or the handler's `true` return. A focus handler that consumes a key should return `true`; unhandled keys travel up the focus path and can reach the host.
+
+## Composition and loading
+
+| API | Behavior |
+| --- | --- |
+| `Portal({ mount?, children })` | Mounts a snippet under a scene `ElementNode` or a node found by ID. Omit `mount` to use the scene root; an ID not found at lookup also falls back to the root. The content keeps the source component's Svelte context. It is not a DOM portal and does not track the appearance of a missing target. |
+| `KeepAlive({ id, active?, shouldDispose?, onAliveChange?, children, ...viewProps })` | Retains the subtree across deactivation or removal. Use unique IDs and `removeKeepAlive(id)` or `clearKeepAlive()` to dispose retained components when done. `shouldDispose(id)` can discard an existing entry on reactivation. |
+| `Visible({ when, keyed?, children })` | By default, mounts on the first truthy `when`, then hides the retained subtree when false. With `keyed`, false removes the subtree and a change of truthy key recreates it. |
+| `Preserve` | A `View` with scene `preserve` enabled and hide/show defaults for `onRemove`/`onRender`. It does not keep Svelte state alive after the component unmounts; use `KeepAlive` for that. |
+| `Idle({ priority?, fallback?, children })` | Schedules the child snippet on the scene task queue; `priority` is `low` (default) or `high`. |
+| `Suspense({ fallback?, children })` | Shows a snippet while enclosed `lazy()` components load. It does not track arbitrary promises started in effects; use Svelte's await handling for data and a Svelte error boundary for load failures. Autofocus inside pending content waits until it is revealed. |
+| `lazy(() => import('./Page.svelte'))` | Returns a component with the loaded component's props and a `preload()` method. A wrapper shares the pending load and caches success. Failures are retried after 500 ms, 2 s, and 5 s; a later mount or preload can try again after final failure. Unmounting stops updates to that instance, not the import. |
+
+`lazy()` does not choose a chunk format. Use a bundler target and loading strategy the host supports. On recognized native ESM fetch failures it can retry with a fresh URL; if the engine or CSP disallows runtime dynamic import, it reruns the supplied loader instead.
+
+## Routing
+
+```svelte
+<script lang="ts">
+  import { HashRouter, KeepAliveRoute, type RouteDefinition } from 'svelte-tv/primitives/router';
+  import Detail from './Detail.svelte';
+  import Home from './Home.svelte';
+  import Shell from './Shell.svelte';
+
+  const routes: RouteDefinition[] = [
+    { path: '/', component: Shell, children: [
+      { path: '', component: Home },
+      KeepAliveRoute({ id: 'title-detail', path: 'titles/:id', component: Detail }),
+    ] },
+  ];
+</script>
+
+<HashRouter {routes}>
+  {#snippet fallback()}
+    <text>Screen not found</text>
+  {/snippet}
+</HashRouter>
+```
+
+- `HashRouter` uses a browser `Window` and URLs such as `#/titles/42`; without `window` it behaves as an in-memory router. In a native host without browser history, use `MemoryRouter initial="/"`. `MemoryRouter` also accepts a `router` made with `createMemoryRouter()`; its caller owns that router's disposal. Both router components accept `routes`, `fallback`, and a `children(router)` snippet rendered alongside the outlet. Use `RouteOutlet` inside a router if you need to place the `routes` and `fallback` elsewhere in the tree.
+- Route definitions take `path`, `component`, optional `id`, and optional `children`, `preload`, `keepAlive`, or `shouldDispose`. Nested paths are relative to their parent; use `path: ''` for an index child. The layout (`Shell` above) reads `children` from its `RouteProps` and places `{@render children?.()}` where the child should appear. The layout stays mounted while switching between its children. Each component receives the current `location`, the matched branch's `params` (including ancestor params), and `isAlive()`, which is false while a cached route is inactive. `preload` receives `{ location, params, isAlive }` on route entry or location change. It is not awaited; a rejected promise is logged as a warning.
+- A `KeepAliveRoute` restores its last focused descendant when available. Cached routes are keyed by definition `id` or full path pattern, not by each parameter value, and are disposed with the outlet. Give sibling definitions distinct IDs if they share a path. Use `removeKeepAliveRoute('title-detail')` from `svelte-tv/primitives/router` to discard a named entry so it mounts fresh on the next visit. Without an explicit `id`, pass the full path pattern. Use `isAlive()` to pause effects or guard callbacks that should run only while visible.
+- Call `useRouter()`, `useLocation()`, or `useNavigate()` during component initialization under a router. `useLocation()` returns a getter for `{ pathname, search, hash, query, state }`. `navigate(path, { replace?, state? })` changes location; `navigate(number)` moves in history. In a hash router, browser history traversal is asynchronous, so the return value does not report whether a later history event was accepted. `href(path)` formats a link. `beforeLeave(callback)` registers a synchronous veto (`false`) and returns a disposer. The hash router can undo browser traversal within a sequence of router-managed entries without rewriting either entry. Traversal to entries outside that sequence (for example, a hash set outside the router) is not vetoable.
+- Flat routes are supported without a layout. The matcher handles literal segments, `:param`, `:param?`, and terminal `*rest` splats. Optional params leave a matching required suffix in place and take precedence over a splat. There are no automatic links or form actions. In `query`, repeated keys keep the last value.
+
+## Rendering and accessibility
+
+| API | Behavior |
+| --- | --- |
+| `LazyRow` (`Lazy`) and `LazyColumn` | Take `each`, a `children(item, index)` snippet, `upCount`, and the corresponding navigation props. `buffer`, `delay`, `sync`, `eagerLoad`, and `noRefocus` tune loading. These grow a prefix of the list; use `VirtualRow`/`VirtualColumn` for a moving window. |
+| `Image` | A `View` with `src`, optional `placeholder`, and optional `fallback` on failure. Requests and texture events depend on the backend. |
+| `FadeInOut` (`Fade`) | Toggles a `View` with `when`; `transition` configures the fade on backends that support animation. |
+| `Marquee`, `MarqueeText` | Scroll overflowing text when `marquee` is true. `Marquee` clips to its view width and takes `textProps`; `MarqueeText` takes `clipWidth` directly. Animation requires the renderer's text measurement and animation support. |
+| `Border`, `borderBox(node, options?)` | `Border` renders a frame; `borderBox` installs a focus-driven frame on an `ElementNode` and returns `update()` and `destroy()` handles. |
+| `FPSCounter`, `setupFPS({ renderer })`, `resetCounter()` | The counter reads renderer metrics. `setupFPS` binds listeners and returns their disposer; metrics depend on the backend. |
+| `createSpriteMap(src, sprites)` | Creates named subtextures (`name`, `x`, `y`, `width`, `height`) on an initialized texture renderer. |
+| `createBlurredImage(() => src, options?)` | Returns a reactive image URL getter with `loading` and `error`. It requires browser image and 2D canvas APIs, and cross-origin images must allow canvas pixel reads. |
+
+Call `useAnnouncer({ focusDebounce?, focusChangeTimeout? })` to subscribe the singleton `Announcer` to focus changes, and `stopAnnouncer()` at teardown. Set `announce`, `title`, and `announceContext` on scene nodes; a path containing a node with `loading` suppresses its focus announcement. `Announcer.speak(text, { append?, notification? })` accepts strings, arrays, functions, promises, and `SpeechSynthesisUtterance` values. It returns a series handle when one is available; `Announcer.cancel()` cancels the current series. Use `lang` and `voice` to select speech output where the platform supports it.
+
+Speech synthesis is optional: a host without the Web Speech API is silent by default. `Announcer.aria = true` writes to an assertive browser DOM live region instead; it requires a document and does not guarantee speech on every screen reader. A new announcement replaces the prior label; stopping the announcer does not remove that label.

@@ -73,6 +73,20 @@ describe('virtual navigation', () => {
     expect(onSelectedChanged).toHaveBeenLastCalledWith(2, node, overlapping, 1);
   });
 
+  it('keeps the focused row slot in place when cells grow', async () => {
+    const app = await mount('row');
+    await press('ArrowRight', 'ArrowRight');
+
+    app.resizeCells(400);
+    await flush();
+    node.updateLayout();
+    expect(node.children[node.selected]!.x).toBe(430);
+    const previousX = node.x + node.children[node.selected]!.x;
+
+    await press('ArrowRight');
+    expect([id(), node.cursor, node.x + node.children[node.selected]!.x]).toEqual(['cell-3', 3, previousX]);
+  });
+
   it('wraps across data boundaries and supports scrolling without moving focus', async () => {
     await mount('row', { wrap: true });
     expect(mountedIds()[0]).toBe('cell-19');
@@ -100,6 +114,31 @@ describe('virtual navigation', () => {
     expect([id(), node.selected, node.cursor, node.y]).toEqual(['cell-17', 5, 17, -60]);
     await press('ArrowUp');
     expect([id(), node.selected, node.cursor]).toEqual(['cell-14', 5, 14]);
+  });
+
+  it('keeps grid focus on available items while a selection is pending', async () => {
+    const onEndReached = vi.fn();
+    const app = await mount('grid', { initial: 14, onEndReached });
+    node.scrollToIndex(25);
+    await flush();
+    expect([id(), node.cursor]).toEqual(['cell-14', 14]);
+    expect(onEndReached).toHaveBeenCalledTimes(1);
+
+    app.setCount(2);
+    await flush();
+    expect(mountedIds()).toEqual(['cell-0', 'cell-1']);
+    expect([id(), node.selected, node.cursor, node.y]).toEqual(['cell-1', 1, 1, 40]);
+
+    app.setCount(5);
+    await flush();
+    expect(mountedIds()).toEqual(['cell-0', 'cell-1', 'cell-2', 'cell-3', 'cell-4']);
+    expect([id(), node.cursor]).toEqual(['cell-1', 1]);
+    expect(onEndReached).toHaveBeenCalledTimes(1);
+
+    app.setCount(30);
+    await flush();
+    expect([id(), node.selected, node.cursor, node.y]).toEqual(['cell-25', 4, 25, -60]);
+    expect(onEndReached).toHaveBeenCalledTimes(1);
   });
 
   it('applies a pending grid selection after more items arrive', async () => {

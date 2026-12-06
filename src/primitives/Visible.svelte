@@ -1,0 +1,29 @@
+<!-- SPDX-License-Identifier: BSD-2-Clause AND Apache-2.0 -->
+<!-- Modified for Svelte TV. -->
+<script lang="ts" generics="T">
+  import type { Snippet } from 'svelte';
+  import { untrack } from 'svelte';
+
+  let { when, keyed = false, children }: {
+    when: T | undefined | null | false;
+    keyed?: boolean;
+    children: Snippet;
+  } = $props();
+  let mounted = $state.raw(untrack(() => !!when));
+
+  $effect.pre(() => {
+    if (when) mounted = true;
+  });
+</script>
+
+{#if keyed}
+  {#if when}
+    {#key when}
+      {@render children()}
+    {/key}
+  {/if}
+{:else if mounted}
+  <view hidden={!when} skipFocus={!when} forwardFocus={0}>
+    {@render children()}
+  </view>
+{/if}

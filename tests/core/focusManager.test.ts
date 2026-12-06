@@ -10,6 +10,7 @@ import {
   type KeyEventLike,
   type KeyEventTarget,
 } from '../../src/core/focusManager.js';
+import { navigableForwardFocus } from '../../src/navigation/utils/handleNavigation.js';
 
 type Phase = 'keydown' | 'keyup';
 type Listener = (event: KeyEventLike) => void;
@@ -39,6 +40,7 @@ afterEach(() => {
   Config.setActiveElement = defaultPublish;
   Config.preventDefaultOnHandledKeys = false;
   Config.inferKeyRepeat = undefined;
+  Config.throttleInput = undefined;
   setActiveElement(undefined);
   setFocusPath([]);
 });
@@ -96,6 +98,26 @@ it('forwards deferred focus and only blurs nodes that leave the path', async () 
   expect(second.states.has(Config.focusStateKey)).toBe(true);
 });
 
+it('reports the previous selection when forwarding focus past a skipped child', async () => {
+  const row = new ElementNode('view');
+  const skipped = new ElementNode('view');
+  const next = new ElementNode('view');
+  skipped.skipFocus = true;
+  row.insertChild(skipped);
+  row.insertChild(next);
+  row.rendered = skipped.rendered = next.rendered = true;
+  row.selected = 0;
+  row.forwardFocus = navigableForwardFocus;
+  row.onSelectedChanged = vi.fn();
+
+  row.setFocus();
+  await Promise.resolve();
+
+  expect(activeElement()).toBe(next);
+  expect(row.selected).toBe(1);
+  expect(row.onSelectedChanged).toHaveBeenCalledWith(1, row, next, 0);
+});
+
 it('captures and bubbles native keys, cancelling only handled events and disposing both listeners', () => {
   const root = new ElementNode('view');
   const leaf = new ElementNode('view');
@@ -126,6 +148,52 @@ it('captures and bubbles native keys, cancelling only handled events and disposi
   dispose();
   expect(target.listeners.keydown.size).toBe(0);
   expect(target.listeners.keyup.size).toBe(0);
+});
+
+it('starts a new binding with defaults after disposing custom key aliases', () => {
+  const target = new NativeTarget();
+  const leaf = new ElementNode('view');
+  leaf.onEnter = vi.fn(() => true);
+  leaf.onBack = vi.fn(() => true);
+  setActiveElementCore(leaf);
+  const enter = { key: 'Enter', keyCode: 13, repeat: false };
+  const alias = { key: 'GoBack', keyCode: 461, repeat: false };
+
+  dispose = useFocusManager({ Enter: null, Back: 461 }, target);
+  target.dispatch('keydown', enter);
+  target.dispatch('keydown', alias);
+  expect(leaf.onEnter).not.toHaveBeenCalled();
+  expect(leaf.onBack).toHaveBeenCalledTimes(1);
+  dispose();
+
+  dispose = useFocusManager(undefined, target);
+  target.dispatch('keydown', enter);
+  target.dispatch('keydown', alias);
+  expect(leaf.onEnter).toHaveBeenCalledTimes(1);
+  expect(leaf.onBack).toHaveBeenCalledTimes(1);
+});
+
+it.each(['global', 'element'])('does not let a release change the key used for %s throttling', (scope) => {
+  const target = new NativeTarget();
+  const leaf = new ElementNode('view');
+  leaf.onLeft = vi.fn(() => true);
+  leaf.onRight = vi.fn(() => true);
+  leaf.onRightRelease = vi.fn(() => true);
+  if (scope === 'global') Config.throttleInput = 10_000;
+  else leaf.throttleInput = 10_000;
+  setActiveElementCore(leaf);
+  dispose = useFocusManager(undefined, target);
+  const left = { key: 'ArrowLeft', keyCode: 37, repeat: false };
+  const right = { key: 'ArrowRight', keyCode: 39, repeat: false };
+
+  target.dispatch('keydown', left);
+  target.dispatch('keyup', right);
+  target.dispatch('keydown', right);
+  target.dispatch('keydown', { ...right, repeat: true });
+
+  expect(leaf.onLeft).toHaveBeenCalledTimes(1);
+  expect(leaf.onRightRelease).toHaveBeenCalledTimes(1);
+  expect(leaf.onRight).toHaveBeenCalledTimes(1);
 });
 
 it('drops inferred repeats from immutable native events until key-up matches their code', () => {

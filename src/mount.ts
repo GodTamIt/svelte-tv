@@ -3,7 +3,7 @@
 import { mount, unmount, type Component, type MountOptions } from 'svelte';
 import { Config } from './core/config.js';
 import type { ElementNode } from './core/elementNode.js';
-import { startLightningRenderer } from './core/lightningInit.js';
+import { destroyLightningRenderer, startLightningRenderer } from './core/lightningInit.js';
 import sceneRenderer from './renderer.js';
 import { bindTasks } from './tasks.js';
 
@@ -32,7 +32,7 @@ export function createRenderer(options?: RendererOptions, target?: string | HTML
     try {
       stopTasks = bindTasks(renderer);
     } catch (error) {
-      try { renderer.destroy(); } finally { liveRoot = undefined; }
+      try { destroyLightningRenderer(renderer); } finally { liveRoot = undefined; }
       throw error;
     }
   } finally {
@@ -61,7 +61,7 @@ export function createRenderer(options?: RendererOptions, target?: string | HTML
         for (const result of results) if (result.status === 'rejected') throw result.reason;
       } finally {
         rootNode.rendered = false;
-        try { renderer.destroy(); } finally { liveRoot = undefined; }
+        try { destroyLightningRenderer(renderer); } finally { liveRoot = undefined; }
       }
     });
   }

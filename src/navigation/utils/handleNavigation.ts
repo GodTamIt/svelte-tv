@@ -51,8 +51,7 @@ export const navigableForwardFocus: ForwardFocusHandler = function () {
   if (!this.children.length) return false;
   const element = this as NavigableElement;
   const index = clamp(element.selected || 0, 0, this.children.length - 1);
-  element.selected = findFocusable(element, index);
-  return selectChild(element, element.selected);
+  return selectChild(element, findFocusable(element, index));
 };
 
 const transitions = new WeakMap<ElementNode, { base: object; merged: object }>();

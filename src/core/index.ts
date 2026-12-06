@@ -3,7 +3,7 @@
 // Ported from SolidTV; adds the focus accessors and input lifecycle.
 
 export * from './elementNode.js';
-export * from './lightningInit.js';
+export { getRenderer, loadFonts, renderer, startLightningRenderer, type SdfFontType } from './lightningInit.js';
 export * from './nodeTypes.js';
 export * from './utils.js';
 export * from './dom-renderer/domRenderer.js';

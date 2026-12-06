@@ -2,6 +2,7 @@
 // Modified for Svelte TV.
 // Ported from SolidTV; adapted for Svelte reactivity and listener cleanup.
 
+import type { INode } from '@solidtv/renderer';
 import { getAllContexts, onMount, untrack } from 'svelte';
 import { Config, isDev } from './config.js';
 import type {
@@ -15,9 +16,9 @@ import { isFunction } from './utils.js';
 import { activeElement, setActiveElement } from './activeElement.js';
 import { createFocusSignal } from './focusSignal.js';
 
-type KeyMapEntries = Record<KeyNameOrKeyCode, string>;
+type KeyMapEntries = Partial<Record<KeyNameOrKeyCode, string>>;
 
-const keyMapEntries: KeyMapEntries = {
+const defaultKeyMapEntries: KeyMapEntries = Object.assign(Object.create(null), {
   ArrowLeft: 'Left',
   ArrowRight: 'Right',
   ArrowUp: 'Up',
@@ -27,30 +28,30 @@ const keyMapEntries: KeyMapEntries = {
   ' ': 'Space',
   Backspace: 'Back',
   Escape: 'Escape',
-};
+});
 
-const flattenKeyMap = (
-  keyMap: Partial<KeyMap>,
-  targetMap: KeyMapEntries,
-): KeyMapEntries => {
-  const newTargetMap = targetMap;
+const flattenKeyMap = (keyMap: Partial<KeyMap>): KeyMapEntries => {
+  const entries: KeyMapEntries = Object.assign(
+    Object.create(null),
+    defaultKeyMapEntries,
+  );
   for (const [key, value] of Object.entries(keyMap)) {
     if (Array.isArray(value)) {
       value.forEach((v) => {
-        newTargetMap[v] = key;
+        entries[v] = key;
       });
     } else if (value === null) {
       // Unmap every key mapped to this name, defaults included (B4). The
       // entry keyed by the name itself goes too, as it always did.
-      for (const mapped in newTargetMap) {
-        if (newTargetMap[mapped] === key) delete newTargetMap[mapped];
+      for (const mapped in entries) {
+        if (entries[mapped] === key) delete entries[mapped];
       }
-      delete newTargetMap[key];
+      delete entries[key];
     } else {
-      newTargetMap[value as KeyNameOrKeyCode] = key;
+      entries[value as KeyNameOrKeyCode] = key;
     }
   }
-  return newTargetMap;
+  return entries;
 };
 
 // The handler prop names dispatch looks up for one key, built at the key's
@@ -229,6 +230,7 @@ export const printFocusHistory = (count: number): void => {
  * through the focus-path logic.
  */
 export const setActiveElementCore = (elm: ElementNode) => {
+  if (isDestroyedFocusTarget(elm)) return;
   untrack(() => {
     const prev = activeElement();
     if (elm === prev) return;
@@ -243,15 +245,44 @@ export const setActiveElementCore = (elm: ElementNode) => {
 
 export const [focusPath, setFocusPath] = createFocusSignal<ElementNode[]>([]);
 
+/** @internal */
+export function isDestroyedFocusTarget(node: ElementNode): boolean {
+  const handle = node.lng as INode;
+  return handle.destroyed || handle.stage?.root?.destroyed === true;
+}
+
+function dropDestroyedFocusState(node: ElementNode) {
+  // The scene node is gone, so don't run style transitions on it.
+  const states = node._states;
+  const index = states?.indexOf(Config.focusStateKey) ?? -1;
+  if (index >= 0) states?.splice(index, 1);
+}
+
+/** @internal */
+export function clearDestroyedFocus(): void {
+  untrack(() => {
+    const path = focusPath();
+    const leaf = path[0];
+    if (leaf && isDestroyedFocusTarget(leaf)) {
+      for (const node of path) {
+        if (isDestroyedFocusTarget(node)) dropDestroyedFocusState(node);
+        else node._states?.remove(Config.focusStateKey);
+      }
+      setFocusPath([]);
+    } else if (leaf && path.some(isDestroyedFocusTarget)) {
+      updateFocusPath(leaf, leaf);
+    }
+    const current = activeElement();
+    if (current && isDestroyedFocusTarget(current)) setActiveElement(undefined);
+  });
+}
+
 export function clearFocusForStage(stage: IRendererStage): void {
   untrack(() => {
     const path = focusPath();
     const retained = path.filter((node) => {
       if ((node.lng as IRendererNode).stage !== stage) return true;
-      // The scene is gone, so don't run application callbacks or style transitions.
-      const states = node._states;
-      const index = states?.indexOf(Config.focusStateKey) ?? -1;
-      if (index >= 0) states?.splice(index, 1);
+      dropDestroyedFocusState(node);
       return false;
     });
     if (retained.length !== path.length) setFocusPath(retained);
@@ -273,7 +304,7 @@ const updateFocusPath = (
   while (current) {
     if (
       !current.states.has(Config.focusStateKey) ||
-      current === currentFocusedElm
+      (current === currentFocusedElm && current !== prevFocusedElm)
     ) {
       current.states.add(Config.focusStateKey);
       current.onFocus?.call(
@@ -298,6 +329,10 @@ const updateFocusPath = (
   for (let i = 0; i < prevFp.length; i++) {
     const elm = prevFp[i]!;
     if (fp.indexOf(elm) === -1) {
+      if (isDestroyedFocusTarget(elm)) {
+        dropDestroyedFocusState(elm);
+        continue;
+      }
       elm.states.remove(Config.focusStateKey);
       elm.onBlur?.call(elm, currentFocusedElm, prevFocusedElm!, elm);
       elm.onFocusChanged?.call(
@@ -318,7 +353,7 @@ const updateFocusPath = (
 };
 
 let lastGlobalKeyPressTime = 0;
-let lastInputKey: string | number | undefined;
+let lastPressedKey: KeyNameOrKeyCode | undefined;
 
 const nowMs = () => globalThis.performance?.now?.() ?? Date.now();
 
@@ -342,8 +377,8 @@ const propagateKeyPress = (
 ): boolean => {
   const currentTime = nowMs();
   const key: KeyNameOrKeyCode = e.key || e.keyCode;
-  const sameKey = lastInputKey === key;
-  lastInputKey = key;
+  const sameKey = lastPressedKey === key;
+  if (!isUp) lastPressedKey = key;
 
   if (!isUp && Config.throttleInput) {
     if (
@@ -618,6 +653,7 @@ export const releaseKeySuppression = (
 // Returns whether the app consumed the event: a handler took it, or the focus
 // manager dropped it on purpose (a suppressed repeat, a throttled press).
 const handleKeyEvents = (
+  keyMapEntries: KeyMapEntries,
   keydown?: KeyboardEvent,
   keyup?: KeyboardEvent,
 ): boolean => {
@@ -691,18 +727,18 @@ export interface KeyEventTarget {
   ): void;
 }
 
-// The key event being dispatched, handed to dispatchKeyDown/dispatchKeyUp so
-// that a key event allocates no closure. Each takes it on entry, so a handler
-// that raises another key event cannot disturb the one in progress.
+// Hand the event and its binding's map to reusable untracked callbacks.
+// Taking both on entry keeps a re-entrant event from disturbing this dispatch.
 let _dispatchEvent: KeyEventLike | undefined;
+let _dispatchKeyMap: KeyMapEntries | undefined;
 
-// Handlers are typed as KeyboardEvent throughout; on a host that raises its
-// own objects they see those, which carry the fields read here.
+// Native hosts supply their own objects; handlers still use KeyboardEvent types.
 const dispatchKeyDown = (): void => {
   const event = _dispatchEvent!;
-  _dispatchEvent = undefined;
+  const keyMap = _dispatchKeyMap!;
+  _dispatchEvent = _dispatchKeyMap = undefined;
   if (
-    handleKeyEvents(event as KeyboardEvent, undefined) &&
+    handleKeyEvents(keyMap, event as KeyboardEvent) &&
     Config.preventDefaultOnHandledKeys
   ) {
     event.preventDefault?.();
@@ -711,9 +747,10 @@ const dispatchKeyDown = (): void => {
 
 const dispatchKeyUp = (): void => {
   const event = _dispatchEvent!;
-  _dispatchEvent = undefined;
+  const keyMap = _dispatchKeyMap!;
+  _dispatchEvent = _dispatchKeyMap = undefined;
   if (
-    handleKeyEvents(undefined, event as KeyboardEvent) &&
+    handleKeyEvents(keyMap, undefined, event as KeyboardEvent) &&
     Config.preventDefaultOnHandledKeys
   ) {
     event.preventDefault?.();
@@ -739,12 +776,15 @@ export const useFocusManager = (
         : undefined;
   if (eventTarget === undefined) return () => {};
 
+  let keyMapEntries = defaultKeyMapEntries;
   const keyPressHandler = (event: KeyEventLike) => {
     _dispatchEvent = event;
+    _dispatchKeyMap = keyMapEntries;
     untrack(dispatchKeyDown);
   };
   const keyUpHandler = (event: KeyEventLike) => {
     _dispatchEvent = event;
+    _dispatchKeyMap = keyMapEntries;
     untrack(dispatchKeyUp);
   };
 
@@ -752,7 +792,7 @@ export const useFocusManager = (
   let listening = false;
   const listen = () => {
     if (disposed) return;
-    if (userKeyMap) flattenKeyMap(userKeyMap, keyMapEntries);
+    if (userKeyMap) keyMapEntries = flattenKeyMap(userKeyMap);
     eventTarget.addEventListener('keydown', keyPressHandler);
     eventTarget.addEventListener('keyup', keyUpHandler);
     listening = true;

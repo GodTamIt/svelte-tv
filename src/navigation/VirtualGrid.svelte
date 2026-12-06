@@ -81,11 +81,16 @@
 
   function jump(element: NavigableElement, index: number, focus: boolean, notify: boolean, initial = false) {
     if (index >= items.length && onEndReached) {
+      const newRequest = pendingIndex !== index;
       pendingIndex = index;
-      onEndReached();
-      return;
+      // Reconcile the current window without treating the fallback as fulfillment.
+      index = cursor;
+      notify = false;
+      initial = false;
+      if (newRequest) onEndReached();
+    } else {
+      pendingIndex = undefined;
     }
-    pendingIndex = undefined;
     const previous = element.selected;
     const previousRow = row;
     const currentRevision = setCursor(element, clamp(index, 0, Math.max(0, items.length - 1)));

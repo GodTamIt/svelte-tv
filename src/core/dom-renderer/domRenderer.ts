@@ -54,7 +54,8 @@ function detectStyleSupport(doc: Document) {
  Animations
 */
 
-const animationTasks: AnimationController[] = [];
+const animationTasks = new Set<AnimationController>();
+const nodeAnimationTasks = new WeakMap<DOMNode, Set<AnimationController>>();
 let animationFrame: number | undefined;
 let animationTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -62,7 +63,7 @@ function requestAnimationUpdate() {
   if (
     animationFrame !== undefined ||
     animationTimer !== undefined ||
-    animationTasks.length === 0
+    animationTasks.size === 0
   ) return;
   if (
     typeof requestAnimationFrame === 'function' &&
@@ -75,11 +76,13 @@ function requestAnimationUpdate() {
 }
 
 function stopAnimationsForStage(stage: IRendererStage) {
-  for (let i = animationTasks.length - 1; i >= 0; i--) {
-    const task = animationTasks[i]!;
+  for (const task of animationTasks) {
     if (task.node.stage === stage) task.stop();
   }
-  if (animationTasks.length === 0) {
+}
+
+function cancelIdleAnimationUpdate() {
+  if (animationTasks.size === 0) {
     if (animationFrame !== undefined) cancelAnimationFrame(animationFrame);
     if (animationTimer !== undefined) clearTimeout(animationTimer);
     animationFrame = animationTimer = undefined;
@@ -93,8 +96,7 @@ function updateAnimations(time: number) {
    tasks are iterated in insertion order
    so that the later task will override the earlier ones
   */
-  for (let i = 0; i < animationTasks.length; i++) {
-    const task = animationTasks[i]!;
+  for (const task of animationTasks) {
     if (task.pausedTime != null) continue;
 
     const elapsed = time - task.timeStart;
@@ -122,7 +124,6 @@ function updateAnimations(time: number) {
         updateNodeStyles(task.node);
 
         task.stop();
-        i--;
       }
       continue;
     }
@@ -185,7 +186,10 @@ class AnimationController implements lng.IAnimationController {
       }
     }
 
-    animationTasks.push(this);
+    animationTasks.add(this);
+    let tasks = nodeAnimationTasks.get(node);
+    if (!tasks) nodeAnimationTasks.set(node, tasks = new Set());
+    tasks.add(this);
   }
 
   start() {
@@ -205,9 +209,11 @@ class AnimationController implements lng.IAnimationController {
     return this;
   }
   stop() {
-    const index = animationTasks.indexOf(this);
-    if (index !== -1) {
-      animationTasks.splice(index, 1);
+    if (animationTasks.delete(this)) {
+      const tasks = nodeAnimationTasks.get(this.node)!;
+      tasks.delete(this);
+      if (tasks.size === 0) nodeAnimationTasks.delete(this.node);
+      cancelIdleAnimationUpdate();
     }
     this.state = 'stopped';
     if (this.stopResolve) {
@@ -1356,7 +1362,7 @@ function resolveNodeDefaults(
     pivotY: props.pivotY ?? props.pivot ?? 0.5,
     rotation: props.rotation ?? 0,
     placeholderColor: props.placeholderColor ?? 0,
-    data: {},
+    data: props.data ?? {},
     imageType: props.imageType,
     rtl: props.rtl ?? null,
     atlasGroup: props.atlasGroup,
@@ -1449,6 +1455,7 @@ export class DOMNode extends EventEmitter implements IRendererNode {
 
   destroy(): void {
     this.markDestroyed();
+    releaseIdleTextResources();
     elMap.delete(this);
     const parent = this.props.parent;
     if (parent instanceof DOMNode) {
@@ -1461,6 +1468,11 @@ export class DOMNode extends EventEmitter implements IRendererNode {
   private markDestroyed() {
     this.destroyed = true;
     this.removeAllListeners();
+    nodeAnimationTasks.get(this)?.forEach((task) => task.stop());
+    if (this instanceof DOMText) {
+      textNodesToMeasure.delete(this);
+      containTextNodes.delete(this);
+    }
     for (const child of this.children) {
       child.markDestroyed();
     }
@@ -1954,13 +1966,6 @@ class DOMText extends DOMNode {
     updateDOMTextSize(this, false);
     syncContainTextNodeTracking(this);
     scheduleUpdateDOMTextMeasurement(this);
-  }
-
-  override destroy(): void {
-    textNodesToMeasure.delete(this);
-    containTextNodes.delete(this);
-    releaseIdleTextResources();
-    super.destroy();
   }
 
   get text() {

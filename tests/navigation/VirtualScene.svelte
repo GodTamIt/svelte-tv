@@ -18,6 +18,7 @@
   } = $props();
 
   let items = $state.raw(range(20));
+  let cellWidth = $state(200);
   let selected = $state<number>();
   const selection = $derived(selected ?? initial);
   useFocusManager(undefined, untrack(() => keys));
@@ -33,10 +34,14 @@
   export function select(index: number) {
     selected = index;
   }
+
+  export function resizeCells(width: number) {
+    cellWidth = width;
+  }
 </script>
 
 {#snippet cell(item: number, index: number)}
-  <View id={`cell-${index}`} data={{ item }} width={200} height={100} />
+  <View id={`cell-${index}`} data={{ item }} width={cellWidth} height={100} />
 {/snippet}
 
 <View width={1920} height={1080}>

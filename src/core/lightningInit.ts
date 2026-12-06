@@ -110,6 +110,16 @@ export function startLightningRenderer(
   return renderer;
 }
 
+/** @internal */
+export function destroyLightningRenderer(backend: typeof renderer) {
+  try {
+    backend.destroy();
+  } finally {
+    // Like before startup, the renderer binding is only valid inside an active scene.
+    if (renderer === backend) renderer = undefined!;
+  }
+}
+
 /**
  * A `loadFonts()` call made before the renderer existed. The download is
  * already in flight; only the stage-dependent half is still owed.
@@ -160,10 +170,10 @@ function flushPendingFonts() {
 /**
  * Load fonts into the renderer.
  *
- * Can be called either side of `createRenderer()`. Calling it *first* is
- * preferred: the downloads start immediately and overlap the renderer's boot
- * (GL context, shaders, buffers) instead of queueing behind it. The fonts are
- * then attached to the stage as soon as it exists.
+ * Can be called either side of `createRenderer()`, including between scenes
+ * once `scene.destroy()` resolves. Calling it *first* is preferred: downloads
+ * overlap renderer boot (GL context, shaders, buffers), and the fonts attach
+ * to the stage as soon as it exists.
  *
  * The returned promise resolves when the fonts are attached to the stage — so
  * when called before `createRenderer()`, it cannot settle until

@@ -74,6 +74,7 @@
 
   function layout(this: ElementNode, node: ElementNode) {
     layoutPending = false;
+    cachedSize = undefined;
     onLayout?.call(this, node);
   }
 
