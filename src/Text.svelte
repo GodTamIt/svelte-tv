@@ -1,0 +1,22 @@
+<!-- SPDX-License-Identifier: BSD-2-Clause -->
+<script lang="ts">
+  import type { ElementNode } from './core/elementNode.js';
+  import type { TextComponentProps } from './elements.js';
+
+  let { children, ref = $bindable(), ...props }: TextComponentProps = $props();
+  let node: ElementNode | null = null;
+
+  function setRef(value: ElementNode | null) {
+    node = value;
+    if (typeof ref !== 'function') ref = value ?? undefined;
+    else if (value) ref(value);
+  }
+</script>
+
+<text _sceneProps={{ ...props }} bind:this={() => node, setRef}>
+  {#if typeof children === 'function'}
+    {@render children()}
+  {:else if children !== undefined}
+    {Array.isArray(children) ? children.join('') : children}
+  {/if}
+</text>

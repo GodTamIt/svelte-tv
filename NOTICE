@@ -1,3 +1,10 @@
+Svelte TV adapts the scene graph, DOM renderer, layout, input and primitive
+implementations of @solidtv/solid 1.7.4 (solid-tv/solid, b79a89c). The
+component bindings, reactivity and host integration differ for Svelte 5.
+The adapted material retains its Apache-2.0 terms; see
+LICENSES/Apache-2.0.txt. Svelte TV contributions are licensed under
+BSD-2-Clause; see LICENSE.
+
 This component contains software that is Copyright (c) 2024 Chris Lorenzo.
 The component is licensed to you under the Apache License, Version 2.0 (the "License").
 You may not use the component except in compliance with the License.
