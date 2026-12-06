@@ -28,18 +28,16 @@ export function hexColor(color: string | number = ""): number {
   }
 
   if (typeof color === "string") {
-    // Renderer expects RGBA values
-    let hex: string;
-    if (color.charCodeAt(0) === 35 /* '#' */) {
-      hex = color.length === 7 ? color.slice(1) + "ff" : color.slice(1);
-    } else if (
-      color.charCodeAt(0) === 48 &&
-      color.charCodeAt(1) === 120 /* '0x' */
-    ) {
-      hex = color.slice(2);
-    } else {
-      hex = color.length === 6 ? color + "ff" : color;
+    // The renderer takes 0xRRGGBBAA; an RGB form is opaque.
+    let hex = color;
+    if (hex.charCodeAt(0) === 35 /* '#' */) hex = hex.slice(1);
+    else if (hex.charCodeAt(0) === 48 && (hex.charCodeAt(1) | 32) === 120 /* '0x' */) hex = hex.slice(2);
+    if (hex.length === 3 || hex.length === 4) {
+      let long = "";
+      for (let i = 0; i < hex.length; i++) long += hex.charAt(i) + hex.charAt(i);
+      hex = long;
     }
+    if (hex.length === 6) hex += "ff";
     return parseInt(hex, 16);
   }
 

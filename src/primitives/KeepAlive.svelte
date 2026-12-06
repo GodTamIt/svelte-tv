@@ -76,10 +76,15 @@
       else node.alpha = props.alpha ?? 1;
       if (typeof ref === "function") ref(node);
       onAliveChange?.(true);
-      if (route) {
-        const saved = cached.savedFocusedElement;
-        cached.savedFocusedElement = undefined;
-        (saved && !saved.destroyed && contains(node, saved) ? saved : node).setFocus();
+      const saved = route ? cached.savedFocusedElement : undefined;
+      cached.savedFocusedElement = undefined;
+      if (saved && !saved.destroyed && contains(node, saved)) {
+        // The viewer's place wins over anything that asked for focus while hidden.
+        node._discardSuspendedAutofocus();
+        saved.setFocus();
+      } else {
+        node._suspendAutofocus = false;
+        if (route) node.setFocus();
       }
       return () => {
         if (map.get(key) !== cached || node.parent !== parent) return;
@@ -87,6 +92,8 @@
         if (onRemove) onRemove.call(node, node);
         else node.alpha = 0;
         node.skipFocus = true;
+        // Late data in a hidden page must not pull focus off the visible one.
+        node._suspendAutofocus = true;
         onAliveChange?.(false);
         root.insertChild(node);
       };

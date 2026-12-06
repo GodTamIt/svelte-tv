@@ -18,16 +18,30 @@ import { createFocusSignal } from "./focusSignal.js";
 
 type KeyMapEntries = Partial<Record<KeyNameOrKeyCode, string>>;
 
+// Codes as well as names: webOS 3's Chrome 38 and Tizen 3's Chromium 47 have
+// no `KeyboardEvent.key`. Back is 461 on webOS and 10009 on Tizen.
 const defaultKeyMapEntries: KeyMapEntries = Object.assign(Object.create(null), {
   ArrowLeft: "Left",
   ArrowRight: "Right",
   ArrowUp: "Up",
   ArrowDown: "Down",
+  37: "Left",
+  38: "Up",
+  39: "Right",
+  40: "Down",
   Enter: "Enter",
+  13: "Enter",
   l: "Last",
   " ": "Space",
   Backspace: "Back",
+  GoBack: "Back",
+  BrowserBack: "Back",
+  XF86Back: "Back",
+  8: "Back",
+  461: "Back",
+  10009: "Back",
   Escape: "Escape",
+  27: "Escape",
 });
 
 const flattenKeyMap = (keyMap: Partial<KeyMap>): KeyMapEntries => {
@@ -258,17 +272,41 @@ function dropDestroyedFocusState(node: ElementNode) {
   if (index >= 0) states?.splice(index, 1);
 }
 
+/**
+ * The index of the first path node whose ancestry up the path is intact and
+ * live, or the path's length when only the scene root is left, which holds
+ * nothing to hand focus to.
+ */
+function firstAttached(path: ElementNode[]): number {
+  let first = path.length;
+  for (let i = path.length - 2; i >= 0; i--) {
+    const node = path[i]!;
+    if (isDestroyedFocusTarget(node) || node.parent !== path[i + 1]) break;
+    first = i;
+  }
+  return first;
+}
+
 /** @internal */
 export function clearDestroyedFocus(): void {
   untrack(() => {
     const path = focusPath();
     const leaf = path[0];
     if (leaf && isDestroyedFocusTarget(leaf)) {
-      for (const node of path) {
+      // A refetch can rebuild every item under a row. Hand focus to the nearest
+      // ancestor still in the scene, whose forwardFocus picks a surviving child;
+      // an empty path would leave the remote with nothing to dispatch to.
+      const keep = firstAttached(path);
+      for (let i = 0; i < keep; i++) {
+        const node = path[i]!;
         if (isDestroyedFocusTarget(node)) dropDestroyedFocusState(node);
         else node._states?.remove(Config.focusStateKey);
       }
-      setFocusPath([]);
+      const survivor = path[keep];
+      setFocusPath(path.slice(keep));
+      setActiveElement(survivor);
+      if (survivor?.rendered) survivor.setFocus();
+      return;
     } else if (leaf) {
       // A retained leaf can have new ancestors without any node being destroyed.
       for (let i = 0; i < path.length; i++) {
@@ -661,6 +699,10 @@ export const releaseKeySuppression = (
   );
 };
 
+// What each held key's key-down mapped to, under each of its identities.
+const downMappings: Partial<Record<KeyNameOrKeyCode, string>> =
+  Object.create(null);
+
 // Returns whether the app consumed the event: a handler took it, or the focus
 // manager dropped it on purpose (a suppressed repeat, a throttled press).
 const handleKeyEvents = (
@@ -682,10 +724,12 @@ const handleKeyEvents = (
       liftSuppression(findSuppression(name, code));
     }
 
-    return propagateKeyPress(
-      keydown,
-      keyMapEntries[keydown.key] || keyMapEntries[keydown.keyCode],
-    );
+    const mapped = keyMapEntries[keydown.key] || keyMapEntries[keydown.keyCode];
+    if (mapped) {
+      if (name !== undefined) downMappings[name] = mapped;
+      if (code !== undefined) downMappings[code] = mapped;
+    }
+    return propagateKeyPress(keydown, mapped);
   }
   if (keyup) {
     // The key is up: whatever was suppressing its repeats is done. Settle it
@@ -696,11 +740,16 @@ const handleKeyEvents = (
     releaseHeldKey(name, code);
     liftSuppression(findSuppression(name, code));
 
-    return propagateKeyPress(
-      keyup,
-      keyMapEntries[keyup.key] || keyMapEntries[keyup.keyCode],
-      true,
-    );
+    // webOS names Back `GoBack` going down and `Unidentified` coming up, so a
+    // map that lists only the name would lose the release without this.
+    const mapped =
+      keyMapEntries[keyup.key] ||
+      keyMapEntries[keyup.keyCode] ||
+      (name !== undefined ? downMappings[name] : undefined) ||
+      (code !== undefined ? downMappings[code] : undefined);
+    if (name !== undefined) delete downMappings[name];
+    if (code !== undefined) delete downMappings[code];
+    return propagateKeyPress(keyup, mapped, true);
   }
   return false;
 };

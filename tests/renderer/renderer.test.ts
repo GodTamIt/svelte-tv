@@ -92,8 +92,17 @@ describe("Svelte scene renderer", () => {
     expect(onView).toHaveBeenCalledExactlyOnceWith(event, view, a);
     expect(onView.mock.contexts[0]).toBe(view);
 
+    const moved = [a, c].map((node) => {
+      node.onRemove = vi.fn();
+      node.onRender = vi.fn();
+      return node;
+    });
     flushSync(() => app.update(["c", "d", "a"], "second"));
     expect(ids(view)).toEqual(["native", "c", "d", "a", "caption", "explicit"]);
+    for (const node of moved) {
+      expect(node.onRemove).not.toHaveBeenCalled();
+      expect(node.onRender).not.toHaveBeenCalled();
+    }
     expect(view.children[1]).toBe(c);
     expect(view.children[3]).toBe(a);
     expect(renderer.getParent(b)).toBeNull();

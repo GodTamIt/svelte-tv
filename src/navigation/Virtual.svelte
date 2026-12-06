@@ -43,6 +43,9 @@
   let animation: IAnimationController | undefined;
   let lastNavTime = 0;
   let revision = 0;
+  // Apply `selected` when it changes, not on every data change: appending a
+  // page would otherwise send the cursor back to the prop's first value.
+  let appliedSelected: number | undefined;
 
   const left = handleNavigation("left");
   const right = handleNavigation("right");
@@ -158,7 +161,9 @@
     untrack(() => {
       cachedSize = undefined;
       layoutPending = true;
-      select(element, index ?? window.cursor, hasFocus(element));
+      const requested = index !== appliedSelected ? index : undefined;
+      appliedSelected = index;
+      select(element, requested ?? window.cursor, hasFocus(element));
     });
   });
 </script>

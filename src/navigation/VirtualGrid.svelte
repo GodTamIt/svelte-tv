@@ -36,6 +36,9 @@
   let pendingIndex: number | undefined;
   let revision = 0;
   let initialized = false;
+  // Apply `selected` when it changes, not on every data change: appending a
+  // page would otherwise send the cursor back to the prop's first value.
+  let appliedRequest: number | undefined;
 
   function setRef(node: ElementNode) {
     view = node as NavigableElement;
@@ -158,11 +161,13 @@
     untrack(() => {
       const initial = !initialized;
       initialized = true;
-      const index = pendingIndex ?? requested ?? cursor;
+      const fresh = requested !== appliedRequest ? requested : undefined;
+      appliedRequest = requested;
+      const index = pendingIndex ?? fresh ?? cursor;
       layoutPending = true;
       const focus = hasFocus(element);
-      jump(element, count ? index : pendingIndex ?? requested ?? 0,
-        focus, (!initial || !focus) && (pendingIndex !== undefined || requested !== undefined),
+      jump(element, count ? index : pendingIndex ?? fresh ?? 0,
+        focus, (!initial || !focus) && (pendingIndex !== undefined || fresh !== undefined),
         (initial && initialRequest !== undefined) || pendingIndex !== undefined);
     });
   });

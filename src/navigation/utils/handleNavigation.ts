@@ -51,7 +51,10 @@ export const navigableForwardFocus: ForwardFocusHandler = function () {
   if (!this.children.length) return false;
   const element = this as NavigableElement;
   const index = clamp(element.selected || 0, 0, this.children.length - 1);
-  return selectChild(element, findFocusable(element, index));
+  let focusable = findFocusable(element, index);
+  // Shrunk data can leave the selection on a trailing skipFocus tile.
+  if (focusable === -1) focusable = findFocusable(element, index, -1);
+  return selectChild(element, focusable);
 };
 
 const transitions = new WeakMap<ElementNode, { base: object; merged: object }>();

@@ -171,4 +171,43 @@ describe("virtual navigation", () => {
     await flush();
     expect([id(), node.cursor, node.y]).toEqual(["cell-1", 1, 40]);
   });
+
+  it("keeps the cursor when a page arrives under an unchanged selection", async () => {
+    const row = await mount("row", { initial: 0 });
+    await press("ArrowRight", "ArrowRight", "ArrowRight", "ArrowRight", "ArrowRight");
+    expect([id(), node.cursor]).toEqual(["cell-5", 5]);
+    row.setCount(30);
+    await flush();
+    expect([id(), node.cursor]).toEqual(["cell-5", 5]);
+    await scene.destroy();
+    container.remove();
+
+    container = document.createElement("div");
+    document.body.append(container);
+    scene = createRenderer({ appWidth: 1920, appHeight: 1080 }, container);
+    const grid = await mount("grid", { initial: 0 });
+    await press("ArrowDown", "ArrowDown");
+    expect([id(), node.cursor]).toEqual(["cell-6", 6]);
+    grid.setCount(30);
+    await flush();
+    expect([id(), node.cursor]).toEqual(["cell-6", 6]);
+  });
+
+  it("rebuilds the row window when the selection jumps several slots", async () => {
+    await mount("row");
+    const hovered = node.children[3] as ElementNode;
+    // What useMouse does on hover: focus the slot and report the jump.
+    node.selected = 3;
+    hovered.setFocus();
+    node.onSelectedChanged?.(3, node, hovered, 0);
+    await flush();
+    expect([id(), node.cursor]).toEqual(["cell-3", 3]);
+    expect(node.children[node.selected]).toBe(activeElement());
+
+    await press("ArrowRight");
+    expect([id(), node.cursor]).toEqual(["cell-4", 4]);
+    const focused = node.children[node.selected]!;
+    expect(node.x + focused.x).toBeGreaterThanOrEqual(0);
+    expect(node.x + focused.x + focused.width).toBeLessThanOrEqual(1920);
+  });
 });

@@ -2,10 +2,11 @@
 
 import { defineConfig } from "vitest/config";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
+import { sceneHandlers } from "./src/vite.js";
 
 export default defineConfig({
   // Native hosts run client effects without a browser. Compile the same way in Node tests.
-  plugins: svelte({ dynamicCompileOptions: () => ({ generate: "client" }) }),
+  plugins: [sceneHandlers(), svelte({ dynamicCompileOptions: () => ({ generate: "client" }) })],
   resolve: { conditions: ["svelte-custom-renderer", "browser", "svelte", "development"] },
   ssr: {
     noExternal: ["svelte", "esm-env"],

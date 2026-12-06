@@ -6,6 +6,7 @@ import { createSubscriber } from "svelte/reactivity";
 import { Config, ElementNode, isElementNode, type ElementText, type TextNode } from "../core/index.js";
 import { activeElement } from "../core/activeElement.js";
 import { getRootNode } from "../mount.js";
+import type { NavigableElement } from "./types.js";
 
 type CustomState = `$${string}`;
 type RenderableNode = ElementNode | ElementText | TextNode;
@@ -142,10 +143,16 @@ export function useMouse<TApp extends ElementNode = ElementNode>(
         const node = target(position, (el) => el.onEnter || el.onMouseClick || el.onFocus || el[Config.focusStateKey] || (states && el[states.hoverState]));
         if (node !== hovered) clearHover();
         if (!node) return;
-        if (node.parent?.selected !== undefined) node.parent.selected = node.parent.children.indexOf(node);
+        const parent = node.parent as NavigableElement | undefined;
+        const previous = parent?.selected;
+        const index = previous === undefined ? -1 : parent!.children.indexOf(node);
+        if (index !== -1) parent!.selected = index;
         if (states) addCustomStateToElement(node, states.hoverState);
         else node.setFocus();
         hovered = node;
+        // Rows and virtual lists scroll and move their window from this callback;
+        // a selection it never hears about desyncs them from what's drawn.
+        if (index !== -1 && index !== previous) parent!.onSelectedChanged?.(index, parent!, node, previous);
       }, throttleBy);
     }
 

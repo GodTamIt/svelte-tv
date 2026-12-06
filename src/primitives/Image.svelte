@@ -22,7 +22,8 @@
     loaded = failed = undefined;
     if (!dom || !placeholder) return;
     const image = new window.Image();
-    image.crossOrigin = "anonymous";
+    // As in the DOM backend: old WebKit (PS4 WebMAF) fails a data: URI requested with CORS.
+    if (!requested.startsWith("data:")) image.crossOrigin = "anonymous";
     image.onload = () => { loaded = requested; };
     image.onerror = () => { failed = requested; };
     image.src = requested;

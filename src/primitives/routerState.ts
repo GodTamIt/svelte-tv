@@ -54,7 +54,9 @@ export const useNavigate = () => useRouter().navigate;
 export const useLocation = () => useRouter().location;
 
 function location(to: string, state?: unknown, from = SSR_PATH): RouteLocation {
-  const url = new URL(to, base + from);
+  // `//titles/42` would parse as a URL whose host is `titles`; joining
+  // `${parent}/${id}` under `/` produces exactly that.
+  const url = new URL(to.replace(/^\/{2,}/, "/"), base + from);
   const query: Record<string, string> = Object.create(null);
   url.searchParams.forEach((value, key) => { query[key] = value; });
   return { pathname: url.pathname, search: url.search, hash: url.hash, query, state };
@@ -110,7 +112,7 @@ export function bindEvent(target: EventTarget, type: string, handler: EventListe
   return () => target.removeEventListener(type, handler);
 }
 
-export function hashParser(value: string, currentHash = typeof window === "undefined" ? "" : window.location.hash) {
+export function hashParser(value: string, currentHash = (typeof window !== "undefined" && window.location?.hash) || "") {
   const to = value.replace(/^.*?#/, "");
   if (to.startsWith("/")) return to;
   const [, current = SSR_PATH] = currentHash.split("#", 2);
@@ -133,7 +135,12 @@ function hashEntry(state: unknown): HashEntry | undefined {
 }
 
 export function createHashRouter(target: Window | undefined = typeof window === "undefined" ? undefined : window): Router {
-  if (!target) return createMemoryRouter();
+  // NativeScript's canvas polyfill defines a `window` with a stub location and
+  // no history, so test for what the hash router uses rather than for `window`.
+  if (
+    typeof target?.history?.replaceState !== "function" ||
+    typeof target.location?.hash !== "string"
+  ) return createMemoryRouter();
   const { history, location: browserLocation } = target;
 
   function adopt(current = SSR_PATH): HashEntry {

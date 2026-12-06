@@ -31,11 +31,12 @@ export async function startGallery(options: GalleryOptions = {}) {
     numImageWorkers: 0,
     ...(typeof __GALLERY_PACKAGED_FONT__ === "undefined" ? {} : { platform: PackagedWebPlatform }),
   }, options.target ?? "app");
+  // The defaults cover arrow, Enter and Back names and codes; add the older spellings.
   const stopKeys = useFocusManager({
-    Enter: ["Enter", "Select", 13],
-    Left: ["ArrowLeft", "Left", 37],
-    Right: ["ArrowRight", "Right", 39],
-    Back: ["Escape", "Backspace", "GoBack", "Back", 461, 10009],
+    Enter: "Select",
+    Left: "Left",
+    Right: "Right",
+    Back: ["Escape", "Back"],
   });
   try {
     if (!Config.domRendererEnabled) {

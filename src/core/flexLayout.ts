@@ -131,6 +131,7 @@ export default function (node: ElementNode): boolean {
     0,
   );
   const isWrapReverse = node.flexWrap === "wrap-reverse";
+  const isWrapping = node.flexWrap === "wrap" || isWrapReverse;
   const gap = node.gap || 0;
   const justify = node.justifyContent || "flexStart";
   const align = node.alignItems || (node.flexWrap ? "flexStart" : undefined);
@@ -152,11 +153,20 @@ export default function (node: ElementNode): boolean {
     const marginArray = c.margin;
     // index mappings for margins: Top: 0, Right: 1, Bottom: 2, Left: 3
     // if row: main = left/right (3/1),
+    let authorSize = c[dimension] || 0;
+    // Size from the author's value, not the size an earlier pass grew or
+    // shrank it to, so the item follows its siblings when they change.
+    if (c._flexSize !== undefined) {
+      if (authorSize === c._flexSize) {
+        authorSize = c._flexBaseSize!;
+      } else {
+        c._flexBaseSize = undefined;
+      }
+      c._flexSize = undefined;
+    }
     const flexBasis = c.flexBasis;
     const isBasisAuto = flexBasis === undefined || flexBasis === "auto";
-    const computedBasis = isBasisAuto
-      ? c[dimension] || 0
-      : (flexBasis as number);
+    const computedBasis = isBasisAuto ? authorSize : (flexBasis as number);
     const baseMainSize = isBasisAuto
       ? computedBasis
       : Math.max(computedBasis, c[minDimension] || 0);
@@ -191,7 +201,10 @@ export default function (node: ElementNode): boolean {
     const totalGapSpace =
       numProcessedChildren > 0 ? gap * (numProcessedChildren - 1) : 0;
     const availableSpace =
-      containerSize - sumOfFlexBaseSizesWithMargins - totalGapSpace;
+      containerSize -
+      nodePaddingTotal -
+      sumOfFlexBaseSizesWithMargins -
+      totalGapSpace;
 
     if (availableSpace > 0 && totalFlexGrow > 0) {
       for (let idx = 0; idx < numProcessedChildren; idx++) {
@@ -200,6 +213,8 @@ export default function (node: ElementNode): boolean {
         if (flexGrowValue > 0) {
           const shareOfSpace = (flexGrowValue / totalFlexGrow) * availableSpace;
           const newMainSize = childMainSizes[idx]! + shareOfSpace;
+          c._flexBaseSize ??= c[dimension] || 0;
+          c._flexSize = newMainSize;
           c[dimension] = newMainSize;
           childMainSizes[idx] = newMainSize;
           childTotalMainSizes[idx] =
@@ -233,6 +248,8 @@ export default function (node: ElementNode): boolean {
               newMainSize = minBound;
             }
 
+            c._flexBaseSize ??= c[dimension] || 0;
+            c._flexSize = newMainSize;
             c[dimension] = newMainSize;
             childMainSizes[idx] = newMainSize;
             childTotalMainSizes[idx] =
@@ -243,6 +260,15 @@ export default function (node: ElementNode): boolean {
       node._containsFlexGrow = node._containsFlexGrow ? null : true;
     } else if (node._containsFlexGrow) {
       node._containsFlexGrow = null;
+    }
+  }
+
+  // An item flex no longer resizes still holds an old pass's size.
+  for (let idx = 0; idx < numProcessedChildren; idx++) {
+    const c = children[processableChildrenIndices[idx]!] as ElementNode;
+    if (c._flexBaseSize !== undefined && c._flexSize === undefined) {
+      c[dimension] = c._flexBaseSize;
+      c._flexBaseSize = undefined;
     }
   }
 
@@ -259,7 +285,14 @@ export default function (node: ElementNode): boolean {
   }
 
   const doCrossAlign = containerCrossSize
-    ? (c: ElementNode, idx: number, crossCurrentPos: number = 0) => {
+    ? (
+        c: ElementNode,
+        idx: number,
+        crossCurrentPos: number = 0,
+        crossSpace: number = containerCrossSize -
+          paddingCrossStart -
+          paddingCrossEnd,
+      ) => {
         const alignSelf = c.alignSelf || align;
         if (!alignSelf) {
           return;
@@ -269,12 +302,12 @@ export default function (node: ElementNode): boolean {
         } else if (alignSelf === "center") {
           c[crossProp] =
             crossCurrentPos +
-            (containerCrossSize - childCrossSizes[idx]!) / 2 +
+            (crossSpace - childCrossSizes[idx]!) / 2 +
             childMarginCrossStarts[idx]!;
         } else if (alignSelf === "flexEnd") {
           c[crossProp] =
             crossCurrentPos +
-            containerCrossSize -
+            crossSpace -
             childCrossSizes[idx]! -
             childMarginCrossEnds[idx]!;
         }
@@ -288,7 +321,9 @@ export default function (node: ElementNode): boolean {
     for (let idx = 0; idx < numProcessedChildren; idx++) {
       if (childCrossSizes[idx]! > maxHeight) maxHeight = childCrossSizes[idx]!;
     }
-    const newHeight = maxHeight || node.height;
+    const newHeight = maxHeight
+      ? maxHeight + paddingCrossStart + paddingCrossEnd
+      : node.height;
     if (newHeight !== node.height) {
       containerUpdated = true;
       node.height = containerCrossSize = newHeight;
@@ -297,33 +332,53 @@ export default function (node: ElementNode): boolean {
 
   let currentPos = paddingStart;
   if (justify === "flexStart") {
-    if (node.flexWrap === "wrap") {
-      const childCrossSizeVar =
-        numProcessedChildren > 0 ? childCrossSizes[0]! : containerCrossSize;
-      let crossCurrentPos = isWrapReverse
-        ? containerCrossSize - paddingCrossEnd - childCrossSizeVar
-        : paddingCrossStart;
-      const crossGap = isRow ? (node.columnGap ?? gap) : (node.rowGap ?? gap);
+    if (isWrapping) {
+      // Lines are rows in a row container, so rowGap separates them.
+      const crossGap = isRow ? (node.rowGap ?? gap) : (node.columnGap ?? gap);
+      const childLines = new Uint32Array(numProcessedChildren);
+      const lineSizes = new Float32Array(numProcessedChildren);
+      let line = 0;
 
       for (let idx = 0; idx < numProcessedChildren; idx++) {
-        const c = children[processableChildrenIndices[idx]!] as ElementNode;
         if (
-          currentPos + childTotalMainSizes[idx]! > containerSize &&
+          currentPos + childTotalMainSizes[idx]! > containerSize - paddingEnd &&
           currentPos > paddingStart
         ) {
           currentPos = paddingStart;
+          line++;
+        }
+        childLines[idx] = line;
+        const crossSize =
+          childCrossSizes[idx]! +
+          childMarginCrossStarts[idx]! +
+          childMarginCrossEnds[idx]!;
+        if (crossSize > lineSizes[line]!) lineSizes[line] = crossSize;
+        currentPos += childTotalMainSizes[idx]! + gap;
+      }
+
+      let finalCrossSize =
+        paddingCrossStart + crossGap * line + paddingCrossEnd;
+      for (let i = 0; i <= line; i++) finalCrossSize += lineSizes[i]!;
+
+      // The container fits its lines, so wrap-reverse starts the first line
+      // at that fitted size, not at a cross size it is about to replace.
+      let crossCurrentPos = isWrapReverse
+        ? finalCrossSize - paddingCrossEnd - lineSizes[0]!
+        : paddingCrossStart;
+      currentPos = paddingStart;
+      for (let idx = 0; idx < numProcessedChildren; idx++) {
+        const c = children[processableChildrenIndices[idx]!] as ElementNode;
+        line = childLines[idx]!;
+        if (idx > 0 && line !== childLines[idx - 1]) {
+          currentPos = paddingStart;
           crossCurrentPos += isWrapReverse
-            ? -(childCrossSizeVar + crossGap)
-            : childCrossSizeVar + crossGap;
+            ? -(lineSizes[line]! + crossGap)
+            : lineSizes[line - 1]! + crossGap;
         }
         c[prop] = currentPos + childMarginStarts[idx]!;
         currentPos += childTotalMainSizes[idx]! + gap;
-        doCrossAlign(c, idx, crossCurrentPos);
+        doCrossAlign(c, idx, crossCurrentPos, lineSizes[line]!);
       }
-
-      const finalCrossSize = isWrapReverse
-        ? containerCrossSize - crossCurrentPos + paddingCrossStart
-        : crossCurrentPos + childCrossSizeVar + paddingCrossEnd;
 
       if (node[crossDimension] !== finalCrossSize) {
         node[`preFlex${crossDimension}`] = node[crossDimension];
@@ -340,7 +395,7 @@ export default function (node: ElementNode): boolean {
     }
 
     // Update container size
-    if (node.flexBoundary !== "fixed" && node.flexWrap !== "wrap") {
+    if (node.flexBoundary !== "fixed" && !isWrapping) {
       let calculatedSize = currentPos - gap + paddingEnd;
       const minSize = node[minDimension] || 0;
       if (calculatedSize < minSize) {
@@ -362,7 +417,10 @@ export default function (node: ElementNode): boolean {
     }
   } else if (justify === "center") {
     currentPos =
-      (containerSize - (totalItemSize + gap * (numProcessedChildren - 1))) / 2 +
+      (containerSize -
+        nodePaddingTotal -
+        (totalItemSize + gap * (numProcessedChildren - 1))) /
+        2 +
       paddingStart;
     for (let idx = 0; idx < numProcessedChildren; idx++) {
       const c = children[processableChildrenIndices[idx]!] as ElementNode;

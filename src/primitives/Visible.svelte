@@ -23,7 +23,7 @@
     {/key}
   {/if}
 {:else if mounted}
-  <view hidden={!when} skipFocus={!when} forwardFocus={0}>
+  <view _sceneProps={{ _suspendAutofocus: !when }} hidden={!when} skipFocus={!when} forwardFocus={0}>
     {@render children()}
   </view>
 {/if}

@@ -88,9 +88,11 @@ export function withScrolling(isRow: boolean): Scroller {
     const lng = componentRef.lng as unknown as INode;
     const root = lng.stage.root;
     const screenSize = isRow ? root.w : root.h;
-    // Determine if movement is incremental or decremental
-    const isIncrementing =
-      lastSelected === undefined || lastSelected - 1 !== selected;
+    const isIncrementing = lastSelected === undefined || selected > lastSelected;
+    // Wrapping, scrollToIndex and pointer focus move more than one item, which
+    // the per-step modes below can't follow.
+    const jumped =
+      lastSelected !== undefined && Math.abs(selected - lastSelected) > 1;
 
     let offset = componentRef.offset;
     let endOffset = componentRef.endOffset;
@@ -190,6 +192,11 @@ export function withScrolling(isRow: boolean): Scroller {
         screenOffset;
       // clamp position to avoid going beyond bounds
       nextPosition = Math.min(Math.max(centerPosition, maxOffset), offset);
+    } else if (jumped) {
+      nextPosition = Math.min(
+        Math.max(-selectedPosition + offset, maxOffset),
+        offset,
+      );
     } else if (!nextElement) {
       // If at the last element, align to end
       if (scrollStopLast && isIncrementing) {

@@ -118,6 +118,24 @@ it("reports the previous selection when forwarding focus past a skipped child", 
   expect(row.onSelectedChanged).toHaveBeenCalledWith(1, row, next, 0);
 });
 
+it("forwards focus back past a skipped child at the end of the row", async () => {
+  const row = new ElementNode("view");
+  const card = new ElementNode("view");
+  const loading = new ElementNode("view");
+  loading.skipFocus = true;
+  row.insertChild(card);
+  row.insertChild(loading);
+  row.rendered = card.rendered = loading.rendered = true;
+  row.selected = 5;
+  row.forwardFocus = navigableForwardFocus;
+
+  row.setFocus();
+  await Promise.resolve();
+
+  expect(activeElement()).toBe(card);
+  expect(row.selected).toBe(0);
+});
+
 it("captures and bubbles native keys, cancelling only handled events and disposing both listeners", () => {
   const root = new ElementNode("view");
   const leaf = new ElementNode("view");
@@ -158,9 +176,9 @@ it("starts a new binding with defaults after disposing custom key aliases", () =
   leaf.onBack = vi.fn(() => true);
   setActiveElementCore(leaf);
   const enter = { key: "Enter", keyCode: 13, repeat: false };
-  const alias = { key: "GoBack", keyCode: 461, repeat: false };
+  const alias = { key: "RemoteBack", keyCode: 0, repeat: false };
 
-  dispose = useFocusManager({ Enter: null, Back: 461 }, target);
+  dispose = useFocusManager({ Enter: null, Back: "RemoteBack" }, target);
   target.dispatch("keydown", enter);
   target.dispatch("keydown", alias);
   expect(leaf.onEnter).not.toHaveBeenCalled();
@@ -234,6 +252,43 @@ it.each(["global", "element"])("does not let a release change the key used for %
   expect(leaf.onLeft).toHaveBeenCalledTimes(1);
   expect(leaf.onRightRelease).toHaveBeenCalledTimes(1);
   expect(leaf.onRight).toHaveBeenCalledTimes(1);
+});
+
+it("maps remote key codes on engines without KeyboardEvent.key", () => {
+  const target = new NativeTarget();
+  const leaf = new ElementNode("view");
+  leaf.onUp = vi.fn(() => true);
+  leaf.onEnter = vi.fn(() => true);
+  leaf.onBack = vi.fn(() => true);
+  setActiveElementCore(leaf);
+  dispose = useFocusManager(undefined, target);
+  const legacy = (keyCode: number) => ({ key: undefined as unknown as string, keyCode, repeat: false });
+
+  target.dispatch("keydown", legacy(38));
+  target.dispatch("keydown", legacy(13));
+  target.dispatch("keydown", legacy(10009));
+
+  expect(leaf.onUp).toHaveBeenCalledTimes(1);
+  expect(leaf.onEnter).toHaveBeenCalledTimes(1);
+  expect(leaf.onBack).toHaveBeenCalledTimes(1);
+});
+
+it("releases a key mapped by name when its key-up carries only the code", () => {
+  const target = new NativeTarget();
+  const leaf = new ElementNode("view");
+  leaf.onBack = vi.fn(() => true);
+  leaf.onBackRelease = vi.fn(() => true);
+  setActiveElementCore(leaf);
+  dispose = useFocusManager({ Back: "RemoteBack" }, target);
+  const up = { key: "Unidentified", keyCode: 999, repeat: false };
+
+  target.dispatch("keydown", { key: "RemoteBack", keyCode: 999, repeat: false });
+  target.dispatch("keyup", up);
+  target.dispatch("keyup", up);
+
+  expect(leaf.onBack).toHaveBeenCalledTimes(1);
+  expect(leaf.onBackRelease).toHaveBeenCalledTimes(1);
+  expect(leaf.onBackRelease).toHaveBeenCalledWith(up, leaf, leaf, "Back");
 });
 
 it("drops inferred repeats from immutable native events until key-up matches their code", () => {

@@ -6,7 +6,7 @@ Use Svelte components, runes, derived state, effects, context, snippets, keyed b
 
 ## Scene nodes, not DOM nodes
 
-Use `View` and `Text` for reactive scene props, `style` objects, and remote handlers. For example, returning `true` from a `View`'s `onEnter` consumes the action before it reaches ancestors. The wrappers preserve these values instead of applying Svelte's HTML attribute and event semantics. A style object supplies initial defaults; use explicit props for reactive geometry and other changing values.
+Use `View` and `Text` for reactive scene props, `style` objects, and spread props. For example, returning `true` from a `View`'s `onEnter` consumes the action before it reaches ancestors. The wrappers preserve these values instead of applying Svelte's HTML attribute and event semantics. `svelteTV()` does the same for handler props written on a lowercase `<view>` or `<text>`, but not for a spread onto one. A custom Vite or Vitest config lists `sceneHandlers()` from `svelte-tv/vite` before `svelte()` to get this. A style object supplies initial defaults; use explicit props for reactive geometry and other changing values.
 
 Use `bind:ref` on the wrappers and `bind:this` on intrinsic `<view>` and `<text>` nodes. They expose `ElementNode`, which provides scene geometry, focus, and renderer-backed animation. Svelte attachments on either wrapper receive the same kind of node and can return a cleanup function. Attachments that expect an `HTMLElement` do not work on scene nodes.
 

@@ -93,11 +93,13 @@ function insert(parent: SceneParent, node: SceneChild | SceneFragment, anchor: S
     }
     // Removal keeps the backend node attached until the delete queue flushes.
     const alreadyInHost = node instanceof ElementNode && node.rendered && node.lng.parent === parent.lng;
+    // A keyed move within one parent; a detach and reattach goes through remove() first.
+    const moved = previous === parent && node instanceof ElementNode && node.rendered;
     parent.insertChild(node, before);
     if (node instanceof ElementNode) {
       if (node._queueDelete !== undefined && node._queueDelete < 0) enqueueDelete(node, 1);
       if (parent.rendered) {
-        node.render(true);
+        if (!moved) node.render(true);
         if (before instanceof ElementNode || alreadyInHost) {
           reorderRendered(parent, node, before instanceof ElementNode ? before : null);
         }
@@ -148,7 +150,16 @@ function handlerKey(type: string, options?: boolean | { capture?: boolean }) {
   return (capture ? "onCapture" : "on") + type.charAt(0).toUpperCase() + type.slice(1);
 }
 
+// `svelteTV()` renames scene handler attributes so Svelte assigns them
+// instead of wrapping them as listeners; see src/build/sceneHandlers.js.
+const HANDLER_PREFIX = "scene-";
+
+function sceneKey(key: string) {
+  return key.startsWith(HANDLER_PREFIX) ? key.slice(HANDLER_PREFIX.length) : key;
+}
+
 function removeAttribute(node: ElementNode, key: string) {
+  key = sceneKey(key);
   if (key === "_sceneProps") {
     setSceneProps(node, {});
     return;
@@ -161,6 +172,7 @@ function removeAttribute(node: ElementNode, key: string) {
 }
 
 function setAttribute(node: ElementNode, key: string, value: unknown) {
+  key = sceneKey(key);
   if (key === "_sceneProps") {
     setSceneProps(node, value as Record<string, unknown>);
     return;
@@ -209,10 +221,10 @@ export default createRenderer<SceneNodes>({
     if (parent instanceof ElementNode) updateText(parent);
   },
   getAttribute(node, key) {
-    const value = attributes.get(node)?.get(key);
+    const value = attributes.get(node)?.get(sceneKey(key));
     return value == null ? null : String(value);
   },
-  hasAttribute: (node, key) => attributes.get(node)?.has(key) ?? false,
+  hasAttribute: (node, key) => attributes.get(node)?.has(sceneKey(key)) ?? false,
   setAttribute,
   removeAttribute,
   getFirstChild: (parent) => children(parent)[0] ?? null,

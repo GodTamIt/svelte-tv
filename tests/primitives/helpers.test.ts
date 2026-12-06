@@ -27,6 +27,22 @@ it("handles memory history state, blocked navigation, and forward history trunca
   expect(router.location().pathname).toBe("/search");
 });
 
+it("reads a doubled leading slash as a path, not a host", () => {
+  const router = createMemoryRouter("/");
+  expect(router.navigate("//titles/42")).toBe(true);
+  expect(router.location().pathname).toBe("/titles/42");
+  expect(router.href("//search?q=a")).toBe("/search?q=a");
+});
+
+it("falls back to memory history on a window without browser history", () => {
+  // What NativeScript's canvas polyfill installs.
+  const router = createHashRouter({ location: {} } as unknown as Window);
+  expect(router.navigate("/titles/42")).toBe(true);
+  expect(router.location().pathname).toBe("/titles/42");
+  expect(router.navigate(-1)).toBe(true);
+  expect(router.location().pathname).toBe("/");
+});
+
 it("consumes hash changes and can update history without a browser reload", () => {
   window.history.replaceState(null, "", "#/home");
   const router = createHashRouter(window);

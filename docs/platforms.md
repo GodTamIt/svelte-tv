@@ -19,6 +19,7 @@ Run `npm run build -- --mode <target>` from the worktree. Output goes to `dist/<
 - The packaged build must load from `file://` without module scripts, dynamic imports or cross-origin asset fetches. A successful Vite dev-server run does not test this path.
 - ES5 syntax and runtime support are separate gates. Acorn checks the emitted classic scripts. `core-js` provides built-ins; [the version-locked Svelte adapter](../src/legacy/README.md) handles stable-shape props on engines without `Proxy`. Use `$state.raw` with reassignment for reactive objects and arrays on these devices.
 - Use `svelteTV()` and `legacyProps()` together for a TV app that covers the oldest engines. Use the [classic build recipe](legacy-build.md) for an external app, or the [gallery build config](../examples/gallery/vite.config.ts) for a complete working example. Applying the prop adapter alone does not produce ES5.
+- webOS 3 and Tizen 3 report no `KeyboardEvent.key`. The default key map also lists the codes: arrows 37–40, Enter 13, Back 8, 461 (webOS) and 10009 (Tizen), Escape 27. List any extra keys by name and code in `useFocusManager`.
 - The WebGL backend is `@solidtv/renderer` 2.x. It does not have the former Canvas2D backend. Do not select `dom` on Apple TV: native WebGL is available there, but HTML is not.
 
 ## Device acceptance

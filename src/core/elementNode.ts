@@ -488,6 +488,10 @@ export interface ElementNode extends RendererNode, FocusNode {
   _animationSettings?: AnimationSettings;
   _autofocus?: any;
   _containsFlexGrow?: boolean | null;
+  /** The main-axis size the author gave a flex item that flex grew or shrank. */
+  _flexBaseSize?: number;
+  /** The main-axis size flex last wrote to this item. */
+  _flexSize?: number;
   _hasRenderedChildren?: boolean;
   _effects?: Record<string, any>;
   /** The props of a shader convertToShader made, kept to swap its type. */
@@ -504,6 +508,7 @@ export interface ElementNode extends RendererNode, FocusNode {
   _lastAnyKeyPressTime?: number;
   _type: "element" | "textNode";
   _undoStyles?: string[];
+  _stateBase?: Record<string, unknown>;
   _display?: "flex" | "block";
   _onLayout?: (this: ElementNode, target: ElementNode) => void;
   _requiresLayout: boolean;
@@ -976,6 +981,8 @@ export class ElementNode {
     this._calcWidth = undefined;
     this._calcHeight = undefined;
     this._containsFlexGrow = undefined;
+    this._flexBaseSize = undefined;
+    this._flexSize = undefined;
     this._hasRenderedChildren = undefined;
     this._effects = undefined;
     this._shaderProps = undefined;
@@ -989,6 +996,7 @@ export class ElementNode {
     this._theme = undefined;
     this._lastAnyKeyPressTime = undefined;
     this._undoStyles = undefined;
+    this._stateBase = undefined;
     this._display = undefined;
     this._onLayout = undefined;
     this._requiresLayout = false;
@@ -1161,9 +1169,12 @@ export class ElementNode {
     node: ElementNode | ElementText | TextNode,
     beforeNode?: ElementNode | ElementText | TextNode | null,
   ) {
-    // always remove nodes if they have a parent - for back swap of node
-    // this will then put the node at the end of the array when re-added
-    if (node.parent) {
+    if (node.parent === this) {
+      // A keyed move within this parent removes nothing, so onRemove must not run.
+      removeItem(this.children, node as ElementNode);
+      if (this.requiresLayout()) addToLayoutQueue(this);
+    } else if (node.parent) {
+      // Moving from another parent: remove it there first.
       node.parent.removeChild(node);
 
       // We're inserting a node thats been rendered into a node that hasn't been
@@ -1589,6 +1600,11 @@ export class ElementNode {
     }
   }
 
+  /** @internal Ends an autofocus suspension without focusing what it held. */
+  _discardSuspendedAutofocus() {
+    suspendedAutofocus.delete(this);
+  }
+
   /**
    * Specifies the display behavior of an element. 'flex' enables flexbox layout.
    *
@@ -1701,7 +1717,9 @@ export class ElementNode {
       if (this._undoStyles && this._undoStyles.length) {
         stylesToUndo = {};
         this._undoStyles.forEach((styleKey) => {
-          let fallbackValue = this.theme[styleKey];
+          // A prop set on the node itself comes back as set, not as its default.
+          let fallbackValue = this._stateBase?.[styleKey];
+          if (fallbackValue === undefined) fallbackValue = this.theme[styleKey];
 
           if (fallbackValue === undefined) {
             fallbackValue = this.style[styleKey];
@@ -1718,6 +1736,7 @@ export class ElementNode {
 
       const numStates = states.length;
       if (numStates === 0) {
+        this._stateBase = undefined;
         Object.assign(this, stylesToUndo);
         this._undoStyles = [];
         return;
@@ -1726,6 +1745,7 @@ export class ElementNode {
       let newStyles: Styles;
       if (numStates === 1) {
         newStyles = this[states[0] as keyof Styles] as Styles;
+        this._captureStateBase(newStyles);
         newStyles = stylesToUndo
           ? { ...stylesToUndo, ...newStyles }
           : newStyles;
@@ -1746,10 +1766,12 @@ export class ElementNode {
           });
         }
 
-        newStyles = sortedStates.reduce((acc, state) => {
+        const stateStyles = sortedStates.reduce((acc, state) => {
           const styles = this[state];
           return styles ? { ...acc, ...styles } : acc;
-        }, stylesToUndo || {});
+        }, {} as Styles);
+        this._captureStateBase(stateStyles);
+        newStyles = stylesToUndo ? { ...stylesToUndo, ...stateStyles } : stateStyles;
       }
 
       if (newStyles) {
@@ -1764,6 +1786,18 @@ export class ElementNode {
       } else {
         this._undoStyles = [];
       }
+    }
+  }
+
+  /**
+   * Keeps each prop's value from before a state first overrode it, for undo.
+   * Values stay until no state is active, as long as the undo list keeps the key.
+   */
+  _captureStateBase(stateStyles: Styles | undefined) {
+    if (!stateStyles) return;
+    const base = this._stateBase ??= {};
+    for (const key in stateStyles) {
+      if (key !== "transition" && !(key in base)) base[key] = this[key as keyof this];
     }
   }
 
