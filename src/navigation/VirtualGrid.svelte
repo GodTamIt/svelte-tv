@@ -1,0 +1,180 @@
+<!-- SPDX-License-Identifier: BSD-2-Clause AND Apache-2.0 -->
+<!-- Modified for Svelte TV. -->
+
+<script lang="ts" generics="T">
+  import { tick, untrack } from 'svelte';
+  import View from '../View.svelte';
+  import { ElementNode, hasFocus, type KeyHandler, type NodeStyles } from '../core/index.js';
+  import type { NavigableElement, OnSelectedChanged, VirtualGridProps } from './types.js';
+  import { chainFunctions } from './utils/chainFunctions.js';
+  import { clamp, navigableForwardFocus, navigableHandleNavigation } from './utils/handleNavigation.js';
+  import { scrollColumn } from './utils/withScrolling.js';
+
+  let {
+    each, columns, rows = 1, buffer = 2, selected, children, scroll = 'always',
+    ref, style, onLayout, onLeft, onRight, onUp, onDown, onSelectedChanged,
+    onEndReached, onEndReachedThreshold, ...props
+  }: VirtualGridProps<T> = $props();
+
+  const gridStyles: NodeStyles = { display: 'flex', flexWrap: 'wrap', transition: { y: true } };
+  const noItems: readonly T[] = [];
+  const items = $derived(each || noItems);
+  const perRow = $derived(Math.max(1, columns));
+  const bufferRows = $derived(Math.max(0, buffer));
+  const visibleRows = $derived(Math.max(1, rows));
+  let cursor = $state(untrack(() => clamp(selected ?? 0, 0, Math.max(0, items.length - 1))));
+  let renderedItems = $state.raw(untrack(() => items));
+  const row = $derived(Math.floor(cursor / perRow));
+  const start = $derived(Math.max(0, row - bufferRows) * perRow);
+  const end = $derived(Math.min(renderedItems.length, (row + bufferRows + visibleRows) * perRow));
+  const indices = $derived(Array.from({ length: end - start }, (_, slot) => start + slot));
+  const initialSelected = untrack(() => cursor - start);
+  const initialRequest = untrack(() => selected);
+
+  let view = $state.raw<NavigableElement>();
+  let layoutPending = true;
+  let pendingIndex: number | undefined;
+  let revision = 0;
+  let initialized = false;
+
+  function setRef(node: ElementNode) {
+    view = node as NavigableElement;
+    view.cursor = cursor;
+    ref?.(node);
+  }
+
+  function layout(this: ElementNode, node: ElementNode) {
+    layoutPending = false;
+    onLayout?.call(this, node);
+  }
+
+  function setCursor(element: NavigableElement, index: number) {
+    const previousStart = start;
+    const previousEnd = end;
+    renderedItems = items;
+    cursor = index;
+    if (start !== previousStart || end !== previousEnd) layoutPending = true;
+    element.cursor = index;
+    element.selected = index - start;
+    return ++revision;
+  }
+
+  const selectionChanged: OnSelectedChanged = function (index, element, active, lastIndex) {
+    const previousStart = start;
+    const previousRow = row;
+    const previousY = element.y + active.y;
+    const next = previousStart + index;
+    if (next === cursor) return;
+    const currentRevision = setCursor(element, next);
+    if (previousRow === row) return;
+
+    const correctedLast = lastIndex === undefined ? undefined : lastIndex + previousStart - start;
+    if (onEndReachedThreshold !== undefined && next >= items.length - onEndReachedThreshold) onEndReached?.();
+
+    void tick().then(() => {
+      if (element.destroyed || currentRevision !== revision) return;
+      if (layoutPending) element.updateLayout();
+      element.lng.y = previousY - active.y;
+      scrollColumn(element.selected, element, active, correctedLast);
+    });
+  };
+
+  function jump(element: NavigableElement, index: number, focus: boolean, notify: boolean, initial = false) {
+    if (index >= items.length && onEndReached) {
+      pendingIndex = index;
+      onEndReached();
+      return;
+    }
+    pendingIndex = undefined;
+    const previous = element.selected;
+    const previousRow = row;
+    const currentRevision = setCursor(element, clamp(index, 0, Math.max(0, items.length - 1)));
+    void tick().then(() => {
+      if (element.destroyed || currentRevision !== revision) return;
+      if (layoutPending) element.updateLayout();
+      const active = element.children[element.selected];
+      if (!(active instanceof ElementNode)) return;
+      if (focus && !active.skipFocus) active.setFocus();
+      if (notify) onSelectedChanged?.call(element, element.selected, element, active, initial ? element.selected : previous);
+      if (initial || previousRow !== row) scrollColumn(element.selected, element, active);
+    });
+  }
+
+  const notifySelection = $derived(chainFunctions(onSelectedChanged, selectionChanged));
+
+  function vertical(direction: -1 | 1): KeyHandler {
+    return function () {
+      if (!items.length || (direction === -1 ? row === 0 : row === Math.floor((items.length - 1) / perRow))) return;
+      const index = cursor + direction * perRow;
+      if (index < 0 || index >= items.length) return;
+      const element = this as NavigableElement;
+      const child = element.children[index - start];
+      if (!child) {
+        jump(element, index, true, true);
+        return true;
+      }
+      if (!(child instanceof ElementNode) || child.skipFocus) return;
+      const previous = element.selected;
+      element.selected = index - start;
+      child.setFocus();
+      notifySelection?.call(element, element.selected, element, child, previous);
+      return true;
+    };
+  }
+
+  const horizontal: KeyHandler = function (event, active, handler, mappedEvent) {
+    const index = cursor + (event.key === 'ArrowLeft' ? -1 : 1);
+    if (index >= 0 && index < items.length && (index < start || index >= end)) {
+      jump(this as NavigableElement, index, true, true);
+      return true;
+    }
+    return navigableHandleNavigation.call(this, event, active, handler, mappedEvent);
+  };
+
+  const up = vertical(-1);
+  const down = vertical(1);
+
+  function scrollToIndex(index: number, options?: { noFocus?: boolean }) {
+    if (view) jump(view, index, !options?.noFocus && hasFocus(view), true);
+  }
+
+  $effect(() => {
+    const element = view;
+    const requested = selected;
+    const count = items.length;
+    perRow;
+    visibleRows;
+    bufferRows;
+    if (!element) return;
+    untrack(() => {
+      const initial = !initialized;
+      initialized = true;
+      const index = pendingIndex ?? requested ?? cursor;
+      layoutPending = true;
+      const focus = hasFocus(element);
+      jump(element, count ? index : pendingIndex ?? requested ?? 0,
+        focus, (!initial || !focus) && (pendingIndex !== undefined || requested !== undefined),
+        (initial && initialRequest !== undefined) || pendingIndex !== undefined);
+    });
+  });
+</script>
+
+<View
+  {...props}
+  {scroll}
+  ref={setRef}
+  selected={initialSelected}
+  onLayout={layout}
+  onLeft={chainFunctions(onLeft, horizontal)}
+  onRight={chainFunctions(onRight, horizontal)}
+  onUp={chainFunctions(onUp, up)}
+  onDown={chainFunctions(onDown, down)}
+  forwardFocus={navigableForwardFocus}
+  {scrollToIndex}
+  onSelectedChanged={notifySelection}
+  style={{ ...gridStyles, ...style }}
+>
+  {#each indices as index (index)}
+    {@render children(renderedItems[index]!, index)}
+  {/each}
+</View>
