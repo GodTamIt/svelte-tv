@@ -2,7 +2,9 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Config } from "../../src/core/config.js";
-import { clearTasks, scheduleTask, setTasksEnabled } from "../../src/tasks.js";
+import { setActiveElement } from "../../src/core/activeElement.js";
+import type { ElementNode } from "../../src/core/elementNode.js";
+import { bindTasks, clearTasks, scheduleTask, setTasksEnabled } from "../../src/tasks.js";
 
 const taskDelay = Config.taskDelay;
 const delay = 10;
@@ -144,4 +146,19 @@ describe("task scheduler", () => {
     vi.advanceTimersByTime(1);
     expect(run).toHaveBeenCalledOnce();
   });
+});
+
+it("resumes background work after focus moves under a renderer that never idles", () => {
+  const renderer = { on: vi.fn(), off: vi.fn() };
+  const unbind = bindTasks(renderer);
+  const task = vi.fn();
+  try {
+    scheduleTask(task);
+    setActiveElement({} as ElementNode);
+    vi.advanceTimersByTime(1000);
+    expect(task).toHaveBeenCalledOnce();
+  } finally {
+    unbind();
+    setActiveElement(undefined);
+  }
 });

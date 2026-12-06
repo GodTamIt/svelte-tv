@@ -187,10 +187,15 @@ function speak(
     if (selectedVoice) {
       utterance.voice = selectedVoice;
     }
+    // Some TV speech engines never report the end of an utterance, which
+    // would hold its series, and every notification after it, forever.
+    const watchdog = setTimeout(resolve, 5000 + phrase.length * 200);
     utterance.onend = () => {
+      clearTimeout(watchdog);
       resolve();
     };
     utterance.onerror = (e) => {
+      clearTimeout(watchdog);
       const error: SpeechError = new Error(
         `Speech synthesis error: ${e.error}`,
       );

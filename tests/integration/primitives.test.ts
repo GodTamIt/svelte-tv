@@ -3,7 +3,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { activeElement, Config, createRenderer, setActiveElement, View } from "svelte-tv";
-import { SpeechEngine } from "svelte-tv/primitives/announcer";
+import { Announcer, SpeechEngine, stopAnnouncer } from "svelte-tv/primitives/announcer";
 import { clearKeepAlive, createMemoryRouter, keepAliveElements, keepAliveRouteElements, removeKeepAlive, storeKeepAlive, type Router } from "svelte-tv/primitives/router";
 import { ElementNode } from "../../src/core/elementNode.js";
 import { focusPath, setFocusPath } from "../../src/core/focusManager.js";
@@ -362,4 +362,22 @@ describe("route lifecycle", () => {
     await scene.destroy();
     expect(removeKeys.mock.calls.map(([type]) => type)).toEqual(["keydown", "keyup"]);
   });
+});
+
+it("goes on speaking after an engine never reports a notification's end", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  const spoken: string[] = [];
+  vi.stubGlobal("SpeechSynthesisUtterance", class { lang = "en-US"; constructor(public text = "") {} });
+  vi.stubGlobal("speechSynthesis", { speak: (utterance: { text: string }) => spoken.push(utterance.text), cancel() {}, getVoices: () => [] });
+  try {
+    Announcer.speak("Saved", { notification: true });
+    await vi.advanceTimersByTimeAsync(10_000);
+    Announcer.speak("Next title");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(spoken).toEqual(["Saved", "Next title"]);
+  } finally {
+    stopAnnouncer();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  }
 });

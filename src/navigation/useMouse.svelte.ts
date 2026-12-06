@@ -143,16 +143,19 @@ export function useMouse<TApp extends ElementNode = ElementNode>(
         const node = target(position, (el) => el.onEnter || el.onMouseClick || el.onFocus || el[Config.focusStateKey] || (states && el[states.hoverState]));
         if (node !== hovered) clearHover();
         if (!node) return;
+        hovered = node;
+        // Focus moves a list's selection with it; a hover state alone must do so here.
+        if (!states) {
+          node.setFocus();
+          return;
+        }
+        addCustomStateToElement(node, states.hoverState);
         const parent = node.parent as NavigableElement | undefined;
         const previous = parent?.selected;
         const index = previous === undefined ? -1 : parent!.children.indexOf(node);
-        if (index !== -1) parent!.selected = index;
-        if (states) addCustomStateToElement(node, states.hoverState);
-        else node.setFocus();
-        hovered = node;
-        // Rows and virtual lists scroll and move their window from this callback;
-        // a selection it never hears about desyncs them from what's drawn.
-        if (index !== -1 && index !== previous) parent!.onSelectedChanged?.(index, parent!, node, previous);
+        if (index === -1 || index === previous) return;
+        parent!.selected = index;
+        parent!.onSelectedChanged?.(index, parent!, node, previous);
       }, throttleBy);
     }
 

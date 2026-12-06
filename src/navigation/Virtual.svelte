@@ -69,7 +69,6 @@
     // The window and its source must change together when data shrinks.
     renderedItems = items;
     window = next;
-    element.selected = next.selected;
     element.cursor = next.cursor;
     if (debugInfo) console.log("[Virtual]", next);
     return ++revision;
@@ -147,6 +146,13 @@
     lastNavTime = performance.now();
     select(view, index, !options?.noFocus);
   }
+
+  // The children follow the window on Svelte's next flush, and `selected`
+  // must name one of them, or focus would resync the list to the old window.
+  $effect(() => {
+    const index = window.selected;
+    untrack(() => { if (view) view.selected = index; });
+  });
 
   $effect(() => {
     const element = view;

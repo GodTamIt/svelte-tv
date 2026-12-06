@@ -6,9 +6,11 @@
 
 <script lang="ts">
   import { onDestroy, untrack } from "svelte";
+  import type { ElementNode } from "../core/elementNode.js";
   import RouteSlot from "./RouteSlot.svelte";
   import { removeKeepAliveRouteEntry } from "./keepAlive.js";
-  import { resolveRouteBranch, routeRecords, useRouter, type RoutePresentation, type RouteRecord, type RouterProps } from "./routerState.js";
+  import { rememberPage, restorePage } from "./pageMemory.js";
+  import { resolveRouteBranch, routeRecords, useRouter, type RouteLocation, type RoutePresentation, type RouteRecord, type RouterProps } from "./routerState.js";
 
   let { routes = [], fallback }: Pick<RouterProps, "routes" | "fallback"> = $props();
   const router = useRouter();
@@ -19,6 +21,27 @@
   let visited = $state.raw(new Map<string, RoutePresentation>());
   const cacheId = (key: string) => `${outlet}:${key}`;
   const read = (key: string) => visited.get(key);
+  const placeId = (key: string, location: RouteLocation) => `${cacheId(key)}@${location.key}`;
+
+  // Each page that isn't kept alive renders in a frame, which Back brings
+  // to the place in it the viewer left.
+  const frames = new Map<string, ElementNode>();
+  const attachments = new Map<string, (node: ElementNode) => () => void>();
+  function frame(key: string) {
+    let attachment = attachments.get(key);
+    if (!attachment) {
+      attachments.set(key, attachment = (node) => {
+        frames.set(key, node);
+        const entry = untrack(() => read(key));
+        const stop = entry ? restorePage(node, placeId(key, entry.location)) : undefined;
+        return () => {
+          stop?.();
+          if (frames.get(key) === node) frames.delete(key);
+        };
+      });
+    }
+    return attachment;
+  }
 
   function retain(records: RouteRecord[], next: Map<string, RoutePresentation>) {
     for (const record of records) {
@@ -33,6 +56,12 @@
     const next = location;
     const available = records;
     untrack(() => {
+      for (const [key, previous] of visited) {
+        const node = frames.get(key);
+        if (node && previous.active && previous.location.key !== next.key) {
+          rememberPage(node, placeId(key, previous.location));
+        }
+      }
       // Snapshots belong to the outlet, so cached children survive removal of an uncached layout.
       const retained = new Map<string, RoutePresentation>();
       retain(available, retained);
@@ -65,7 +94,7 @@
   onDestroy(() => { for (const key of visited.keys()) removeKeepAliveRouteEntry(cacheId(key)); });
 </script>
 
-<RouteSlot {records} {read} {cacheId} />
+<RouteSlot {records} {read} {cacheId} {frame} />
 {#if !match}
   {@render fallback?.()}
 {/if}

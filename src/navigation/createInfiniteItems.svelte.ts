@@ -9,10 +9,14 @@ export interface InfiniteItems<T> {
   setItems: Setter<T[]>;
   end: () => boolean;
   setEnd: Setter<boolean>;
+  /** Empties the list and loads it again from page 0, ignoring pages still on their way. */
+  reset: () => void;
 }
 
 interface Request<T> {
+  page: number;
   done: boolean;
+  failed: boolean;
   content: readonly T[];
 }
 
@@ -24,11 +28,13 @@ export function createInfiniteItems<T>(fetcher: (page: number) => Promise<T[]>):
   let items = $state.raw<T[]>([]);
   let page = $state(0);
   let end = $state(false);
+  let generation = $state(0);
   let disposed = false;
   // `onEndReached` fires on every press near the end, so a page can be asked
-  // for before the last one arrives. Every request finishes, and results join
-  // the list in the order the pages were requested.
-  const pending: Request<T>[] = [];
+  // for before the last one arrives. Results join the list in the order the
+  // pages were requested; a page that fails holds its place and is fetched
+  // again before the next page is.
+  let pending: Request<T>[] = [];
 
   function settle() {
     while (pending[0]?.done) {
@@ -38,23 +44,30 @@ export function createInfiniteItems<T>(fetcher: (page: number) => Promise<T[]>):
     }
   }
 
-  $effect(() => () => { disposed = true; });
-
-  $effect(() => {
-    const requestedPage = page;
-    const request: Request<T> = { done: false, content: [] };
-    pending.push(request);
-    void Promise.resolve().then(() => fetcher(requestedPage)).then((content) => {
-      if (disposed) return;
+  function load(request: Request<T>) {
+    const queue = pending;
+    request.failed = false;
+    void Promise.resolve().then(() => fetcher(request.page)).then((content) => {
+      if (disposed || queue !== pending) return;
       request.done = true;
       request.content = content;
       settle();
     }, (error: unknown) => {
-      if (disposed) return;
-      request.done = true;
-      settle();
+      if (disposed || queue !== pending) return;
+      request.failed = true;
       throw error;
     });
+  }
+
+  $effect(() => () => { disposed = true; });
+
+  $effect(() => {
+    const requested = page;
+    generation;
+    for (const request of pending) if (request.failed) load(request);
+    const request: Request<T> = { page: requested, done: false, failed: false, content: [] };
+    pending.push(request);
+    load(request);
   });
 
   return [() => items, {
@@ -63,5 +76,12 @@ export function createInfiniteItems<T>(fetcher: (page: number) => Promise<T[]>):
     setItems: (value) => items = update(value, items),
     end: () => end,
     setEnd: (value) => end = update(value, end),
+    reset() {
+      pending = [];
+      items = [];
+      end = false;
+      page = 0;
+      generation++;
+    },
   }];
 }

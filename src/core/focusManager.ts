@@ -325,16 +325,31 @@ function firstAttached(path: ElementNode[]): number {
   return first;
 }
 
+/** The outermost node on the path that keeps hidden content mounted, or -1. */
+function hiddenAncestor(path: ElementNode[]): number {
+  for (let i = path.length - 1; i >= 0; i--) if (path[i]!._suspendAutofocus) return i;
+  return -1;
+}
+
+/** Whether the leaf no longer reaches the root its path ends at. */
+function isRemoved(path: ElementNode[]): boolean {
+  const root = path[path.length - 1];
+  for (let node: ElementNode | undefined = path[0]; node; node = node.parent) if (node === root) return false;
+  return true;
+}
+
 /** @internal */
 export function clearDestroyedFocus(): void {
   untrack(() => {
     const path = focusPath();
     const leaf = path[0];
     const parked = leaf !== undefined && isParkedFocusTarget(leaf);
-    if (leaf && (parked || isDestroyedFocusTarget(leaf))) {
-      // Hand focus to the nearest ancestor still in the scene, whose forwardFocus
-      // can pick a surviving child without leaving the remote with an empty path.
-      const keep = firstAttached(path);
+    const hidden = hiddenAncestor(path);
+    if (leaf && (parked || hidden !== -1 || isDestroyedFocusTarget(leaf) || isRemoved(path))) {
+      // Hand focus to the nearest ancestor still in the scene and shown, whose
+      // forwardFocus can pick a surviving child without leaving the remote with
+      // an empty path. A removed node can stay alive while its onDestroy runs.
+      const keep = hidden !== -1 ? hidden + 1 : firstAttached(path);
       const survivor = path[keep];
       if (parked && survivor) {
         updateFocusPath(survivor, leaf);
@@ -365,6 +380,8 @@ export function clearDestroyedFocus(): void {
     const current = activeElement();
     if (current && (isDestroyedFocusTarget(current) || isParkedFocusTarget(current))) {
       setActiveElement(undefined);
+    } else if (current) {
+      followMovedFocus(current);
     }
   });
 }
@@ -382,6 +399,57 @@ export function clearFocusForStage(stage: IRendererStage): void {
       setActiveElement(undefined);
     }
   });
+}
+
+type SelectionListener = (
+  this: ElementNode,
+  index: number,
+  element: ElementNode,
+  active: ElementNode,
+  lastIndex?: number,
+) => void;
+
+/**
+ * A list's `selected` names the child focus goes through. Its key handlers
+ * keep it current; focus requested another way (setFocus, autofocus, a
+ * pointer, a restored page) updates every list above the target here, as it
+ * is requested, and tells each list, which scrolls or moves its window as a
+ * key press would.
+ *
+ * @internal
+ */
+export function selectFocusPath(node: ElementNode): void {
+  for (let child = node, parent = node.parent; parent; child = parent, parent = parent.parent) {
+    const selected = parent.selected;
+    if (typeof selected !== "number" || parent.children[selected] === child) continue;
+    const index = parent.children.indexOf(child);
+    if (index === -1) continue;
+    parent.selected = index;
+    (parent.onSelectedChanged as SelectionListener | undefined)?.call(parent, index, parent, child, selected);
+  }
+}
+
+// Where each list's focused child was at the end of the last pass.
+const focusedIndex = new WeakMap<ElementNode, number>();
+
+/**
+ * Items added, removed or reordered under focus move the focused child's
+ * index in each list above it. A list still selecting the child's old index
+ * follows it there; one whose selection moved on purpose, such as by
+ * `scrollToIndex` without focus, keeps its own. A virtual list, which keeps
+ * a `cursor`, rebuilds its own window around it instead.
+ */
+function followMovedFocus(leaf: ElementNode) {
+  for (let child = leaf, parent = leaf.parent; parent; child = parent, parent = parent.parent) {
+    const selected = parent.selected;
+    if (typeof selected !== "number" || parent.cursor !== undefined) continue;
+    const index = parent.children[selected] === child ? selected : parent.children.indexOf(child);
+    if (index !== -1 && index !== selected && focusedIndex.get(parent) === selected) {
+      parent.selected = index;
+      (parent.onSelectedChanged as SelectionListener | undefined)?.call(parent, index, parent, child, selected);
+    }
+    focusedIndex.set(parent, index);
+  }
 }
 
 const updateFocusPath = (
@@ -445,6 +513,10 @@ const updateFocusPath = (
 };
 
 let lastGlobalKeyPressTime = 0;
+let keyPresses = 0;
+
+/** @internal Counts key presses, so work done on the viewer's behalf can stop once they act. */
+export const keyPressCount = (): number => keyPresses;
 let lastPressedName: KeyNameOrKeyCode | undefined;
 let lastPressedCode: KeyNameOrKeyCode | undefined;
 
@@ -471,6 +543,7 @@ const propagateKeyPress = (
   const currentTime = nowMs();
   let sameKey = false;
   if (!isUp) {
+    keyPresses++;
     const name = keyNameId(e);
     const code = keyCodeId(e);
     sameKey = (name !== undefined && name === lastPressedName) ||

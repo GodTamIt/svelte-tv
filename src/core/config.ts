@@ -72,6 +72,12 @@ export interface Config {
   setActiveElement: (elm: ElementNode) => void;
   focusStateKey: DollarString;
   lockStyles?: boolean;
+  /**
+   * Lays out flex containers with the engine that also handles
+   * `row-reverse`, `column-reverse`, per-side padding and `flexShrink`, at
+   * some extra cost per pass.
+   */
+  fullFlexLayout?: boolean;
   fontWeightAlias?: Record<string, number | string>;
   throttleInput?: number;
   /**

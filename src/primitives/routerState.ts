@@ -10,6 +10,8 @@ export interface RouteLocation {
   hash: string;
   query: Record<string, string>;
   state?: unknown;
+  /** Names the history entry: Back returns to the same key, a new visit gets another. */
+  key: string;
 }
 export interface NavigateOptions { replace?: boolean; state?: unknown }
 export interface Router {
@@ -53,16 +55,26 @@ export function useRouter(): Router {
 export const useNavigate = () => useRouter().navigate;
 export const useLocation = () => useRouter().location;
 
-function location(to: string, state?: unknown, from = SSR_PATH): RouteLocation {
+// History entries outlive a reload, so keys from an earlier load must not recur.
+const session = Math.random().toString(36).slice(2, 8);
+let keys = 0;
+const nextKey = () => `${session}.${(++keys).toString(36)}`;
+
+function location(to: string, state?: unknown, from = SSR_PATH, key = nextKey()): RouteLocation {
   // `//titles/42` would parse as a URL whose host is `titles`; joining
   // `${parent}/${id}` under `/` produces exactly that.
   const url = new URL(to.replace(/^\/{2,}/, "/"), base + from);
   const query: Record<string, string> = Object.create(null);
   url.searchParams.forEach((value, key) => { query[key] = value; });
-  return { pathname: url.pathname, search: url.search, hash: url.hash, query, state };
+  return { pathname: url.pathname, search: url.search, hash: url.hash, query, state, key };
 }
 
 function path({ pathname, search, hash }: RouteLocation) { return pathname + search + hash; }
+
+// A second press of the button that navigated here must not need a second Back.
+function repeats(next: RouteLocation, current: RouteLocation, replace?: boolean) {
+  return !replace && next.state === undefined && current.state === undefined && path(next) === path(current);
+}
 
 function guards() {
   const listeners = new Set<(to: RouteLocation) => boolean | void>();
@@ -95,6 +107,7 @@ export function createMemoryRouter(initial = SSR_PATH): Router {
         write(next);
       } else {
         const next = location(to, state, path(read()));
+        if (repeats(next, read(), replace)) return true;
         if (!guard.allows(next)) return false;
         if (replace) entries[cursor] = next;
         else entries.splice(++cursor, entries.length - cursor, next);
@@ -122,6 +135,7 @@ export function hashParser(value: string, currentHash = (typeof window !== "unde
 interface HashEntry {
   __svelteTvHashRouter: string;
   index: number;
+  key: string;
   path: string;
   state: unknown;
 }
@@ -129,7 +143,10 @@ interface HashEntry {
 function hashEntry(state: unknown): HashEntry | undefined {
   if (!state || typeof state !== "object") return;
   const entry = state as Partial<HashEntry>;
-  if (typeof entry.__svelteTvHashRouter === "string" && Number.isInteger(entry.index) && typeof entry.path === "string") {
+  if (
+    typeof entry.__svelteTvHashRouter === "string" && Number.isInteger(entry.index) &&
+    typeof entry.key === "string" && typeof entry.path === "string"
+  ) {
     return entry as HashEntry;
   }
 }
@@ -148,6 +165,7 @@ export function createHashRouter(target: Window | undefined = typeof window === 
     const entry = {
       __svelteTvHashRouter: `${Date.now()}:${Math.random()}`,
       index: 0,
+      key: nextKey(),
       path: source ? hashParser(source, "#" + current) : SSR_PATH,
       state: history.state,
     };
@@ -157,7 +175,7 @@ export function createHashRouter(target: Window | undefined = typeof window === 
 
   let entry = hashEntry(history.state) ?? adopt();
   let reverting: number | undefined;
-  const [read, write] = createFocusSignal(location(entry.path, entry.state));
+  const [read, write] = createFocusSignal(location(entry.path, entry.state, SSR_PATH, entry.key));
   const guard = guards();
   const update = () => {
     // The History API has no relative position for entries outside this managed run.
@@ -168,7 +186,7 @@ export function createHashRouter(target: Window | undefined = typeof window === 
       return;
     }
     if (inRun && landed.index === reverting) return;
-    const next = location(landed.path, landed.state);
+    const next = location(landed.path, landed.state, SSR_PATH, landed.key);
     if (inRun && !guard.allows(next)) {
       // Undo the traversal rather than replacing the destination (which may also fire hashchange).
       reverting = landed.index;
@@ -187,12 +205,15 @@ export function createHashRouter(target: Window | undefined = typeof window === 
     navigate(to, { replace, state } = {}) {
       if (reverting !== undefined) return false;
       if (typeof to === "number") {
+        // Before the first entry is outside the app, which Back should leave instead.
+        if (entry.index + to < 0) return false;
         if (to !== 0) history.go(to);
       } else {
         const next = location(to, state, path(read()));
+        if (repeats(next, read(), replace)) return true;
         if (!guard.allows(next)) return false;
         const current = hashEntry(history.state) ?? adopt(path(read()));
-        const nextEntry = { ...current, index: current.index + (replace ? 0 : 1), path: path(next), state };
+        const nextEntry = { ...current, index: current.index + (replace ? 0 : 1), key: next.key, path: path(next), state };
         if (replace) history.replaceState(nextEntry, "", "#" + nextEntry.path);
         else history.pushState(nextEntry, "", "#" + nextEntry.path);
         entry = nextEntry;

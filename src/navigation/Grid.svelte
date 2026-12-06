@@ -39,13 +39,25 @@
 
   function setRef(node: ElementNode) {
     view = node;
+    node.selected = focusedIndex;
     ref?.(node);
+  }
+
+  // The node's `selected` lets focus that lands on a cell directly move the grid there.
+  function select(index: number) {
+    focusedIndex = index;
+    if (view) view.selected = index;
+  }
+
+  function adopt(index: number, _grid: ElementNode, node: ElementNode) {
+    focusedIndex = index;
+    onSelectedChanged?.call(view, index, view!, node);
   }
 
   function focusAt(index: number) {
     const node = view?.children[index];
     if (!view || !(node instanceof ElementNode) || node.skipFocus || hasFocus(node)) return false;
-    focusedIndex = index;
+    select(index);
     node.setFocus();
     onSelectedChanged?.call(view, index, view, node);
     return true;
@@ -76,9 +88,13 @@
 
   function scrollToIndex(index: number, options?: { noFocus?: boolean }) {
     if (!view || !items.length) return;
-    focusedIndex = clamp(index, 0, items.length - 1);
+    select(clamp(index, 0, items.length - 1));
     if (!options?.noFocus) queueMicrotask(focus);
   }
+
+  // Apply `selected` when it changes, not on every data change: appending a
+  // page would otherwise send the cursor back to the prop's first value.
+  let appliedSelected = untrack(() => selected);
 
   $effect(() => {
     const node = view;
@@ -86,11 +102,13 @@
     const index = selected;
     if (!node || !length) return;
     untrack(() => {
-      if (index !== undefined && index >= 0 && index < length && index !== focusedIndex) {
-        focusedIndex = index;
-        focus();
+      const requested = index !== appliedSelected;
+      appliedSelected = index;
+      if (requested && index !== undefined && index >= 0 && index < length && index !== focusedIndex) {
+        select(index);
+        if (hasFocus(node)) focus();
       } else {
-        focusedIndex = clamp(focusedIndex, 0, length - 1);
+        select(clamp(focusedIndex, 0, length - 1));
         if (hasFocus(node)) queueMicrotask(focus);
       }
     });
@@ -108,6 +126,7 @@
   onLeft={chainFunctions(onLeft, () => move(-1, true))}
   onRight={chainFunctions(onRight, () => move(1, true))}
   onFocus={chainFunctions(onFocus, focus)}
+  onSelectedChanged={adopt}
   strictBounds={false}
   y={scrollY}
 >

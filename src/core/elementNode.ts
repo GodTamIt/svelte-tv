@@ -20,12 +20,10 @@ import {
   type DollarString,
 } from "./intrinsicTypes.js";
 import States, { type NodeStates } from "./states.js";
-import calculateFlexOld from "./flex.js";
-import calculateFlexNew from "./flexLayout.js";
+import flex from "./flex.js";
+import flexLayout from "./flexLayout.js";
 
-const calculateFlex = import.meta.env?.VITE_USE_NEW_FLEX
-  ? calculateFlexNew
-  : calculateFlexOld;
+const calculateFlex = (node: ElementNode) => (Config.fullFlexLayout ? flexLayout : flex)(node);
 import {
   log,
   isArray,
@@ -55,6 +53,7 @@ import {
   clearDestroyedFocus,
   isDestroyedFocusTarget,
   isParkedFocusTarget,
+  selectFocusPath,
   setActiveElementCore,
   type ForwardFocusHandler,
   type FocusNode,
@@ -79,6 +78,7 @@ let lateLayoutCallback: (() => void) | undefined;
 let nextActiveElement: ElementNode | null = null;
 const deferredAutofocus = new Set<ElementNode>();
 const afterLayoutQueue: Array<() => void> = [];
+const settledListeners = new Set<() => void>();
 const suspendedAutofocus = new WeakMap<ElementNode, ElementNode | undefined>();
 const layoutQueue = new Set<ElementNode>();
 const layoutBatch: Array<ElementNode | undefined> = [];
@@ -113,6 +113,11 @@ export function enqueueDelete(node: ElementNode, n: number): void {
   } else {
     node._queueDelete += n;
   }
+}
+
+/** Reports an error from a callback without abandoning the work around it. */
+function rethrow(error: unknown) {
+  setTimeout(() => { throw error; });
 }
 
 function schedulePostMutation() {
@@ -173,13 +178,21 @@ function runPostMutation() {
 function drainPostMutation() {
   // Phase 1: delete-flush
   if (elementDeleteQueue.length > 0) {
-    for (const el of elementDeleteQueue) {
-      if ((el._queueDelete ?? 0) < 0) {
-        el.destroy();
+    try {
+      for (const el of elementDeleteQueue) {
+        const removed = (el._queueDelete ?? 0) < 0;
+        el._queueDelete = undefined;
+        if (!removed) continue;
+        try {
+          el.destroy();
+        } catch (error) {
+          // One failing onDestroy must not stall layout and focus for the session.
+          rethrow(error);
+        }
       }
-      el._queueDelete = undefined;
+    } finally {
+      elementDeleteQueue.length = 0;
     }
-    elementDeleteQueue.length = 0;
   }
 
   // Phase 2: layout
@@ -217,6 +230,7 @@ function drainPostMutation() {
   }
   deferredAutofocus.clear();
   autofocus?.setFocus();
+  for (const listener of settledListeners) listener();
 
   if (nextActiveElement !== null) {
     const element = nextActiveElement;
@@ -230,6 +244,16 @@ function drainPostMutation() {
 function queueAutofocus(node: ElementNode) {
   deferredAutofocus.add(node);
   schedulePostMutation();
+}
+
+/**
+ * @internal Calls `listener` at the end of every pass that applied scene
+ * changes, after autofocus has picked its target and before focus moves, so
+ * a listener's setFocus wins. Returns a function that removes it.
+ */
+export function onSceneSettled(listener: () => void): () => void {
+  settledListeners.add(listener);
+  return () => { settledListeners.delete(listener); };
 }
 
 /** Runs `callback` once the pending deletions and layout have applied, before autofocus. */
@@ -1472,6 +1496,7 @@ export class ElementNode {
           }
         }
       }
+      selectFocusPath(this);
       // Delay setting focus so children can render (useful for Row + Column).
       // The post-mutation scheduler applies setActiveElement in its focus phase.
       nextActiveElement = this;
@@ -1518,7 +1543,10 @@ export class ElementNode {
       // If onDestroy returns a promise, wait for it to resolve before destroying
       // Useful with animations waitUntilStopped method which returns promise
       if (destroyPromise instanceof Promise) {
-        void destroyPromise.then(() => this._destroy());
+        void destroyPromise.then(() => this._destroy(), (error: unknown) => {
+          this._destroy();
+          throw error;
+        });
       } else {
         this._destroy();
       }
@@ -1683,10 +1711,18 @@ export class ElementNode {
     return this._autofocus;
   }
 
+  /** @internal Whether the node holds back autofocus because its content is hidden. */
+  get _suspendAutofocus(): boolean {
+    return suspendedAutofocus.has(this);
+  }
+
   /** @internal */
   set _suspendAutofocus(suspended: boolean) {
     if (suspended) {
-      if (!suspendedAutofocus.has(this)) suspendedAutofocus.set(this, undefined);
+      if (suspendedAutofocus.has(this)) return;
+      suspendedAutofocus.set(this, undefined);
+      // Focus already inside leaves on the next pass.
+      schedulePostMutation();
       return;
     }
     const target = suspendedAutofocus.get(this);

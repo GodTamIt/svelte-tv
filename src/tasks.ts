@@ -81,12 +81,25 @@ interface IdleSource {
   off(event: "idle", listener: Task): void;
 }
 
+// A looping animation, such as a marquee on the focused tile, keeps the
+// renderer from ever going idle; background work resumes after this anyway.
+const IDLE_FALLBACK_MS = 300;
+
 /** Keep background work off the render thread while focus is moving. */
 export function bindTasks(renderer: IdleSource) {
-  const idle = () => setTasksEnabled(true);
-  const unsubscribe = toStore(activeElement).subscribe(() => setTasksEnabled(isDomRendererActive()));
+  let fallback: ReturnType<typeof setTimeout> | undefined;
+  const idle = () => {
+    clearTimeout(fallback);
+    setTasksEnabled(true);
+  };
+  const unsubscribe = toStore(activeElement).subscribe(() => {
+    setTasksEnabled(isDomRendererActive());
+    clearTimeout(fallback);
+    fallback = setTimeout(idle, IDLE_FALLBACK_MS);
+  });
   renderer.on("idle", idle);
   return () => {
+    clearTimeout(fallback);
     unsubscribe();
     renderer.off("idle", idle);
     setTasksEnabled(false);

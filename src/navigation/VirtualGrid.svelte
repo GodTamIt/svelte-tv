@@ -58,9 +58,15 @@
     cursor = index;
     if (start !== previousStart || end !== previousEnd) layoutPending = true;
     element.cursor = index;
-    element.selected = index - start;
     return ++revision;
   }
+
+  // The children follow the window on Svelte's next flush, and `selected`
+  // must name one of them, or focus would resync the grid to the old window.
+  $effect(() => {
+    const index = cursor - start;
+    untrack(() => { if (view) view.selected = index; });
+  });
 
   const selectionChanged: OnSelectedChanged = function (index, element, active, lastIndex) {
     const previousStart = start;

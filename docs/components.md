@@ -22,15 +22,15 @@ Use `View` and `Text` when passing scene `style` objects or spreading node props
 
 ```svelte
 <script lang="ts">
-  import { HashRouter, KeepAliveRoute, type RouteDefinition } from 'svelte-tv/primitives/router';
-  import Detail from './Detail.svelte';
-  import Home from './Home.svelte';
-  import Shell from './Shell.svelte';
+  import { HashRouter, KeepAliveRoute, type RouteDefinition } from "svelte-tv/primitives/router";
+  import Detail from "./Detail.svelte";
+  import Home from "./Home.svelte";
+  import Shell from "./Shell.svelte";
 
   const routes: RouteDefinition[] = [
-    { path: '/', component: Shell, children: [
-      { path: '', component: Home },
-      KeepAliveRoute({ id: 'title-detail', path: 'titles/:id', component: Detail }),
+    { path: "/", component: Shell, children: [
+      { path: "", component: Home },
+      KeepAliveRoute({ id: "title-detail", path: "titles/:id", component: Detail }),
     ] },
   ];
 </script>
@@ -44,9 +44,22 @@ Use `View` and `Text` when passing scene `style` objects or spreading node props
 
 - `HashRouter` uses a browser `Window` and URLs such as `#/titles/42`; without browser history, as in a NativeScript host, it behaves as an in-memory router. In a native host without browser history, use `MemoryRouter initial="/"`. `MemoryRouter` also accepts a `router` made with `createMemoryRouter()`; its caller owns that router's disposal. Both router components accept `routes`, `fallback`, and a `children(router)` snippet rendered alongside the outlet. Use `RouteOutlet` inside a router if you need to place the `routes` and `fallback` elsewhere in the tree.
 - Route definitions take `path`, `component`, optional `id`, and optional `children`, `preload`, `keepAlive`, or `shouldDispose`. Nested paths are relative to their parent; use `path: ''` for an index child. The layout (`Shell` above) reads `children` from its `RouteProps` and places `{@render children?.()}` where the child should appear. The layout stays mounted while switching between its children. Each component receives the current `location`, the matched branch's `params` (including ancestor params), and `isAlive()`, which is false while a cached route is inactive. `preload` receives `{ location, params, isAlive }` on route entry or location change. It is not awaited; a rejected promise is logged as a warning.
+- Back to a page that isn't kept alive rebuilds it and brings the viewer to the place they left: each row and column on the way selects and scrolls to where it was, a virtual list rebuilds its window around the item, and focus returns to the card. Content that loads late is followed as it arrives, until focus is back or the viewer presses a key. Leaving with focus outside the page, such as in a nav beside the outlet, forgets its place, and a new visit starts at the top. Each page renders inside a frame `<view>` that forwards focus to its first child. Transitions on a page's own top-level elements play as the router swaps pages: `<view in:fly={{ x: 120 }} out:fade>` around a page slides it in while the page it replaces fades out, and the leaving page takes no focus.
 - A `KeepAliveRoute` restores its last focused descendant when available. Cached routes are keyed by definition `id` or full path pattern, not by each parameter value, and are disposed with the outlet. Give sibling definitions distinct IDs if they share a path. Use `removeKeepAliveRoute('title-detail')` from `svelte-tv/primitives/router` to discard a named entry so it mounts fresh on the next visit. Without an explicit `id`, pass the full path pattern. Use `isAlive()` to pause effects or guard callbacks that should run only while visible.
-- Call `useRouter()`, `useLocation()`, or `useNavigate()` during component initialization under a router. `useLocation()` returns a getter for `{ pathname, search, hash, query, state }`. `navigate(path, { replace?, state? })` changes location; `navigate(number)` moves in history. In a hash router, browser history traversal is asynchronous, so the return value does not report whether a later history event was accepted. `href(path)` formats a link. `beforeLeave(callback)` registers a synchronous veto (`false`) and returns a disposer. The hash router can undo browser traversal within a sequence of router-managed entries without rewriting either entry. Traversal to entries outside that sequence (for example, a hash set outside the router) is not vetoable.
+- Call `useRouter()`, `useLocation()`, or `useNavigate()` during component initialization under a router. `useLocation()` returns a getter for `{ pathname, search, hash, query, state, key }`, where `key` names the history entry: Back returns to the same key, and each new visit gets a new one. `navigate(path, { replace?, state? })` changes location; `navigate(number)` moves in history. In a hash router, browser history traversal is asynchronous, so the return value does not report whether a later history event was accepted. Moving before the first entry returns `false` without leaving it, so a Back handler can exit the app there instead. Navigating to the current path without `state` adds no entry, so a repeated press needs no extra Back. `href(path)` formats a link. `beforeLeave(callback)` registers a synchronous veto (`false`) and returns a disposer. The hash router can undo browser traversal within a sequence of router-managed entries without rewriting either entry. Traversal to entries outside that sequence (for example, a hash set outside the router) is not vetoable.
 - Flat routes are supported without a layout. The matcher handles literal segments, `:param`, `:param?`, and terminal `*rest` splats. Optional params leave a matching required suffix in place and take precedence over a splat. There are no automatic links or form actions. In `query`, repeated keys keep the last value.
+
+## Navigation
+
+| API | Behavior |
+| --- | --- |
+| `Row`, `Column` | Move focus between children with Left/Right or Up/Down and scroll to keep the focused child in view. `scroll` is `auto` (default), `edge`, `always`, `center`, `bounded` or `none`; `selected` sets the starting child, `wrap` wraps at the ends, `plinko` carries the cross-axis index into the next child, and `onSelectedChanged(index, list, child, previous)` reports moves. `scrollToIndex(index, { noFocus })` on the node jumps. |
+| `VirtualRow`, `VirtualColumn` | Take `each`, `displaySize`, and a `children(item, index)` snippet, and keep only a window of `displaySize` plus `bufferSize` items mounted. `onEndReached` with `onEndReachedThreshold` asks for more; `createInfiniteItems` pages a loader into `each`, keeps pages in the order they were asked for, fetches a failed page again before the next one, and `reset()`s for a new query without letting replies to the old one in. |
+| `Grid`, `VirtualGrid` | Lay `items` or `each` out in `columns` and move by cell; `VirtualGrid` mounts `rows` plus `buffer` rows at a time. |
+| `useMouse`, `useHold` | Focus or hover what the pointer is over, and tell a press from a hold. |
+| `FocusStackProvider`, `createFocusStack` | Remember focus across overlays to return to it when they close. |
+
+A list's `selected` names the child focus goes through, however focus got there. Calling `setFocus()` on a card several lists deep, autofocus, a pointer or a page returning from Back each select and scroll every list above it as the keys would have, so the next key moves from the card the viewer sees.
 
 ## Rendering and accessibility
 

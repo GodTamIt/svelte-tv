@@ -43,6 +43,24 @@ it("falls back to memory history on a window without browser history", () => {
   expect(router.location().pathname).toBe("/");
 });
 
+it("refuses Back from the first entry and doesn't repeat the current one", () => {
+  window.history.replaceState(null, "", "#/home");
+  const hash = createHashRouter(window);
+  const memory = createMemoryRouter("/home");
+  try {
+    for (const router of [hash, memory]) {
+      expect(router.navigate(-1)).toBe(false);
+      router.navigate("/titles/1");
+      const key = router.location().key;
+      router.navigate("/titles/1");
+      expect(router.location().key).toBe(key);
+      expect(router.navigate(-1)).toBe(true);
+    }
+  } finally {
+    hash.destroy();
+  }
+});
+
 it("consumes hash changes and can update history without a browser reload", () => {
   window.history.replaceState(null, "", "#/home");
   const router = createHashRouter(window);

@@ -2,10 +2,12 @@
 // Modified for Svelte TV.
 // Ported from SolidTV; build flags also work without a Vite global shim.
 
+import { DEV } from "esm-env";
+
 declare const SOLIDTV_DOM_RENDERING: boolean | undefined;
 declare const SOLIDTV_DISABLE_SHADERS: boolean | undefined;
 
-export const isDev = import.meta.env?.DEV === true;
+export const isDev = DEV;
 
 /** Whether the DOM renderer is used instead of `@solidtv/renderer` */
 export const DOM_RENDERING =

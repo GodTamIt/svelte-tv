@@ -5,8 +5,16 @@
   "description": "Svelte 5 scene and focus primitives for television apps",
   "license": "BSD-2-Clause AND Apache-2.0",
   "type": "module",
-  "engines": { "node": "^22.22.2 || ^24.15.0 || >=26" },
-  "files": ["src", "LICENSE", "LICENSES", "NOTICE", "README.md"],
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26"
+  },
+  "files": [
+    "src",
+    "LICENSE",
+    "LICENSES",
+    "NOTICE",
+    "README.md"
+  ],
   "exports": {
     ".": "./src/index.ts",
     "./renderer": "./src/renderer.ts",
@@ -18,9 +26,18 @@
     "./shaders": "./src/core/shaders.ts",
     "./devtools": "./src/devtools/index.ts",
     "./transition": "./src/transition/index.ts",
-    "./vite": { "types": "./src/vite.d.ts", "default": "./src/vite.js" },
-    "./build": { "types": "./src/build/index.d.ts", "default": "./src/build/index.js" },
-    "./legacy": { "types": "./src/legacy/plugin.d.ts", "default": "./src/legacy/plugin.js" },
+    "./vite": {
+      "types": "./src/vite.d.ts",
+      "default": "./src/vite.js"
+    },
+    "./build": {
+      "types": "./src/build/index.d.ts",
+      "default": "./src/build/index.js"
+    },
+    "./legacy": {
+      "types": "./src/legacy/plugin.d.ts",
+      "default": "./src/legacy/plugin.js"
+    },
     "./package.json": "./package.json"
   },
   "scripts": {
@@ -43,17 +60,34 @@
     "vite": "^8.4.1"
   },
   "peerDependenciesMeta": {
-    "@babel/core": { "optional": true },
-    "@babel/preset-env": { "optional": true },
-    "acorn": { "optional": true },
-    "core-js": { "optional": true },
-    "parse5": { "optional": true },
-    "terser": { "optional": true },
-    "@sveltejs/vite-plugin-svelte": { "optional": true },
-    "vite": { "optional": true }
+    "@babel/core": {
+      "optional": true
+    },
+    "@babel/preset-env": {
+      "optional": true
+    },
+    "acorn": {
+      "optional": true
+    },
+    "core-js": {
+      "optional": true
+    },
+    "parse5": {
+      "optional": true
+    },
+    "terser": {
+      "optional": true
+    },
+    "@sveltejs/vite-plugin-svelte": {
+      "optional": true
+    },
+    "vite": {
+      "optional": true
+    }
   },
   "dependencies": {
-    "@solidtv/renderer": "2.0.11"
+    "@solidtv/renderer": "2.0.11",
+    "esm-env": "^1.2.2"
   },
   "devDependencies": {
     "@babel/core": "8.1.5",

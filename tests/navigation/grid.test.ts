@@ -17,6 +17,7 @@ let scene: ReturnType<typeof createRenderer>;
 let container: HTMLDivElement;
 let keys: HTMLDivElement;
 let grid: ElementNode;
+let app: { append: (count: number) => void };
 
 beforeEach(() => {
   Config.animationsEnabled = false;
@@ -38,7 +39,7 @@ afterEach(async () => {
 
 async function mount(props: { looping?: boolean; selected?: number } = {}) {
   const onSelectedChanged = vi.fn();
-  scene.render(GridScene, {
+  app = scene.render(GridScene, {
     keys,
     ref: (element: ElementNode) => { grid = element; },
     onSelectedChanged,
@@ -101,4 +102,14 @@ it("loops within each row or column without selecting the current cell again", a
   expect(id()).toBe("cell-5");
   expect(await press("ArrowLeft")).toBe(true);
   expect(id()).toBe("cell-7");
+});
+
+it("keeps the viewer's cell when a page arrives under an unchanged selected prop", async () => {
+  await mount({ selected: 0 });
+  await press("ArrowRight");
+  expect(id()).toBe("cell-2");
+
+  app.append(4);
+  await flush();
+  expect(id()).toBe("cell-2");
 });

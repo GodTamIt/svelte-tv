@@ -12,7 +12,10 @@
     onSelectedChanged?: (index: number, grid: ElementNode, element?: ElementNode) => void;
   } = $props();
 
-  const items = Array.from({ length: 11 }, (_, index) => index);
+  let items = $state.raw(Array.from({ length: 11 }, (_, index) => index));
+  export function append(count: number) {
+    items = [...items, ...Array.from({ length: count }, (_, index) => items.length + index)];
+  }
   const skipped = [1, 3, 4, 6, 10];
   useFocusManager(undefined, untrack(() => keys));
 </script>

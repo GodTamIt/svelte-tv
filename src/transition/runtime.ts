@@ -63,8 +63,8 @@ export function sceneTransition(node: ElementNode, key: string, source: Transiti
   let shown: TransitionProps | undefined;
   let introRun: Run | undefined;
   let outroRun: Run | undefined;
-  // The node's own skipFocus while an outro holds it.
-  let leaving: { skipFocus: unknown } | undefined;
+  // What the node had before an outro began holding it.
+  let leaving: { skipFocus: unknown; suspended: boolean } | undefined;
 
   function config(to: "in" | "out"): SceneTransitionConfig {
     if (options) return options;
@@ -145,6 +145,7 @@ export function sceneTransition(node: ElementNode, key: string, source: Transiti
     in() {
       if (leaving) {
         node.skipFocus = leaving.skipFocus;
+        if (!leaving.suspended) node._suspendAutofocus = false;
         leaving = undefined;
       }
       if (!intro) {
@@ -169,9 +170,10 @@ export function sceneTransition(node: ElementNode, key: string, source: Transiti
         settle();
         return;
       }
-      // Like Svelte's `inert`: a leaving node takes no new focus.
-      leaving ??= { skipFocus: node.skipFocus };
+      // Like Svelte's `inert`: a leaving node gives up focus and takes no more.
+      leaving ??= { skipFocus: node.skipFocus, suspended: node._suspendAutofocus };
       node.skipFocus = true;
+      node._suspendAutofocus = true;
       emit(node.onOutroStart);
       outroRun = run(0, introRun, () => {
         emit(node.onOutroEnd);
