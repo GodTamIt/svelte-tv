@@ -2,16 +2,16 @@
 <!-- Modified for Svelte TV. -->
 
 <script lang="ts" generics="T">
-  import { untrack } from 'svelte';
-  import View from '../View.svelte';
-  import { ElementNode, hasFocus, type INode } from '../core/index.js';
-  import type { GridProps } from './types.js';
-  import { chainFunctions } from './utils/chainFunctions.js';
-  import { clamp } from './utils/handleNavigation.js';
+  import { untrack } from "svelte";
+  import View from "../View.svelte";
+  import { ElementNode, hasFocus, type INode } from "../core/index.js";
+  import type { GridProps } from "./types.js";
+  import { chainFunctions } from "./utils/chainFunctions.js";
+  import { clamp } from "./utils/handleNavigation.js";
 
   let {
     items, children, itemWidth = 300, itemHeight = 300, itemOffset = 0,
-    columns: columnCount = 4, looping, scroll = 'auto', selected, ref, y = 0,
+    columns: columnCount = 4, looping, scroll = "auto", selected, ref, y = 0,
     onSelectedChanged, onUp, onDown, onLeft, onRight, onFocus, ...props
   }: GridProps<T> = $props();
 
@@ -23,9 +23,9 @@
   const height = $derived(itemHeight + itemOffset);
   const rows = $derived(Math.ceil(items.length / columns));
   const scrollY = $derived.by(() => {
-    if (scroll === 'none') return y;
+    if (scroll === "none") return y;
     const row = Math.floor(focusedIndex / columns);
-    if (scroll !== 'edge') return y - row * height;
+    if (scroll !== "edge") return y - row * height;
     const parent = view?.parent;
     const parentTop = parent?.absY ?? 0;
     const bottom = parent?.clipping

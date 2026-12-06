@@ -5,12 +5,12 @@
 </script>
 
 <script lang="ts">
-  import { onDestroy, untrack } from 'svelte';
-  import RouteSlot from './RouteSlot.svelte';
-  import { removeKeepAliveRouteEntry } from './keepAlive.js';
-  import { resolveRouteBranch, routeRecords, useRouter, type RoutePresentation, type RouteRecord, type RouterProps } from './routerState.js';
+  import { onDestroy, untrack } from "svelte";
+  import RouteSlot from "./RouteSlot.svelte";
+  import { removeKeepAliveRouteEntry } from "./keepAlive.js";
+  import { resolveRouteBranch, routeRecords, useRouter, type RoutePresentation, type RouteRecord, type RouterProps } from "./routerState.js";
 
-  let { routes = [], fallback }: Pick<RouterProps, 'routes' | 'fallback'> = $props();
+  let { routes = [], fallback }: Pick<RouterProps, "routes" | "fallback"> = $props();
   const router = useRouter();
   const outlet = nextOutlet++;
   let location = $derived(router.location());

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BSD-2-Clause AND Apache-2.0
 // Modified for Svelte TV.
 
-import type { Snippet } from 'svelte';
-import type { ElementNode, NewOmit, NodeProps, NodeStyles } from '../core/index.js';
-import type { KeyHandler } from '../core/focusManager.js';
+import type { Snippet } from "svelte";
+import type { ElementNode, NewOmit, NodeProps, NodeStyles } from "../core/index.js";
+import type { KeyHandler } from "../core/focusManager.js";
 
 export type OnSelectedChanged = (
   this: NavigableElement,
@@ -13,11 +13,11 @@ export type OnSelectedChanged = (
   lastIndex?: number,
 ) => void;
 
-export interface NavigableProps extends NewOmit<NodeProps, 'children' | 'ref'> {
+export interface NavigableProps extends NewOmit<NodeProps, "children" | "ref"> {
   children?: Snippet;
   ref?: (node: ElementNode) => void;
   onSelectedChanged?: OnSelectedChanged;
-  scroll?: 'always' | 'none' | 'edge' | 'auto' | 'center' | 'bounded';
+  scroll?: "always" | "none" | "edge" | "auto" | "center" | "bounded";
   scrollIndex?: number;
   scrollStopLast?: boolean;
   selected?: number;
@@ -25,15 +25,15 @@ export interface NavigableProps extends NewOmit<NodeProps, 'children' | 'ref'> {
   plinko?: boolean;
   wrap?: boolean;
   onScrolled?: (element: NavigableElement, offset: number, isInitial: boolean) => void;
-  transitionUp?: NodeStyles['transition'];
-  transitionDown?: NodeStyles['transition'];
-  transitionLeft?: NodeStyles['transition'];
-  transitionRight?: NodeStyles['transition'];
+  transitionUp?: NodeStyles["transition"];
+  transitionDown?: NodeStyles["transition"];
+  transitionLeft?: NodeStyles["transition"];
+  transitionRight?: NodeStyles["transition"];
 }
 
 export type NavigableElement = ElementNode & Pick<NavigableProps,
-  'onSelectedChanged' | 'scroll' | 'scrollIndex' | 'scrollStopLast' | 'offset' | 'plinko' | 'wrap' |
-  'onScrolled' | 'transitionUp' | 'transitionDown' | 'transitionLeft' | 'transitionRight'
+  "onSelectedChanged" | "scroll" | "scrollIndex" | "scrollStopLast" | "offset" | "plinko" | "wrap" |
+  "onScrolled" | "transitionUp" | "transitionDown" | "transitionLeft" | "transitionRight"
 > & {
   selected: number;
   cursor?: number;
@@ -42,8 +42,8 @@ export type NavigableElement = ElementNode & Pick<NavigableProps,
 
 export interface NavigableStyleProperties {
   scrollIndex?: number;
-  itemSpacing?: NodeStyles['gap'];
-  itemTransition?: NodeStyles['transition'];
+  itemSpacing?: NodeStyles["gap"];
+  itemTransition?: NodeStyles["transition"];
 }
 
 export interface ColumnProps extends NavigableProps, NavigableStyleProperties {
@@ -56,7 +56,7 @@ export interface RowProps extends NavigableProps, NavigableStyleProperties {
   onRight?: KeyHandler;
 }
 
-export type VirtualProps<T> = NewOmit<RowProps, 'children'> & {
+export type VirtualProps<T> = NewOmit<RowProps, "children"> & {
   each: readonly T[] | undefined | null | false;
   displaySize: number;
   bufferSize?: number;
@@ -70,7 +70,7 @@ export type VirtualProps<T> = NewOmit<RowProps, 'children'> & {
   children: Snippet<[T, number]>;
 };
 
-export type VirtualGridProps<T> = NewOmit<RowProps, 'children'> & {
+export type VirtualGridProps<T> = NewOmit<RowProps, "children"> & {
   each: readonly T[] | undefined | null | false;
   columns: number;
   rows?: number;
@@ -89,7 +89,7 @@ export interface GridItemProps<T> {
   y: number;
 }
 
-export interface GridProps<T> extends NewOmit<NavigableProps, 'children' | 'scroll' | 'onSelectedChanged'> {
+export interface GridProps<T> extends NewOmit<NavigableProps, "children" | "scroll" | "onSelectedChanged"> {
   items: readonly T[];
   children: Snippet<[GridItemProps<T>]>;
   itemHeight?: number;
@@ -97,6 +97,6 @@ export interface GridProps<T> extends NewOmit<NavigableProps, 'children' | 'scro
   itemOffset?: number;
   columns?: number;
   looping?: boolean;
-  scroll?: 'auto' | 'edge' | 'none';
+  scroll?: "auto" | "edge" | "none";
   onSelectedChanged?: (index: number, grid: ElementNode, element?: ElementNode) => void;
 }

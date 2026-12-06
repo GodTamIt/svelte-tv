@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-2-Clause AND Apache-2.0
 // Modified for Svelte TV.
 
-import { ElementNode } from './elementNode.js';
+import { ElementNode } from "./elementNode.js";
 
 // Focus + KeyHandling Types
 export interface FocusNode {

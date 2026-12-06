@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: BSD-2-Clause AND Apache-2.0
 // Modified for Svelte TV.
 
-import { untrack } from 'svelte';
-import { getElementScreenRect, isFocused, type ElementNode, type Rect } from '../../core/index.js';
-import { activeElement } from '../../core/activeElement.js';
-import type { KeyHandler, ForwardFocusHandler } from '../../core/focusKeyTypes.js';
-import type { NavigableElement, OnSelectedChanged } from '../types.js';
+import { untrack } from "svelte";
+import { getElementScreenRect, isFocused, type ElementNode, type Rect } from "../../core/index.js";
+import { activeElement } from "../../core/activeElement.js";
+import type { KeyHandler, ForwardFocusHandler } from "../../core/focusKeyTypes.js";
+import type { NavigableElement, OnSelectedChanged } from "../types.js";
 
-export const defaultTransitionBack = { x: { duration: 180, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' } };
-export const defaultTransitionForward = { x: { duration: 180, easing: 'cubic-bezier(0.2, 0, 0, 1)' } };
-export const defaultTransitionDown = { y: { duration: 300, easing: 'cubic-bezier(0.2, 1, 0.8, 1)' } };
-export const defaultTransitionUp = { y: { duration: 300, easing: 'cubic-bezier(0.3, 0, 0.2, 1)' } };
+export const defaultTransitionBack = { x: { duration: 180, easing: "cubic-bezier(0.4, 0, 0.2, 1)" } };
+export const defaultTransitionForward = { x: { duration: 180, easing: "cubic-bezier(0.2, 0, 0, 1)" } };
+export const defaultTransitionDown = { y: { duration: 300, easing: "cubic-bezier(0.2, 1, 0.8, 1)" } };
+export const defaultTransitionUp = { y: { duration: 300, easing: "cubic-bezier(0.3, 0, 0.2, 1)" } };
 
 export const clamp = (value: number, min: number, max: number): number => Math.min(Math.max(value, min), max);
 export const mod = (value: number, size: number): number => size ? ((value % size) + size) % size : 0;
@@ -55,7 +55,7 @@ export const navigableForwardFocus: ForwardFocusHandler = function () {
 };
 
 const transitions = new WeakMap<ElementNode, { base: object; merged: object }>();
-const directions = { up: 'transitionUp', down: 'transitionDown', left: 'transitionLeft', right: 'transitionRight' } as const;
+const directions = { up: "transitionUp", down: "transitionDown", left: "transitionLeft", right: "transitionRight" } as const;
 
 export function handleNavigation(direction: keyof typeof directions): KeyHandler {
   return function () {
@@ -65,31 +65,31 @@ export function handleNavigation(direction: keyof typeof directions): KeyHandler
       const current = element.transition;
       const previous = transitions.get(element);
       const base = previous && current === previous.merged ? previous.base : current;
-      const merged = { ...(directional as object), ...(typeof base === 'object' && base) };
+      const merged = { ...(directional as object), ...(typeof base === "object" && base) };
       element.transition = merged;
-      transitions.set(element, { base: typeof base === 'object' && base || {}, merged });
+      transitions.set(element, { base: typeof base === "object" && base || {}, merged });
     }
-    return moveSelection(element, direction === 'up' || direction === 'left' ? -1 : 1);
+    return moveSelection(element, direction === "up" || direction === "left" ? -1 : 1);
   };
 }
 
 export function getNavigationDirection(event: KeyboardEvent, mappedEvent?: string) {
   if (mappedEvent !== undefined) {
-    if (mappedEvent === 'Left' || mappedEvent === 'Right' || mappedEvent === 'Up' || mappedEvent === 'Down') return mappedEvent;
+    if (mappedEvent === "Left" || mappedEvent === "Right" || mappedEvent === "Up" || mappedEvent === "Down") return mappedEvent;
     return undefined;
   }
   switch (event.key) {
-    case 'ArrowLeft': return 'Left';
-    case 'ArrowRight': return 'Right';
-    case 'ArrowUp': return 'Up';
-    case 'ArrowDown': return 'Down';
+    case "ArrowLeft": return "Left";
+    case "ArrowRight": return "Right";
+    case "ArrowUp": return "Up";
+    case "ArrowDown": return "Down";
   }
 }
 
 export const navigableHandleNavigation: KeyHandler = function (event, _target, _handler, mappedEvent) {
   const direction = getNavigationDirection(event, mappedEvent);
   if (!direction) return false;
-  return moveSelection(this as NavigableElement, direction === 'Up' || direction === 'Left' ? -1 : 1);
+  return moveSelection(this as NavigableElement, direction === "Up" || direction === "Left" ? -1 : 1);
 };
 
 export function moveSelection(element: NavigableElement, delta: number): boolean {
@@ -145,10 +145,10 @@ export const spatialHandleNavigation: KeyHandler = function (event, _target, _ha
   const { children, selected } = element;
   const previous = children[selected];
   if (!previous) return selectChild(element, findFocusable(element));
-  const axis = direction === 'Left' || direction === 'Right' ? 'x' : 'y';
-  const delta = direction === 'Left' || direction === 'Up' ? -1 : 1;
-  const flex = this.flexDirection === 'column' ? 'y' : 'x';
-  const cross = flex === 'x' ? 'y' : 'x';
+  const axis = direction === "Left" || direction === "Right" ? "x" : "y";
+  const delta = direction === "Left" || direction === "Up" ? -1 : 1;
+  const flex = this.flexDirection === "column" ? "y" : "x";
+  const cross = flex === "x" ? "y" : "x";
   let closest = -1;
   let best = Infinity;
   for (let index = selected + delta; index >= 0 && index < children.length; index += delta) {

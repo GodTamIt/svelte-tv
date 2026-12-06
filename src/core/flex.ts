@@ -1,23 +1,23 @@
 // SPDX-License-Identifier: BSD-2-Clause AND Apache-2.0
 // Modified for Svelte TV.
 
-import { type ElementNode } from './elementNode.js';
-import { isTextNode, isElementText } from './utils.js';
-import { isDev } from './env.js';
+import { type ElementNode } from "./elementNode.js";
+import { isTextNode, isElementText } from "./utils.js";
+import { isDev } from "./env.js";
 
 export default function (node: ElementNode): boolean {
-  const direction = node.flexDirection || 'row';
-  const isRow = direction === 'row' || direction === 'row-reverse';
+  const direction = node.flexDirection || "row";
+  const isRow = direction === "row" || direction === "row-reverse";
   const isReverse =
-    direction === 'row-reverse' || direction === 'column-reverse';
-  const dimension = isRow ? 'width' : 'height';
-  const crossDimension = isRow ? 'height' : 'width';
-  const marginOne = isRow ? 'marginLeft' : 'marginTop';
-  const crossMarginOne = isRow ? 'marginTop' : 'marginLeft';
-  const marginTwo = isRow ? 'marginRight' : 'marginBottom';
-  const crossMarginTwo = isRow ? 'marginBottom' : 'marginRight';
-  const minDimension = isRow ? 'minWidth' : 'minHeight';
-  const crossMinDimension = isRow ? 'minHeight' : 'minWidth';
+    direction === "row-reverse" || direction === "column-reverse";
+  const dimension = isRow ? "width" : "height";
+  const crossDimension = isRow ? "height" : "width";
+  const marginOne = isRow ? "marginLeft" : "marginTop";
+  const crossMarginOne = isRow ? "marginTop" : "marginLeft";
+  const marginTwo = isRow ? "marginRight" : "marginBottom";
+  const crossMarginTwo = isRow ? "marginBottom" : "marginRight";
+  const minDimension = isRow ? "minWidth" : "minHeight";
+  const crossMinDimension = isRow ? "minHeight" : "minWidth";
 
   const children = node.children;
   const numChildren = children.length;
@@ -72,7 +72,7 @@ export default function (node: ElementNode): boolean {
     });
   }
 
-  if (isReverse || node.direction === 'rtl') {
+  if (isReverse || node.direction === "rtl") {
     processableChildrenIndices.reverse();
   }
 
@@ -81,8 +81,8 @@ export default function (node: ElementNode): boolean {
     return false; // No layout changes if no processable children
   }
 
-  const prop = isRow ? 'x' : 'y';
-  const crossProp = isRow ? 'y' : 'x';
+  const prop = isRow ? "x" : "y";
+  const crossProp = isRow ? "y" : "x";
   const containerSize = Math.max(
     node[dimension] || 0,
     node[minDimension] || 0,
@@ -93,9 +93,9 @@ export default function (node: ElementNode): boolean {
     node[crossMinDimension] || 0,
     0,
   );
-  const isWrapReverse = node.flexWrap === 'wrap-reverse';
+  const isWrapReverse = node.flexWrap === "wrap-reverse";
   const gap = node.gap || 0;
-  const justify = node.justifyContent || 'flexStart';
+  const justify = node.justifyContent || "flexStart";
   const nodePadding = (node.padding as number) || 0;
   let containerUpdated = false;
 
@@ -131,7 +131,7 @@ export default function (node: ElementNode): boolean {
   if (totalFlexGrow > 0 && numProcessedChildren > 1) {
     // When flex-grow is used, the container's size is considered fixed for this calculation pass,
     // unless flexBoundary is explicitly set to allow container resizing based on content.
-    node.flexBoundary = node.flexBoundary || 'fixed';
+    node.flexBoundary = node.flexBoundary || "fixed";
 
     // Calculate the total space occupied by gaps between items.
     const totalGapSpace =
@@ -162,38 +162,38 @@ export default function (node: ElementNode): boolean {
       // No positive space available for items to grow, or items overflow.
       // flex-grow has no effect in this case.
       console.warn(
-        'No available space for flex-grow items to expand, or items overflow.',
+        "No available space for flex-grow items to expand, or items overflow.",
       );
     }
   }
 
   let totalItemSize = 0;
   if (
-    justify === 'center' ||
-    justify === 'spaceBetween' ||
-    justify === 'spaceEvenly' ||
-    justify === 'spaceAround'
+    justify === "center" ||
+    justify === "spaceBetween" ||
+    justify === "spaceEvenly" ||
+    justify === "spaceAround"
   ) {
     for (let idx = 0; idx < numProcessedChildren; idx++) {
       totalItemSize += childTotalMainSizes[idx]!;
     }
   }
 
-  const align = node.alignItems || (node.flexWrap ? 'flexStart' : undefined);
+  const align = node.alignItems || (node.flexWrap ? "flexStart" : undefined);
   const doCrossAlign = containerCrossSize
     ? (c: ElementNode, idx: number, crossCurrentPos: number = 0) => {
         const alignSelf = c.alignSelf || align;
         if (!alignSelf) {
           return;
         }
-        if (alignSelf === 'flexStart') {
+        if (alignSelf === "flexStart") {
           c[crossProp] = crossCurrentPos + childMarginCrossStarts[idx]!;
-        } else if (alignSelf === 'center') {
+        } else if (alignSelf === "center") {
           c[crossProp] =
             crossCurrentPos +
             (containerCrossSize - childCrossSizes[idx]!) / 2 +
             childMarginCrossStarts[idx]!;
-        } else if (alignSelf === 'flexEnd') {
+        } else if (alignSelf === "flexEnd") {
           c[crossProp] =
             crossCurrentPos +
             containerCrossSize -
@@ -218,8 +218,8 @@ export default function (node: ElementNode): boolean {
   }
 
   let currentPos = nodePadding;
-  if (justify === 'flexStart') {
-    if (node.flexWrap === 'wrap' || isWrapReverse) {
+  if (justify === "flexStart") {
+    if (node.flexWrap === "wrap" || isWrapReverse) {
       const childCrossSizeVar =
         numProcessedChildren > 0 ? childCrossSizes[0]! : containerCrossSize;
       let crossCurrentPos = isWrapReverse
@@ -261,7 +261,7 @@ export default function (node: ElementNode): boolean {
       }
     }
     // Update container size
-    if (node.flexBoundary !== 'fixed' && node.flexWrap !== 'wrap') {
+    if (node.flexBoundary !== "fixed" && node.flexWrap !== "wrap") {
       let calculatedSize = currentPos - gap + nodePadding;
       const minSize = node[minDimension] || 0;
       if (calculatedSize < minSize) {
@@ -274,7 +274,7 @@ export default function (node: ElementNode): boolean {
         return true;
       }
     }
-  } else if (justify === 'flexEnd') {
+  } else if (justify === "flexEnd") {
     currentPos = containerSize - nodePadding;
     for (let idx = numProcessedChildren - 1; idx >= 0; idx--) {
       const c = children[processableChildrenIndices[idx]!] as ElementNode;
@@ -282,7 +282,7 @@ export default function (node: ElementNode): boolean {
       currentPos -= childTotalMainSizes[idx]! + gap;
       doCrossAlign(c, idx);
     }
-  } else if (justify === 'center') {
+  } else if (justify === "center") {
     currentPos =
       (containerSize - (totalItemSize + gap * (numProcessedChildren - 1))) / 2 +
       nodePadding;
@@ -292,7 +292,7 @@ export default function (node: ElementNode): boolean {
       currentPos += childTotalMainSizes[idx]! + gap;
       doCrossAlign(c, idx);
     }
-  } else if (justify === 'spaceBetween') {
+  } else if (justify === "spaceBetween") {
     const spaceBetween =
       numProcessedChildren > 1
         ? (containerSize - totalItemSize - nodePadding * 2) /
@@ -305,7 +305,7 @@ export default function (node: ElementNode): boolean {
       currentPos += childTotalMainSizes[idx]! + spaceBetween;
       doCrossAlign(c, idx);
     }
-  } else if (justify === 'spaceAround') {
+  } else if (justify === "spaceAround") {
     const spaceAround =
       numProcessedChildren > 0
         ? (containerSize - totalItemSize - nodePadding * 2) /
@@ -318,7 +318,7 @@ export default function (node: ElementNode): boolean {
       currentPos += childTotalMainSizes[idx]! + spaceAround;
       doCrossAlign(c, idx);
     }
-  } else if (justify === 'spaceEvenly') {
+  } else if (justify === "spaceEvenly") {
     const spaceEvenly =
       (containerSize - totalItemSize - nodePadding * 2) /
       (numProcessedChildren + 1);

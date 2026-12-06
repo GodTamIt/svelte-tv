@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 // Adapted from SolidTV's renderer compatibility tests.
 
-import { describe, it, expect, beforeEach, afterAll, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterAll, vi } from "vitest";
 
 // Exercise the WebGL compatibility shim against a stand-in for RendererMain.
 
@@ -10,7 +10,7 @@ const h = vi.hoisted(() => ({
   instances: [] as unknown[],
 }));
 
-vi.mock('@solidtv/renderer', () => {
+vi.mock("@solidtv/renderer", () => {
   class RendererMain {
     root = {};
     registered: [string, unknown][] = [];
@@ -31,26 +31,26 @@ vi.mock('@solidtv/renderer', () => {
 });
 
 const RENDER_ENGINE_WARNING =
-  '[solid] Config.rendererOptions.renderEngine was removed in @solidtv/renderer 2.0 and is ignored';
+  "[solid] Config.rendererOptions.renderEngine was removed in @solidtv/renderer 2.0 and is ignored";
 const FONT_ENGINES_WARNING =
-  '[solid] Config.rendererOptions.fontEngines was removed in @solidtv/renderer 2.0 and is ignored';
+  "[solid] Config.rendererOptions.fontEngines was removed in @solidtv/renderer 2.0 and is ignored";
 const SH_MANAGER_WARNING =
-  '[solid] renderer.stage.shManager was removed in @solidtv/renderer 2.0: use renderer.registerShaderType';
+  "[solid] renderer.stage.shManager was removed in @solidtv/renderer 2.0: use renderer.registerShaderType";
 
 // The warn-once state is module state: each case imports a fresh module.
 async function freshInit() {
   vi.resetModules();
-  return import('../../src/core/lightningInit.js');
+  return import("../../src/core/lightningInit.js");
 }
 
 type Stage = {
   shManager: { registerShaderType(name: string, type: unknown): void };
 };
 
-const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-const target = () => 'app';
+const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+const target = () => "app";
 
-describe('renderer 2.0 compatibility (5.6)', () => {
+describe("renderer 2.0 compatibility (5.6)", () => {
   beforeEach(() => {
     warn.mockClear();
     h.constructed.length = 0;
@@ -63,8 +63,8 @@ describe('renderer 2.0 compatibility (5.6)', () => {
     vi.resetModules();
   });
 
-  describe('renderEngine and fontEngines', () => {
-    it('are not passed to the renderer', async () => {
+  describe("renderEngine and fontEngines", () => {
+    it("are not passed to the renderer", async () => {
       const init = await freshInit();
       const engine = class {};
 
@@ -81,8 +81,8 @@ describe('renderer 2.0 compatibility (5.6)', () => {
       expect(h.constructed.length).toBe(1);
       const passed = h.constructed[0] as Record<string, unknown>;
       expect(passed).toEqual({ appWidth: 1280, inspector: false });
-      expect('renderEngine' in passed).toBe(false);
-      expect('fontEngines' in passed).toBe(false);
+      expect("renderEngine" in passed).toBe(false);
+      expect("fontEngines" in passed).toBe(false);
     });
 
     it("leave the app's own options object as it was", async () => {
@@ -96,7 +96,7 @@ describe('renderer 2.0 compatibility (5.6)', () => {
       expect(h.constructed[0]).not.toBe(options);
     });
 
-    it('hand the renderer the very object they were given when neither is set', async () => {
+    it("hand the renderer the very object they were given when neither is set", async () => {
       const init = await freshInit();
       const options = { appWidth: 1280 };
 
@@ -106,7 +106,7 @@ describe('renderer 2.0 compatibility (5.6)', () => {
       expect(warn).not.toHaveBeenCalled();
     });
 
-    it('each warn once, however many renderers are created', async () => {
+    it("each warn once, however many renderers are created", async () => {
       const init = await freshInit();
       const options = { renderEngine: class {}, fontEngines: [class {}] };
 
@@ -118,7 +118,7 @@ describe('renderer 2.0 compatibility (5.6)', () => {
       expect(warn).toHaveBeenCalledWith(FONT_ENGINES_WARNING);
     });
 
-    it('warn only for the one that is set', async () => {
+    it("warn only for the one that is set", async () => {
       const init = await freshInit();
 
       init.startLightningRenderer(
@@ -131,30 +131,30 @@ describe('renderer 2.0 compatibility (5.6)', () => {
     });
   });
 
-  describe('renderer.stage.shManager', () => {
-    it('registers a shader type on the renderer', async () => {
+  describe("renderer.stage.shManager", () => {
+    it("registers a shader type on the renderer", async () => {
       const init = await freshInit();
       const renderer = init.startLightningRenderer({}, target());
       const type = { props: {} };
 
       (renderer.stage as unknown as Stage).shManager.registerShaderType(
-        'rounded',
+        "rounded",
         type,
       );
 
       expect(
         (renderer as unknown as { registered: unknown[] }).registered,
-      ).toEqual([['rounded', type]]);
+      ).toEqual([["rounded", type]]);
     });
 
-    it('is the renderer', async () => {
+    it("is the renderer", async () => {
       const init = await freshInit();
       const renderer = init.startLightningRenderer({}, target());
 
       expect((renderer.stage as unknown as Stage).shManager).toBe(renderer);
     });
 
-    it('warns once, on first use, not when the renderer is created', async () => {
+    it("warns once, on first use, not when the renderer is created", async () => {
       const init = await freshInit();
       const renderer = init.startLightningRenderer({}, target());
       expect(warn).not.toHaveBeenCalled();
@@ -162,13 +162,13 @@ describe('renderer 2.0 compatibility (5.6)', () => {
       const stage = renderer.stage as unknown as Stage;
       void stage.shManager;
       void stage.shManager;
-      stage.shManager.registerShaderType('shadow', {});
+      stage.shManager.registerShaderType("shadow", {});
 
       expect(warn).toHaveBeenCalledTimes(1);
       expect(warn).toHaveBeenCalledWith(SH_MANAGER_WARNING);
     });
 
-    it('warns once for every renderer together', async () => {
+    it("warns once for every renderer together", async () => {
       const init = await freshInit();
       const first = init.startLightningRenderer({}, target());
       const second = init.startLightningRenderer({}, target());
@@ -179,11 +179,11 @@ describe('renderer 2.0 compatibility (5.6)', () => {
       expect(warn).toHaveBeenCalledTimes(1);
     });
 
-    it('is not enumerable: nothing that walks the renderer sees it', async () => {
+    it("is not enumerable: nothing that walks the renderer sees it", async () => {
       const init = await freshInit();
       const renderer = init.startLightningRenderer({}, target());
 
-      expect(Object.keys(renderer)).not.toContain('shManager');
+      expect(Object.keys(renderer)).not.toContain("shManager");
       expect(warn).not.toHaveBeenCalled();
     });
   });

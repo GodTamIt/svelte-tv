@@ -28,11 +28,11 @@ function disc(cx: number, cy: number, radius: number, color: number): Cut[] {
 
 export const plates: Plate[] = [
   {
-    title: 'Sun court', time: '16:40', light: 'Afternoon',
-    caption: ['A cool arch and a sunlit stair', 'share an empty courtyard.'],
+    title: "Sun court", time: "16:40", light: "Afternoon",
+    caption: ["A cool arch and a sunlit stair", "share an empty courtyard."],
     notes: [
-      { at: [153, 265], heading: 'An arch in shade', lines: ['A second, deeper red sits just', 'inside the opening.'] },
-      { at: [728, 372], heading: 'The western stair', lines: ['Each tread catches a thin edge', 'of the afternoon sun.'] },
+      { at: [153, 265], heading: "An arch in shade", lines: ["A second, deeper red sits just", "inside the opening."] },
+      { at: [728, 372], heading: "The western stair", lines: ["Each tread catches a thin edge", "of the afternoon sun."] },
     ],
     paper: 0xe9ae87ff, inks: [0xffe3b0ff, 0xdf8858ff, 0xb35c40ff, 0x61332fff],
     cuts: [
@@ -49,11 +49,11 @@ export const plates: Plate[] = [
     ],
   },
   {
-    title: 'Sea bath', time: '07:15', light: 'First light',
-    caption: ['Beyond the last diving board,', 'the pool gives way to open sea.'],
+    title: "Sea bath", time: "07:15", light: "First light",
+    caption: ["Beyond the last diving board,", "the pool gives way to open sea."],
     notes: [
-      { at: [395, 181], heading: 'The cantilever', lines: ['The upper board reaches past', 'its pillar into open sky.'] },
-      { at: [726, 384], heading: 'Two waterlines', lines: ['A narrow strip of concrete divides', 'the still pool from the tide.'] },
+      { at: [395, 181], heading: "The cantilever", lines: ["The upper board reaches past", "its pillar into open sky."] },
+      { at: [726, 384], heading: "Two waterlines", lines: ["A narrow strip of concrete divides", "the still pool from the tide."] },
     ],
     paper: 0xb8d5cfff, inks: [0xe2d7b6ff, 0x86b4abff, 0x417e80ff, 0x224d55ff],
     cuts: [
@@ -69,11 +69,11 @@ export const plates: Plate[] = [
     ],
   },
   {
-    title: 'Last platform', time: '20:55', light: 'Blue hour',
-    caption: ['The last strip of evening light', 'hangs over an empty platform.'],
+    title: "Last platform", time: "20:55", light: "Blue hour",
+    caption: ["The last strip of evening light", "hangs over an empty platform."],
     notes: [
-      { at: [319, 174], heading: 'Under the canopy', lines: ['A single lamp draws a warm line', 'under the dark station roof.'] },
-      { at: [775, 330], heading: 'Across the tracks', lines: ['Five lit windows pick out the', 'opposite platform in the dusk.'] },
+      { at: [319, 174], heading: "Under the canopy", lines: ["A single lamp draws a warm line", "under the dark station roof."] },
+      { at: [775, 330], heading: "Across the tracks", lines: ["Five lit windows pick out the", "opposite platform in the dusk."] },
     ],
     paper: 0x858aabff, inks: [0xf4c98eff, 0x858aabff, 0x4d5573ff, 0x202c42ff],
     cuts: [

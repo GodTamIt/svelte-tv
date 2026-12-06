@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BSD-2-Clause AND Apache-2.0
 // Modified for Svelte TV.
 
-import * as lngr from '@solidtv/renderer';
-import * as lngr_shaders from '@solidtv/renderer/webgl/shaders';
+import * as lngr from "@solidtv/renderer";
+import * as lngr_shaders from "@solidtv/renderer/webgl/shaders";
 
 import type {
   HolePunchProps as ShaderHolePunchProps,
@@ -10,8 +10,8 @@ import type {
   RadialGradientProps as ShaderRadialGradientProps,
   RoundedProps as ShaderRoundedProps,
   ShadowProps as ShaderShadowProps,
-} from '@solidtv/renderer';
-import { type WebGlShaderType as WebGlShader } from '@solidtv/renderer';
+} from "@solidtv/renderer";
+import { type WebGlShaderType as WebGlShader } from "@solidtv/renderer";
 export {
   ShaderHolePunchProps,
   ShaderLinearGradientProps,
@@ -21,9 +21,9 @@ export {
 };
 export { WebGlShader };
 
-import { SHADERS_ENABLED, isDomRendererActive } from './config.js';
-import type { CoreShaderManager } from './intrinsicTypes.js';
-import { IRendererShaderManager } from './dom-renderer/domRendererTypes.js';
+import { SHADERS_ENABLED, isDomRendererActive } from "./config.js";
+import type { CoreShaderManager } from "./intrinsicTypes.js";
+import { IRendererShaderManager } from "./dom-renderer/domRendererTypes.js";
 
 export type Vec4 = [x: number, y: number, z: number, w: number];
 
@@ -101,7 +101,7 @@ function calcFactoredRadiusArray(
 }
 
 function toValidVec4(value: unknown): Vec4 {
-  if (typeof value === 'number') {
+  if (typeof value === "number") {
     return [value, value, value, value];
   }
   if (Array.isArray(value)) {
@@ -126,18 +126,18 @@ export function registerDefaultShaderRounded(
   shManager: IRendererShaderManager,
 ) {
   if (SHADERS_ENABLED && !isDomRendererActive())
-    shManager.registerShaderType('rounded', defaultShaderRounded);
+    shManager.registerShaderType("rounded", defaultShaderRounded);
 }
 export function registerDefaultShaderShadow(shManager: CoreShaderManager) {
   if (SHADERS_ENABLED && !isDomRendererActive())
-    shManager.registerShaderType('shadow', defaultShaderShadow);
+    shManager.registerShaderType("shadow", defaultShaderShadow);
 }
 export function registerDefaultShaderRoundedWithBorder(
   shManager: CoreShaderManager,
 ) {
   if (SHADERS_ENABLED && !isDomRendererActive())
     shManager.registerShaderType(
-      'roundedWithBorder',
+      "roundedWithBorder",
       defaultShaderRoundedWithBorder,
     );
 }
@@ -146,7 +146,7 @@ export function registerDefaultShaderRoundedWithShadow(
 ) {
   if (SHADERS_ENABLED && !isDomRendererActive())
     shManager.registerShaderType(
-      'roundedWithShadow',
+      "roundedWithShadow",
       defaultShaderRoundedWithShadow,
     );
 }
@@ -155,25 +155,25 @@ export function registerDefaultShaderRoundedWithBorderAndShadow(
 ) {
   if (SHADERS_ENABLED && !isDomRendererActive())
     shManager.registerShaderType(
-      'roundedWithBorderWithShadow',
+      "roundedWithBorderWithShadow",
       defaultShaderRoundedWithBorderAndShadow,
     );
 }
 export function registerDefaultShaderHolePunch(shManager: CoreShaderManager) {
   if (SHADERS_ENABLED && !isDomRendererActive())
-    shManager.registerShaderType('holePunch', defaultShaderHolePunch);
+    shManager.registerShaderType("holePunch", defaultShaderHolePunch);
 }
 export function registerDefaultShaderRadialGradient(
   shManager: CoreShaderManager,
 ) {
   if (SHADERS_ENABLED && !isDomRendererActive())
-    shManager.registerShaderType('radialGradient', defaultShaderRadialGradient);
+    shManager.registerShaderType("radialGradient", defaultShaderRadialGradient);
 }
 export function registerDefaultShaderLinearGradient(
   shManager: CoreShaderManager,
 ) {
   if (SHADERS_ENABLED && !isDomRendererActive())
-    shManager.registerShaderType('linearGradient', defaultShaderLinearGradient);
+    shManager.registerShaderType("linearGradient", defaultShaderLinearGradient);
 }
 
 export function registerDefaultShaders(shManager: CoreShaderManager) {

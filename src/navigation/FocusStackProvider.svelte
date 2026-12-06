@@ -2,8 +2,8 @@
 <!-- Modified for Svelte TV. -->
 
 <script lang="ts">
-  import type { Snippet } from 'svelte';
-  import { provideFocusStack } from './createFocusStack.js';
+  import type { Snippet } from "svelte";
+  import { provideFocusStack } from "./createFocusStack.js";
 
   let { children }: { children: Snippet } = $props();
   provideFocusStack();

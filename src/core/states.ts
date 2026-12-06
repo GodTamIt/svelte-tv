@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BSD-2-Clause AND Apache-2.0
 // Modified for Svelte TV.
 
-import { isArray, isString } from './utils.js';
-import type { DollarString } from './intrinsicTypes.js';
+import { isArray, isString } from "./utils.js";
+import type { DollarString } from "./intrinsicTypes.js";
 export type NodeStates =
   | DollarString[]
   | DollarString
@@ -44,7 +44,7 @@ export default class States extends Array<DollarString> {
     // every focus change and the template string was a per-call allocation.
     return (
       state.charCodeAt(0) !== 36 &&
-      this.indexOf(('$' + state) as DollarString) >= 0
+      this.indexOf(("$" + state) as DollarString) >= 0
     );
   }
 

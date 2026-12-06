@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: BSD-2-Clause
 
-import { readFileSync } from 'node:fs';
+import { readFileSync } from "node:fs";
 
-const version = '5.60.2';
-const name = 'svelte-tv:no-proxy';
+const version = "5.60.2";
+const name = "svelte-tv:no-proxy";
 
 const runtime = {
-    '/src/internal/client/reactivity/props.js': {
+    "/src/internal/client/reactivity/props.js": {
         rest_props: `
     const rest = Object.create(null);
     for (const key of Reflect.ownKeys(props)) {
@@ -59,7 +59,7 @@ const runtime = {
         legacy_rest_props: `
     throw new Error('[${name}] Svelte 4 $$props and $$restProps are unsupported; use $props().');`
     },
-    '/src/internal/client/proxy.js': {
+    "/src/internal/client/proxy.js": {
         proxy: `
     if (typeof value !== 'object' || value === null || STATE_SYMBOL in value || COMPONENT_SYMBOL in value) {
         return value;
@@ -70,8 +70,8 @@ const runtime = {
         inspectable_array: `
     throw new Error('[${name}] Deep array inspection requires Proxy.');`
     },
-    '/src/legacy/legacy-client.js': {
-        'Svelte4Component.constructor': `
+    "/src/legacy/legacy-client.js": {
+        "Svelte4Component.constructor": `
     throw new Error('[${name}] The Svelte 4 component class API is unsupported; use mount().');`
     }
 };
@@ -82,28 +82,28 @@ export function svelteNoProxy() {
 
     return {
         name,
-        enforce: 'pre',
+        enforce: "pre",
         config() {
-            return { optimizeDeps: { exclude: ['svelte'] } };
+            return { optimizeDeps: { exclude: ["svelte"] } };
         },
         transform(code, id, options) {
             if (options?.ssr) return;
 
-            const file = id.split('?')[0].replaceAll('\\', '/');
+            const file = id.split("?")[0].replaceAll("\\", "/");
             const suffix = Object.keys(runtime).find((path) => file.endsWith(path));
             if (!suffix) return;
 
             const root = file.slice(0, -suffix.length);
             if (!packages.has(root)) {
                 try {
-                    packages.set(root, JSON.parse(readFileSync(`${root}/package.json`, 'utf8')));
+                    packages.set(root, JSON.parse(readFileSync(`${root}/package.json`, "utf8")));
                 } catch (error) {
-                    if (error.code !== 'ENOENT') throw error;
+                    if (error.code !== "ENOENT") throw error;
                     packages.set(root, null);
                 }
             }
             const pkg = packages.get(root);
-            if (pkg?.name !== 'svelte') return;
+            if (pkg?.name !== "svelte") return;
             if (pkg.version !== version) {
                 this.error(`Expected Svelte ${version}, got ${pkg.version}; review the legacy runtime patch.`);
             }
@@ -116,19 +116,19 @@ export function svelteNoProxy() {
                 replacements.delete(key);
             };
             for (const statement of this.parse(code).body) {
-                const node = statement.type === 'ExportNamedDeclaration' ? statement.declaration : statement;
-                if (node?.type === 'FunctionDeclaration') {
+                const node = statement.type === "ExportNamedDeclaration" ? statement.declaration : statement;
+                if (node?.type === "FunctionDeclaration") {
                     replace(node.id.name, node.body);
-                } else if (node?.type === 'ClassDeclaration') {
+                } else if (node?.type === "ClassDeclaration") {
                     for (const method of node.body.body) {
-                        if (method.kind === 'constructor') {
+                        if (method.kind === "constructor") {
                             replace(`${node.id.name}.constructor`, method.value.body);
                         }
                     }
                 }
             }
             if (replacements.size) {
-                this.error(`Cannot patch ${suffix}: missing ${[...replacements.keys()].join(', ')}.`);
+                this.error(`Cannot patch ${suffix}: missing ${[...replacements.keys()].join(", ")}.`);
             }
             for (const { start, text } of edits.sort((a, b) => b.start - a.start)) {
                 code = code.slice(0, start) + text + code.slice(start);

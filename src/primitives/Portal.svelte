@@ -1,16 +1,16 @@
 <!-- SPDX-License-Identifier: BSD-2-Clause AND Apache-2.0 -->
 <!-- Modified for Svelte TV. -->
 <script lang="ts">
-  import { getAllContexts, unmount, untrack, type Snippet } from 'svelte';
-  import { ElementNode } from '../core/elementNode.js';
-  import renderer from '../renderer.js';
-  import SceneContent from './SceneContent.svelte';
-  import { mountScene } from './sceneMount.js';
+  import { getAllContexts, unmount, untrack, type Snippet } from "svelte";
+  import { ElementNode } from "../core/elementNode.js";
+  import renderer from "../renderer.js";
+  import SceneContent from "./SceneContent.svelte";
+  import { mountScene } from "./sceneMount.js";
 
   let { mount, children }: { mount?: string | ElementNode; children: Snippet } = $props();
   const context = getAllContexts();
-  const start = renderer.createComment('portal');
-  const end = renderer.createComment('/portal');
+  const start = renderer.createComment("portal");
+  const end = renderer.createComment("/portal");
   let anchor = $state.raw<ElementNode>();
   let mounted = $state.raw(false);
 
@@ -18,7 +18,7 @@
     const destination = mount;
     let root = origin;
     while (root.parent) root = root.parent;
-    return typeof destination === 'string' ? root.searchChildrenById(destination) ?? root : destination ?? root;
+    return typeof destination === "string" ? root.searchChildrenById(destination) ?? root : destination ?? root;
   }
 
   $effect(() => {

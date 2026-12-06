@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: BSD-2-Clause -->
 <script lang="ts">
-  import View from '../../src/View.svelte';
-  import { useLocation, type RouteProps } from '../../src/primitives/router.js';
+  import View from "../../src/View.svelte";
+  import { useLocation, type RouteProps } from "../../src/primitives/router.js";
 
   let { children, params }: RouteProps = $props();
   const location = useLocation();

@@ -1,13 +1,13 @@
 <!-- SPDX-License-Identifier: BSD-2-Clause -->
 <script module lang="ts">
-  import { createContext } from 'svelte';
+  import { createContext } from "svelte";
 
   export const [readContent, setContent] = createContext<() => number>();
 </script>
 
 <script lang="ts">
-  import { onDestroy } from 'svelte';
-  import { View } from 'svelte-tv';
+  import { onDestroy } from "svelte";
+  import { View } from "svelte-tv";
 
   let { dispose }: { dispose: () => void } = $props();
   const width = readContent();

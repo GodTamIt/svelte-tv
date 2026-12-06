@@ -1,19 +1,19 @@
 <!-- SPDX-License-Identifier: BSD-2-Clause AND Apache-2.0 -->
 <!-- Modified for Svelte TV. -->
 <script lang="ts" generics="T">
-  import { tick, untrack } from 'svelte';
-  import { focusPath } from '../core/focusManager.js';
-  import type { KeyHandler } from '../core/focusKeyTypes.js';
-  import { scheduleTask } from '../tasks.js';
-  import Row from '../navigation/Row.svelte';
-  import Column from '../navigation/Column.svelte';
-  import type { NavigableElement } from '../navigation/types.js';
-  import type { LazyProps } from './lazyTypes.js';
+  import { tick, untrack } from "svelte";
+  import { focusPath } from "../core/focusManager.js";
+  import type { KeyHandler } from "../core/focusKeyTypes.js";
+  import { scheduleTask } from "../tasks.js";
+  import Row from "../navigation/Row.svelte";
+  import Column from "../navigation/Column.svelte";
+  import type { NavigableElement } from "../navigation/types.js";
+  import type { LazyProps } from "./lazyTypes.js";
 
   let { vertical = false, each, children, upCount, buffer, delay = 0, sync, eagerLoad, noRefocus,
     ref, onRight, onDown, selected, ...props }: LazyProps<T> & { vertical?: boolean } = $props();
   let count = $state.raw(untrack(() => sync ? upCount : 0));
-  let ahead = $derived(buffer ?? (props.scroll === 'center' ? Math.ceil(upCount / 2) + 1 : props.scroll === 'none' ? 2 : upCount + 1));
+  let ahead = $derived(buffer ?? (props.scroll === "center" ? Math.ceil(upCount / 2) + 1 : props.scroll === "none" ? 2 : upCount + 1));
   let length = $derived(each ? each.length : 0);
   let items = $derived(each ? each.slice(0, Math.max(count, (selected ?? 0) + ahead)) : []);
   let view: NavigableElement;
@@ -72,7 +72,7 @@
     }
   };
 
-  function attach(node: Parameters<NonNullable<LazyProps<T>['ref']>>[0]) {
+  function attach(node: Parameters<NonNullable<LazyProps<T>["ref"]>>[0]) {
     view = node as NavigableElement;
     Object.assign(view, {
       lazyScrollToIndex(index: number, options?: { noFocus?: boolean }) {

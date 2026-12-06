@@ -1,14 +1,14 @@
 <!-- SPDX-License-Identifier: BSD-2-Clause AND Apache-2.0 -->
 <!-- Modified for Svelte TV. -->
 <script lang="ts">
-  import { getAllContexts, unmount, untrack } from 'svelte';
-  import { activeElement } from '../core/activeElement.js';
-  import { ElementNode } from '../core/elementNode.js';
-  import { createFocusSignal } from '../core/focusSignal.js';
-  import type { ViewProps } from '../elements.js';
-  import SceneContent from './SceneContent.svelte';
-  import { mountScene } from './sceneMount.js';
-  import { keepAliveElements, keepAliveRouteElements, removeKeepAlive, removeKeepAliveRouteEntry, storeSceneKeepAlive } from './keepAlive.js';
+  import { getAllContexts, unmount, untrack } from "svelte";
+  import { activeElement } from "../core/activeElement.js";
+  import { ElementNode } from "../core/elementNode.js";
+  import { createFocusSignal } from "../core/focusSignal.js";
+  import type { ViewProps } from "../elements.js";
+  import SceneContent from "./SceneContent.svelte";
+  import { mountScene } from "./sceneMount.js";
+  import { keepAliveElements, keepAliveRouteElements, removeKeepAlive, removeKeepAliveRouteEntry, storeSceneKeepAlive } from "./keepAlive.js";
 
   interface Props extends ViewProps {
     id: string;
@@ -43,7 +43,7 @@
         entry = undefined;
       }
       if (!entry?.node) {
-        const node = new ElementNode('view');
+        const node = new ElementNode("view");
         Object.assign(node, props, { forwardFocus: 0, transition: transition ?? { alpha: true } });
         parent.insertChild(node);
         node.render();
@@ -74,7 +74,7 @@
       node.skipFocus = props.skipFocus;
       if (onRender) onRender.call(node, node);
       else node.alpha = props.alpha ?? 1;
-      if (typeof ref === 'function') ref(node);
+      if (typeof ref === "function") ref(node);
       onAliveChange?.(true);
       if (route) {
         const saved = cached.savedFocusedElement;

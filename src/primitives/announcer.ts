@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: BSD-2-Clause AND Apache-2.0
 // Modified for Svelte TV.
 
-import { toStore } from 'svelte/store';
-import type { ElementNode } from '../core/elementNode.js';
-import { focusPath } from '../core/focusManager.js';
-import speakSeries, { type SeriesResult, type SpeechType } from './speech.js';
+import { toStore } from "svelte/store";
+import type { ElementNode } from "../core/elementNode.js";
+import { focusPath } from "../core/focusManager.js";
+import speakSeries, { type SeriesResult, type SpeechType } from "./speech.js";
 
-export type { SeriesResult, SpeechType } from './speech.js';
-export { default as SpeechEngine } from './speech.js';
+export type { SeriesResult, SpeechType } from "./speech.js";
+export { default as SpeechEngine } from "./speech.js";
 
-declare module '../core/elementNode.js' {
+declare module "../core/elementNode.js" {
   interface ElementNode {
     announce?: SpeechType;
     announceContext?: SpeechType;
@@ -63,7 +63,7 @@ function announceFocus(path: ElementNode[]) {
 export const Announcer = {
   debug: false,
   enabled: true,
-  lang: 'en-US',
+  lang: "en-US",
   aria: false,
   voice: undefined as string | undefined,
   onFocusChange: debounce(announceFocus, 400),

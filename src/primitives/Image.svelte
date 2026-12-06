@@ -1,10 +1,10 @@
 <!-- SPDX-License-Identifier: BSD-2-Clause AND Apache-2.0 -->
 <!-- Modified for Svelte TV. -->
 <script lang="ts">
-  import View from '../View.svelte';
-  import { isDomRendererActive } from '../core/config.js';
-  import type { ViewProps } from '../elements.js';
-  import type { OnEvent } from '../core/intrinsicTypes.js';
+  import View from "../View.svelte";
+  import { isDomRendererActive } from "../core/config.js";
+  import type { ViewProps } from "../elements.js";
+  import type { OnEvent } from "../core/intrinsicTypes.js";
 
   interface Props extends ViewProps {
     src: string;
@@ -22,7 +22,7 @@
     loaded = failed = undefined;
     if (!dom || !placeholder) return;
     const image = new window.Image();
-    image.crossOrigin = 'anonymous';
+    image.crossOrigin = "anonymous";
     image.onload = () => { loaded = requested; };
     image.onerror = () => { failed = requested; };
     image.src = requested;

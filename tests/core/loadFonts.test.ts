@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 // Adapted from SolidTV's font-loading tests.
 
-import { describe, it, expect, beforeEach, afterAll, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterAll, vi } from "vitest";
 
 // `loadFonts()` may be called either side of `createRenderer()`. Calling it
 // first is the point of the prefetch: the download overlaps renderer boot
@@ -14,11 +14,11 @@ import { describe, it, expect, beforeEach, afterAll, vi } from 'vitest';
 const prefetchFont = vi.fn();
 const loadFont = vi.fn(() => Promise.resolve());
 
-vi.mock('@solidtv/renderer', () => {
+vi.mock("@solidtv/renderer", () => {
   class RendererMain {
     root = {};
     stage = {
-      renderer: { mode: 'webgl' },
+      renderer: { mode: "webgl" },
       textRenderers: { sdf: {} },
       loadFont,
     };
@@ -30,20 +30,20 @@ vi.mock('@solidtv/renderer', () => {
 });
 
 const sdfFont = {
-  type: 'msdf' as const,
-  fontFamily: 'Roboto',
-  atlasUrl: 'Roboto.png',
-  atlasDataUrl: 'Roboto.json',
+  type: "msdf" as const,
+  fontFamily: "Roboto",
+  atlasUrl: "Roboto.png",
+  atlasDataUrl: "Roboto.json",
 };
 
 async function freshInit() {
   vi.resetModules();
-  return import('../../src/core/lightningInit.js');
+  return import("../../src/core/lightningInit.js");
 }
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
-describe('loadFonts', () => {
+describe("loadFonts", () => {
   beforeEach(() => {
     prefetchFont.mockClear();
     loadFont.mockClear();
@@ -54,7 +54,7 @@ describe('loadFonts', () => {
     vi.resetModules();
   });
 
-  it('starts the download before the renderer exists, and attaches once it does', async () => {
+  it("starts the download before the renderer exists, and attaches once it does", async () => {
     const init = await freshInit();
 
     const pending = init.loadFonts([sdfFont]);
@@ -72,23 +72,23 @@ describe('loadFonts', () => {
     init.startLightningRenderer({});
 
     await pending;
-    expect(loadFont).toHaveBeenCalledWith('sdf', sdfFont);
+    expect(loadFont).toHaveBeenCalledWith("sdf", sdfFont);
   });
 
-  it('attaches immediately when the renderer already exists', async () => {
+  it("attaches immediately when the renderer already exists", async () => {
     const init = await freshInit();
     init.startLightningRenderer({});
 
     await init.loadFonts([sdfFont]);
 
-    expect(loadFont).toHaveBeenCalledWith('sdf', sdfFont);
+    expect(loadFont).toHaveBeenCalledWith("sdf", sdfFont);
     // Nothing to prefetch — the stage is right there.
     expect(prefetchFont).not.toHaveBeenCalled();
   });
 
-  it('prefetches between scenes and attaches only to the next renderer', async () => {
+  it("prefetches between scenes and attaches only to the next renderer", async () => {
     const init = await freshInit();
-    const { createRenderer } = await import('../../src/mount.js');
+    const { createRenderer } = await import("../../src/mount.js");
     const first = createRenderer({});
     await first.destroy();
 
@@ -103,24 +103,24 @@ describe('loadFonts', () => {
 
     const next = createRenderer({});
     await pending;
-    expect(loadFont).toHaveBeenCalledExactlyOnceWith('sdf', sdfFont);
+    expect(loadFont).toHaveBeenCalledExactlyOnceWith("sdf", sdfFont);
     expect(loadFont.mock.contexts[0]).toBe(next.renderer.stage);
     await next.destroy();
   });
 
-  it('rejects the deferred call when attaching fails', async () => {
+  it("rejects the deferred call when attaching fails", async () => {
     const init = await freshInit();
-    loadFont.mockImplementationOnce(() => Promise.reject(new Error('boom')));
+    loadFont.mockImplementationOnce(() => Promise.reject(new Error("boom")));
 
     const pending = init.loadFonts([sdfFont]);
     init.startLightningRenderer({});
 
-    await expect(pending).rejects.toThrow('boom');
+    await expect(pending).rejects.toThrow("boom");
   });
 
-  it('registers every alias of a multi-name font', async () => {
+  it("registers every alias of a multi-name font", async () => {
     const init = await freshInit();
-    const aliased = { ...sdfFont, fontFamily: ['Roboto', 'Roboto500'] };
+    const aliased = { ...sdfFont, fontFamily: ["Roboto", "Roboto500"] };
 
     const pending = init.loadFonts([aliased]);
     expect(prefetchFont).toHaveBeenCalledWith(aliased);
@@ -130,6 +130,6 @@ describe('loadFonts', () => {
 
     // One descriptor, one load — the renderer registers every name from it.
     expect(loadFont).toHaveBeenCalledTimes(1);
-    expect(loadFont).toHaveBeenCalledWith('sdf', aliased);
+    expect(loadFont).toHaveBeenCalledWith("sdf", aliased);
   });
 });

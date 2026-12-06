@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BSD-2-Clause AND Apache-2.0
 // Modified for Svelte TV.
 
-import * as lng from '@solidtv/renderer';
-import { EventEmitter } from '@solidtv/renderer/utils';
+import * as lng from "@solidtv/renderer";
+import { EventEmitter } from "@solidtv/renderer/utils";
 import {
   ShaderBorderPrefixedProps,
   ShaderHolePunchProps,
@@ -10,11 +10,11 @@ import {
   ShaderRadialGradientProps,
   ShaderRoundedProps,
   ShaderShadowPrefixedProps,
-} from '../shaders.js';
+} from "../shaders.js";
 
 /** Based on {@link lng.CoreRenderer} */
 export interface IRendererCoreRenderer {
-  mode: 'canvas' | 'webgl' | undefined;
+  mode: "canvas" | "webgl" | undefined;
   boundsMargin?: number | [number, number, number, number];
 }
 /** Based on {@link lng.TrFontManager} */
@@ -30,7 +30,7 @@ export interface IRendererStage {
     registerAnimation: (anim: any) => void;
     unregisterAnimation: (anim: any) => void;
   };
-  loadFont: lng.RendererMain['loadFont'];
+  loadFont: lng.RendererMain["loadFont"];
   reprocessUpdates?: (callback?: () => void) => void;
   requestRender: () => void;
   cleanup(full: boolean): void;
@@ -88,7 +88,7 @@ export interface IRendererNodeShaded extends EventEmitter {
 /** Based on {@link lng.INodeProps} */
 export interface IRendererNodeProps extends Omit<
   lng.INodeProps,
-  'shader' | 'parent'
+  "shader" | "parent"
 > {
   shader: IRendererShader | null;
   parent: IRendererNode | null;
@@ -104,7 +104,7 @@ export interface IRendererNode extends IRendererNodeShaded, IRendererNodeProps {
 /** Based on {@link lng.ITextNodeProps} */
 export interface IRendererTextNodeProps extends Omit<
   lng.ITextNodeProps,
-  'shader' | 'parent'
+  "shader" | "parent"
 > {
   shader: IRendererShader | null;
   parent: IRendererNode | null;

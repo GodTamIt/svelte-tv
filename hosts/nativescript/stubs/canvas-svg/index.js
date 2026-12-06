@@ -3,7 +3,7 @@
 // The polyfill imports SVG eagerly, but the native SVG package has no tvOS slice.
 class UnsupportedSvg {
   constructor() {
-    throw new Error('The native gallery does not support SVG images');
+    throw new Error("The native gallery does not support SVG images");
   }
 }
 

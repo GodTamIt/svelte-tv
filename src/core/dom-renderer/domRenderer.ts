@@ -2,12 +2,12 @@
 // Modified for Svelte TV.
 // Ported from SolidTV's experimental DOM renderer; browser probes are lazy.
 
-import * as lng from '@solidtv/renderer';
+import * as lng from "@solidtv/renderer";
 
-import { EventEmitter } from '@solidtv/renderer/utils';
-import { Config } from '../config.js';
-import { clearFocusForStage } from '../focusManager.js';
-import type { FontLoadOptions } from '../intrinsicTypes.js';
+import { EventEmitter } from "@solidtv/renderer/utils";
+import { Config } from "../config.js";
+import { clearFocusForStage } from "../focusManager.js";
+import type { FontLoadOptions } from "../intrinsicTypes.js";
 import type {
   DomRendererMainSettings,
   ExtractProps,
@@ -18,7 +18,7 @@ import type {
   IRendererStage,
   IRendererTextNode,
   IRendererTextNodeProps,
-} from './domRendererTypes.js';
+} from "./domRendererTypes.js";
 import {
   applyEasing,
   applySubTextureScaling,
@@ -31,7 +31,7 @@ import {
   interpolateProp,
   isRenderStateInBounds,
   nodeHasTextureSource,
-} from './domRendererUtils.js';
+} from "./domRendererUtils.js";
 
 let supportsObjectFit = false;
 let supportsObjectPosition = false;
@@ -42,11 +42,11 @@ let supportsCssMask = false;
 
 function detectStyleSupport(doc: Document) {
   const style = doc.documentElement?.style ?? {};
-  supportsObjectFit = 'objectFit' in style;
-  supportsObjectPosition = 'objectPosition' in style;
-  supportsMixBlendMode = 'mixBlendMode' in style;
-  supportsStandardMask = 'maskImage' in style;
-  supportsWebkitMask = 'webkitMaskImage' in style;
+  supportsObjectFit = "objectFit" in style;
+  supportsObjectPosition = "objectPosition" in style;
+  supportsMixBlendMode = "mixBlendMode" in style;
+  supportsStandardMask = "maskImage" in style;
+  supportsWebkitMask = "webkitMaskImage" in style;
   supportsCssMask = supportsStandardMask || supportsWebkitMask;
 }
 
@@ -66,8 +66,8 @@ function requestAnimationUpdate() {
     animationTasks.size === 0
   ) return;
   if (
-    typeof requestAnimationFrame === 'function' &&
-    typeof cancelAnimationFrame === 'function'
+    typeof requestAnimationFrame === "function" &&
+    typeof cancelAnimationFrame === "function"
   ) {
     animationFrame = requestAnimationFrame(updateAnimations);
   } else {
@@ -147,7 +147,7 @@ function updateAnimations(time: number) {
 }
 
 class AnimationController implements lng.IAnimationController {
-  state: lng.AnimationControllerState = 'paused';
+  state: lng.AnimationControllerState = "paused";
 
   stopPromise: Promise<void> | null = null;
   stopResolve: (() => void) | null = null;
@@ -168,7 +168,7 @@ class AnimationController implements lng.IAnimationController {
     this.settings = {
       duration: rawSettings.duration ?? 300,
       delay: rawSettings.delay ?? 0,
-      easing: rawSettings.easing ?? 'linear',
+      easing: rawSettings.easing ?? "linear",
       loop: rawSettings.loop ?? false,
       repeat: rawSettings.repeat ?? 1,
       repeatDelay: rawSettings.repeatDelay ?? 0,
@@ -180,7 +180,7 @@ class AnimationController implements lng.IAnimationController {
       this.timeStart + this.settings.delay + this.settings.duration;
 
     for (const [prop, value] of Object.entries(props)) {
-      if (value != null && typeof value === 'number') {
+      if (value != null && typeof value === "number") {
         this.propsStart[prop] = (node.props as any)[prop];
         this.propsEnd[prop] = value;
       }
@@ -199,13 +199,13 @@ class AnimationController implements lng.IAnimationController {
     } else {
       this.timeStart = performance.now();
     }
-    this.state = 'running';
+    this.state = "running";
     requestAnimationUpdate();
     return this;
   }
   pause() {
     this.pausedTime = performance.now();
-    this.state = 'paused';
+    this.state = "paused";
     return this;
   }
   stop() {
@@ -215,7 +215,7 @@ class AnimationController implements lng.IAnimationController {
       if (tasks.size === 0) nodeAnimationTasks.delete(this.node);
       cancelIdleAnimationUpdate();
     }
-    this.state = 'stopped';
+    this.state = "stopped";
     if (this.stopResolve) {
       this.stopResolve();
       this.stopResolve = null;
@@ -295,7 +295,7 @@ function buildTransformCSS(props: IRendererNodeProps): string {
     if (props.scaleY !== 1) transforms.push(`scaleY(${props.scaleY})`);
   }
 
-  return transforms.join(' ');
+  return transforms.join(" ");
 }
 
 /**
@@ -310,7 +310,7 @@ function updateTransformOnly(node: DOMNode | DOMText): void {
   if (transform.length > 0) {
     s.transform = `${transform}`;
   } else {
-    s.transform = '';
+    s.transform = "";
   }
 
   updateRenderStateIfNeeded(node);
@@ -337,15 +337,15 @@ function updateRenderStateIfNeeded(node: DOMNode | DOMText): void {
 function applyLegacyObjectFit(
   node: DOMNode,
   img: HTMLImageElement,
-  srcPos: InstanceType<lng.TextureMap['SubTexture']>['props'] | null,
+  srcPos: InstanceType<lng.TextureMap["SubTexture"]>["props"] | null,
 ): void {
   const resizeMode = node.props.textureOptions?.resizeMode;
   const clipX =
-    resizeMode?.type !== 'contain' && resizeMode?.clipX
+    resizeMode?.type !== "contain" && resizeMode?.clipX
       ? resizeMode?.clipX
       : 0.5;
   const clipY =
-    resizeMode?.type !== 'contain' && resizeMode?.clipY
+    resizeMode?.type !== "contain" && resizeMode?.clipY
       ? resizeMode?.clipY
       : 0.5;
   computeLegacyObjectFit(
@@ -368,7 +368,7 @@ function removeNodeImage(node: DOMNode) {
   if (!img) return;
   // A result for this image may already be queued.
   node.imgEl = undefined;
-  img.removeAttribute('src');
+  img.removeAttribute("src");
   img.remove();
 }
 
@@ -409,13 +409,13 @@ function updateNodeStyles(node: DOMNode | DOMText) {
     if (textProps.fontSize) {
       style += `font-size: ${textProps.fontSize}px;`;
     }
-    if (textProps.fontStyle !== 'normal') {
+    if (textProps.fontStyle !== "normal") {
       style += `font-style: ${textProps.fontStyle};`;
     }
-    if (textProps.fontWeight !== 'normal') {
+    if (textProps.fontWeight !== "normal") {
       style += `font-weight: ${textProps.fontWeight};`;
     }
-    if (textProps.fontStretch && textProps.fontStretch !== 'normal') {
+    if (textProps.fontStretch && textProps.fontStretch !== "normal") {
       style += `font-stretch: ${textProps.fontStretch};`;
     }
     if (textProps.lineHeight) {
@@ -424,15 +424,15 @@ function updateNodeStyles(node: DOMNode | DOMText) {
     if (textProps.letterSpacing) {
       style += `letter-spacing: ${textProps.letterSpacing}px;`;
     }
-    if (textProps.textAlign !== 'left') {
+    if (textProps.textAlign !== "left") {
       style += `text-align: ${textProps.textAlign};`;
     }
 
     let maxLines = textProps.maxLines || Infinity;
     switch (textProps.contain) {
-      case 'width':
+      case "width":
         if (textProps.maxWidth && textProps.maxWidth > 0) {
-          if (node.textAlign === 'center') {
+          if (node.textAlign === "center") {
             style += `width: ${textProps.maxWidth}px;`;
           } else {
             style += `max-width: ${textProps.maxWidth}px;`;
@@ -442,7 +442,7 @@ function updateNodeStyles(node: DOMNode | DOMText) {
           style += `width: 100%;`;
         }
         break;
-      case 'both': {
+      case "both": {
         const lineHeight = getNodeLineHeight(textProps);
         const widthConstraint =
           textProps.maxWidth && textProps.maxWidth > 0
@@ -466,7 +466,7 @@ function updateNodeStyles(node: DOMNode | DOMText) {
         style += `width: ${widthConstraint}; height: ${height}px; overflow: hidden;`;
         break;
       }
-      case 'none':
+      case "none":
         style += `width: -webkit-max-content;`;
         style += `width: max-content;`;
         break;
@@ -489,12 +489,12 @@ function updateNodeStyles(node: DOMNode | DOMText) {
 
     if (textProps.wordBreak) {
       const wb = textProps.wordBreak as string;
-      if (wb !== 'normal') {
-        if (wb === 'break-all') {
+      if (wb !== "normal") {
+        if (wb === "break-all") {
           style += `word-break: break-all;`;
-        } else if (wb === 'keep-all') {
+        } else if (wb === "keep-all") {
           style += `word-break: keep-all;`;
-        } else if (wb === 'break-word') {
+        } else if (wb === "break-word") {
           style += `word-wrap: break-word; overflow-wrap: break-word;`;
         } else {
           style += `overflow-wrap: break-word;`;
@@ -526,7 +526,7 @@ function updateNodeStyles(node: DOMNode | DOMText) {
         : vGradient || hGradient;
 
     let srcImg: string | null = null;
-    let srcPos: null | InstanceType<lng.TextureMap['SubTexture']>['props'] =
+    let srcPos: null | InstanceType<lng.TextureMap["SubTexture"]>["props"] =
       null;
     let rawImgSrc: string | null = null;
 
@@ -535,11 +535,11 @@ function updateNodeStyles(node: DOMNode | DOMText) {
       props.texture.type === lng.TextureType.subTexture
     ) {
       const texture = props.texture as InstanceType<
-        lng.TextureMap['SubTexture']
+        lng.TextureMap["SubTexture"]
       >;
       srcPos = texture.props;
       rawImgSrc = (texture.props.texture as any).props.src;
-    } else if (typeof props.src === 'string') {
+    } else if (typeof props.src === "string") {
       // Renderer 1.8 widened `src` to `string | Blob | ImageData`; the DOM
       // renderer only paints string URLs.
       rawImgSrc = props.src;
@@ -549,12 +549,12 @@ function updateNodeStyles(node: DOMNode | DOMText) {
       srcImg = `url(${rawImgSrc})`;
     }
 
-    let bgStyle = '';
-    let borderStyle = '';
-    let radiusStyle = '';
-    let maskStyle = '';
+    let bgStyle = "";
+    let borderStyle = "";
+    let radiusStyle = "";
+    let maskStyle = "";
     let needsBackgroundLayer = false;
-    let imgStyle = '';
+    let imgStyle = "";
     let hasDivBgTint = false;
 
     let hasTint = false;
@@ -583,21 +583,21 @@ function updateNodeStyles(node: DOMNode | DOMText) {
       }
 
       const imgStyleParts = [
-        'position: absolute',
-        'top: 0',
-        'left: 0',
-        'right: 0',
-        'bottom: 0',
-        'display: block',
-        'pointer-events: none',
+        "position: absolute",
+        "top: 0",
+        "left: 0",
+        "right: 0",
+        "bottom: 0",
+        "display: block",
+        "pointer-events: none",
         `opacity: ${node.imageLoading ? 0 : 1}`,
-        'transition: opacity 100ms linear',
+        "transition: opacity 100ms linear",
       ];
 
       if (props.textureOptions.resizeMode?.type) {
         const resizeMode = props.textureOptions.resizeMode;
-        imgStyleParts.push('width: 100%');
-        imgStyleParts.push('height: 100%');
+        imgStyleParts.push("width: 100%");
+        imgStyleParts.push("height: 100%");
         imgStyleParts.push(`object-fit: ${resizeMode.type}`);
 
         // Handle clipX and clipY for object-position
@@ -605,30 +605,30 @@ function updateNodeStyles(node: DOMNode | DOMText) {
         const clipY = (resizeMode as any).clipY ?? 0.5;
         imgStyleParts.push(`object-position: ${clipX * 100}% ${clipY * 100}%`);
       } else if (srcPos !== null) {
-        imgStyleParts.push('width: auto');
-        imgStyleParts.push('height: auto');
-        imgStyleParts.push('object-fit: none');
+        imgStyleParts.push("width: auto");
+        imgStyleParts.push("height: auto");
+        imgStyleParts.push("object-fit: none");
         imgStyleParts.push(`object-position: -${srcPos.x}px -${srcPos.y}px`);
       } else if (props.w && !props.h) {
-        imgStyleParts.push('width: 100%');
-        imgStyleParts.push('height: auto');
+        imgStyleParts.push("width: 100%");
+        imgStyleParts.push("height: auto");
       } else if (props.h && !props.w) {
-        imgStyleParts.push('width: auto');
-        imgStyleParts.push('height: 100%');
+        imgStyleParts.push("width: auto");
+        imgStyleParts.push("height: 100%");
       } else {
-        imgStyleParts.push('width: 100%');
-        imgStyleParts.push('height: 100%');
-        imgStyleParts.push('object-fit: fill');
+        imgStyleParts.push("width: 100%");
+        imgStyleParts.push("height: 100%");
+        imgStyleParts.push("object-fit: fill");
       }
       if (hasTint) {
         if (supportsMixBlendMode) {
-          imgStyleParts.push('mix-blend-mode: multiply');
+          imgStyleParts.push("mix-blend-mode: multiply");
         } else {
-          imgStyleParts.push('opacity: 1');
+          imgStyleParts.push("opacity: 1");
         }
       }
 
-      imgStyle = imgStyleParts.join('; ') + ';';
+      imgStyle = imgStyleParts.join("; ") + ";";
     } else if (gradient) {
       bgStyle += `background-image: ${gradient};`;
       bgStyle += `background-repeat: no-repeat;`;
@@ -640,25 +640,25 @@ function updateNodeStyles(node: DOMNode | DOMText) {
     if (props.shader?.props != null) {
       const shaderProps = props.shader.props;
 
-      const borderWidth = shaderProps['border-w'];
-      const borderColor = shaderProps['border-color'];
-      const borderGap = shaderProps['border-gap'] ?? 0;
-      const borderAlign = shaderProps['border-align'] ?? 'inside';
-      const radius = shaderProps['radius'];
+      const borderWidth = shaderProps["border-w"];
+      const borderColor = shaderProps["border-color"];
+      const borderGap = shaderProps["border-gap"] ?? 0;
+      const borderAlign = shaderProps["border-align"] ?? "inside";
+      const radius = shaderProps["radius"];
 
       // Border
-      const borderWidthIsNumber = typeof borderWidth === 'number';
+      const borderWidthIsNumber = typeof borderWidth === "number";
       const borderWidthIsArray = Array.isArray(borderWidth);
       const borderWidthHasValue =
         (borderWidthIsNumber && borderWidth !== 0) ||
         (borderWidthIsArray &&
           (borderWidth as number[]).some(
-            (w) => typeof w === 'number' && w !== 0,
+            (w) => typeof w === "number" && w !== 0,
           ));
 
       if (
         borderWidthHasValue &&
-        typeof borderColor === 'number' &&
+        typeof borderColor === "number" &&
         borderColor !== 0
       ) {
         const rgbaColor = colorToRgba(borderColor);
@@ -667,9 +667,9 @@ function updateNodeStyles(node: DOMNode | DOMText) {
           let insideWidth = 0;
           let outsideWidth = 0;
 
-          if (borderAlign === 'inside') {
+          if (borderAlign === "inside") {
             insideWidth = borderWidth;
-          } else if (borderAlign === 'center') {
+          } else if (borderAlign === "center") {
             insideWidth = borderWidth / 2;
             outsideWidth = borderWidth / 2;
           } else {
@@ -697,47 +697,47 @@ function updateNodeStyles(node: DOMNode | DOMText) {
           }
 
           if (shadows.length > 0) {
-            borderStyle += `box-shadow: ${shadows.join(', ')};`;
+            borderStyle += `box-shadow: ${shadows.join(", ")};`;
           }
         } else if (borderWidthIsArray) {
           // Individual borders per side [top, right, bottom, left]
           // Allow individual properties to override array values
           const topWidth =
-            shaderProps['border-top'] ?? (borderWidth as number[])[0];
+            shaderProps["border-top"] ?? (borderWidth as number[])[0];
           const rightWidth =
-            shaderProps['border-right'] ?? (borderWidth as number[])[1];
+            shaderProps["border-right"] ?? (borderWidth as number[])[1];
           const bottomWidth =
-            shaderProps['border-bottom'] ?? (borderWidth as number[])[2];
+            shaderProps["border-bottom"] ?? (borderWidth as number[])[2];
           const leftWidth =
-            shaderProps['border-left'] ?? (borderWidth as number[])[3];
+            shaderProps["border-left"] ?? (borderWidth as number[])[3];
 
           const widths = [topWidth, rightWidth, bottomWidth, leftWidth];
-          const sides = ['top', 'right', 'bottom', 'left'] as const;
+          const sides = ["top", "right", "bottom", "left"] as const;
 
           for (let i = 0; i < sides.length; i++) {
             const width = widths[i];
-            if (typeof width === 'number' && width !== 0) {
+            if (typeof width === "number" && width !== 0) {
               borderStyle += `border-${sides[i]}: ${width}px solid ${rgbaColor};`;
             }
           }
         }
       }
       // Rounded
-      if (typeof radius === 'number' && radius > 0) {
+      if (typeof radius === "number" && radius > 0) {
         radiusStyle += `border-radius: ${radius}px;`;
       } else if (Array.isArray(radius) && radius.length === 4) {
         radiusStyle += `border-radius: ${radius[0]}px ${radius[1]}px ${radius[2]}px ${radius[3]}px;`;
       }
 
-      if ('radial' in shaderProps) {
+      if ("radial" in shaderProps) {
         const rg = shaderProps.radial as
           | Partial<lng.RadialGradientProps>
           | undefined;
         const colors = Array.isArray(rg?.colors) ? rg.colors : [];
         const stops = Array.isArray(rg?.stops) ? rg.stops : undefined;
         const pivot = Array.isArray(rg?.pivot) ? rg.pivot : [0.5, 0.5];
-        const width = typeof rg?.w === 'number' ? rg.w : props.w || 0;
-        const height = typeof rg?.h === 'number' ? rg.h : width;
+        const width = typeof rg?.w === "number" ? rg.w : props.w || 0;
+        const height = typeof rg?.h === "number" ? rg.h : width;
 
         if (colors.length > 0) {
           const gradientStops = buildGradientStops(colors, stops);
@@ -753,7 +753,7 @@ function updateNodeStyles(node: DOMNode | DOMText) {
               const isEllipse = width > 0 && height > 0 && width !== height;
               const pivotX = (pivot[0] ?? 0.5) * 100;
               const pivotY = (pivot[1] ?? 0.5) * 100;
-              let sizePart = '';
+              let sizePart = "";
               if (width > 0 && height > 0) {
                 if (!isEllipse && width === height) {
                   sizePart = `${Math.round(width)}px`;
@@ -761,9 +761,9 @@ function updateNodeStyles(node: DOMNode | DOMText) {
                   sizePart = `${Math.round(width)}px ${Math.round(height)}px`;
                 }
               } else {
-                sizePart = 'closest-side';
+                sizePart = "closest-side";
               }
-              const radialGradient = `radial-gradient(${isEllipse ? 'ellipse' : 'circle'} ${sizePart} at ${pivotX.toFixed(2)}% ${pivotY.toFixed(2)}%, ${gradientStops})`;
+              const radialGradient = `radial-gradient(${isEllipse ? "ellipse" : "circle"} ${sizePart} at ${pivotX.toFixed(2)}% ${pivotY.toFixed(2)}%, ${gradientStops})`;
               if (srcImg || gradient) {
                 maskStyle += `mask-image: ${radialGradient};`;
               } else {
@@ -776,13 +776,13 @@ function updateNodeStyles(node: DOMNode | DOMText) {
         }
       }
 
-      if ('linear' in shaderProps) {
+      if ("linear" in shaderProps) {
         const lg = shaderProps.linear as
           | Partial<lng.LinearGradientProps>
           | undefined;
         const colors = Array.isArray(lg?.colors) ? lg.colors : [];
         const stops = Array.isArray(lg?.stops) ? lg.stops : undefined;
-        const angleRad = typeof lg?.angle === 'number' ? lg.angle : 0; // radians
+        const angleRad = typeof lg?.angle === "number" ? lg.angle : 0; // radians
 
         if (colors.length > 0) {
           const gradientStops = buildGradientStops(colors, stops);
@@ -809,13 +809,13 @@ function updateNodeStyles(node: DOMNode | DOMText) {
       }
     }
 
-    if (maskStyle !== '') {
+    if (maskStyle !== "") {
       if (!supportsStandardMask && supportsWebkitMask) {
-        maskStyle = maskStyle.replace(/mask-/g, '-webkit-mask-');
+        maskStyle = maskStyle.replace(/mask-/g, "-webkit-mask-");
       } else if (!supportsCssMask) {
-        maskStyle = '';
+        maskStyle = "";
       }
-      if (maskStyle !== '') {
+      if (maskStyle !== "") {
         needsBackgroundLayer = true;
       }
     }
@@ -826,15 +826,15 @@ function updateNodeStyles(node: DOMNode | DOMText) {
         hasTint ||
         !!gradient ||
         srcPos !== null ||
-        radiusStyle !== '' ||
-        bgStyle !== '';
+        radiusStyle !== "" ||
+        bgStyle !== "";
     }
 
     style += radiusStyle;
 
     if (needsBackgroundLayer) {
       if (node.divBg == null) {
-        node.divBg = document.createElement('div');
+        node.divBg = document.createElement("div");
         node.div.insertBefore(node.divBg, node.div.firstChild);
       } else if (node.divBg.parentElement !== node.div) {
         node.div.insertBefore(node.divBg, node.div.firstChild);
@@ -851,7 +851,7 @@ function updateNodeStyles(node: DOMNode | DOMText) {
       }
 
       let bgLayerStyle =
-        'position: absolute; top:0; left:0; right:0; bottom:0; z-index: -1; pointer-events: none;';
+        "position: absolute; top:0; left:0; right:0; bottom:0; z-index: -1; pointer-events: none;";
       // overflow:hidden clips the transformed imgEl to prevent sprite bleed-through
       // for non-tinted subtextures, and to enforce borderRadius clipping on the
       // <img> itself: older WebKit engines (e.g. PS4) don't clip a replaced
@@ -860,8 +860,8 @@ function updateNodeStyles(node: DOMNode | DOMText) {
       // NOT applied when hasDivBgTint because overflow:hidden + CSS mask-image
       // causes a 1px white border artifact on WebKit.
       // Tinted nodes use mask-image for visual clipping, so overflow:hidden is unnecessary.
-      if ((srcPos !== null || radiusStyle !== '') && !hasDivBgTint) {
-        bgLayerStyle += 'overflow: hidden;';
+      if ((srcPos !== null || radiusStyle !== "") && !hasDivBgTint) {
+        bgLayerStyle += "overflow: hidden;";
       }
       if (bgStyle) {
         bgLayerStyle += bgStyle;
@@ -870,29 +870,29 @@ function updateNodeStyles(node: DOMNode | DOMText) {
         bgLayerStyle += maskStyle;
       }
       if (hasDivBgTint && srcPos != null && node.imageLoading) {
-        bgLayerStyle += 'opacity: 0;';
+        bgLayerStyle += "opacity: 0;";
       }
 
-      node.divBg.setAttribute('style', bgLayerStyle + radiusStyle);
+      node.divBg.setAttribute("style", bgLayerStyle + radiusStyle);
 
       if (rawImgSrc) {
         if (!node.imgEl) {
-          const img = document.createElement('img');
+          const img = document.createElement("img");
           node.imgEl = img;
-          img.alt = '';
-          img.setAttribute('aria-hidden', 'true');
-          img.setAttribute('loading', 'lazy');
+          img.alt = "";
+          img.setAttribute("aria-hidden", "true");
+          img.setAttribute("loading", "lazy");
 
-          img.addEventListener('load', () => {
+          img.addEventListener("load", () => {
             if (node.destroyed || node.imgEl !== img) return;
             const payload: lng.NodeTextureLoadedPayload = {
-              type: 'texture',
+              type: "texture",
               dimensions: {
                 w: img.naturalWidth,
                 h: img.naturalHeight,
               },
             };
-            img.style.display = '';
+            img.style.display = "";
             applySubTextureScaling(node, img, node.lazyImageSubTextureProps);
 
             if (!node.lazyImageSubTextureProps) {
@@ -901,27 +901,27 @@ function updateNodeStyles(node: DOMNode | DOMText) {
 
             // Reveal only after final fit/positioning is applied
             node.imageLoading = false;
-            img.style.opacity = '1';
+            img.style.opacity = "1";
             node.showBackgroundLayer();
-            node.emit('loaded', payload);
+            node.emit("loaded", payload);
           });
 
-          img.addEventListener('error', () => {
+          img.addEventListener("error", () => {
             if (node.destroyed || node.imgEl !== img) return;
             node.imageLoading = false;
             node.showBackgroundLayer();
-            img.removeAttribute('src');
-            img.style.display = 'none';
-            img.removeAttribute('data-rawSrc');
+            img.removeAttribute("src");
+            img.style.display = "none";
+            img.removeAttribute("data-rawSrc");
 
             const failedSrc =
-              img.dataset.pendingSrc || node.lazyImagePendingSrc || '';
+              img.dataset.pendingSrc || node.lazyImagePendingSrc || "";
 
             const payload: lng.NodeTextureFailedPayload = {
-              type: 'texture',
+              type: "texture",
               error: new Error(`Failed to load image: ${failedSrc}`),
             };
-            node.emit('failed', payload);
+            node.emit("failed", payload);
           });
         }
 
@@ -933,16 +933,16 @@ function updateNodeStyles(node: DOMNode | DOMText) {
           node.divBg.appendChild(node.imgEl);
         }
 
-        node.imgEl.setAttribute('style', imgStyle + radiusStyle);
+        node.imgEl.setAttribute("style", imgStyle + radiusStyle);
 
         if (hasDivBgTint) {
-          node.imgEl.style.visibility = 'hidden';
+          node.imgEl.style.visibility = "hidden";
         }
 
         if (isRenderStateInBounds(node.renderState)) {
           node.applyPendingImageSrc();
         } else if (!node.imgEl.dataset.rawSrc) {
-          node.imgEl.removeAttribute('src');
+          node.imgEl.removeAttribute("src");
         }
 
         if (
@@ -953,7 +953,7 @@ function updateNodeStyles(node: DOMNode | DOMText) {
           applySubTextureScaling(node, node.imgEl, srcPos);
           if (node.imageLoading) {
             node.imageLoading = false;
-            node.imgEl.style.opacity = '1';
+            node.imgEl.style.opacity = "1";
             node.showBackgroundLayer();
           }
         }
@@ -987,22 +987,22 @@ function updateNodeStyles(node: DOMNode | DOMText) {
       }
 
       if (!node.imgEl) {
-        const img = document.createElement('img');
+        const img = document.createElement("img");
         node.imgEl = img;
-        img.alt = '';
-        img.setAttribute('aria-hidden', 'true');
-        img.setAttribute('loading', 'lazy');
+        img.alt = "";
+        img.setAttribute("aria-hidden", "true");
+        img.setAttribute("loading", "lazy");
 
-        img.addEventListener('load', () => {
+        img.addEventListener("load", () => {
           if (node.destroyed || node.imgEl !== img) return;
           const payload: lng.NodeTextureLoadedPayload = {
-            type: 'texture',
+            type: "texture",
             dimensions: {
               w: img.naturalWidth,
               h: img.naturalHeight,
             },
           };
-          img.style.display = '';
+          img.style.display = "";
           applySubTextureScaling(node, img, node.lazyImageSubTextureProps);
 
           if (!node.lazyImageSubTextureProps) {
@@ -1010,25 +1010,25 @@ function updateNodeStyles(node: DOMNode | DOMText) {
           }
 
           node.imageLoading = false;
-          img.style.opacity = '1';
-          node.emit('loaded', payload);
+          img.style.opacity = "1";
+          node.emit("loaded", payload);
         });
 
-        img.addEventListener('error', () => {
+        img.addEventListener("error", () => {
           if (node.destroyed || node.imgEl !== img) return;
           node.imageLoading = false;
-          img.removeAttribute('src');
-          img.style.display = 'none';
-          img.removeAttribute('data-rawSrc');
+          img.removeAttribute("src");
+          img.style.display = "none";
+          img.removeAttribute("data-rawSrc");
 
           const failedSrc =
-            img.dataset.pendingSrc || node.lazyImagePendingSrc || '';
+            img.dataset.pendingSrc || node.lazyImagePendingSrc || "";
 
           const payload: lng.NodeTextureFailedPayload = {
-            type: 'texture',
+            type: "texture",
             error: new Error(`Failed to load image: ${failedSrc}`),
           };
-          node.emit('failed', payload);
+          node.emit("failed", payload);
         });
       }
 
@@ -1040,12 +1040,12 @@ function updateNodeStyles(node: DOMNode | DOMText) {
         node.div.appendChild(node.imgEl);
       }
 
-      node.imgEl.setAttribute('style', imgStyle + radiusStyle);
+      node.imgEl.setAttribute("style", imgStyle + radiusStyle);
 
       if (isRenderStateInBounds(node.renderState)) {
         node.applyPendingImageSrc();
       } else if (!node.imgEl.dataset.rawSrc) {
-        node.imgEl.removeAttribute('src');
+        node.imgEl.removeAttribute("src");
       }
 
       if (
@@ -1056,7 +1056,7 @@ function updateNodeStyles(node: DOMNode | DOMText) {
         applySubTextureScaling(node, node.imgEl, srcPos);
         if (node.imageLoading) {
           node.imageLoading = false;
-          node.imgEl.style.opacity = '1';
+          node.imgEl.style.opacity = "1";
         }
       }
       if (
@@ -1076,11 +1076,11 @@ function updateNodeStyles(node: DOMNode | DOMText) {
       style += bgStyle;
     }
 
-    const needsSeparateBorderLayer = needsBackgroundLayer && maskStyle !== '';
+    const needsSeparateBorderLayer = needsBackgroundLayer && maskStyle !== "";
 
     if (needsSeparateBorderLayer) {
       if (node.divBorder == null) {
-        node.divBorder = document.createElement('div');
+        node.divBorder = document.createElement("div");
         node.div.appendChild(node.divBorder);
       }
     } else if (node.divBorder) {
@@ -1092,16 +1092,16 @@ function updateNodeStyles(node: DOMNode | DOMText) {
       style += borderStyle;
     } else {
       let borderLayerStyle =
-        'position: absolute; top:0; left:0; right:0; bottom:0; z-index: -1; pointer-events: none;';
+        "position: absolute; top:0; left:0; right:0; bottom:0; z-index: -1; pointer-events: none;";
       borderLayerStyle += borderStyle;
-      node.divBorder.setAttribute('style', borderLayerStyle + radiusStyle);
+      node.divBorder.setAttribute("style", borderLayerStyle + radiusStyle);
     }
   }
 
   const newStyle = compactString(style);
   if (node._lastStyleStr !== newStyle) {
     node._lastStyleStr = newStyle;
-    node.div.setAttribute('style', newStyle);
+    node.div.setAttribute("style", newStyle);
   }
 
   updateRenderStateIfNeeded(node);
@@ -1149,7 +1149,7 @@ function updateDOMTextSize(node: DOMText, emitLoaded = true): void {
   let size: Size;
   let dimensionsChanged = false;
   switch (node.contain) {
-    case 'width':
+    case "width":
       size = getElSize(node);
       if (node.props.w !== size.width) {
         node.w = size.width;
@@ -1160,7 +1160,7 @@ function updateDOMTextSize(node: DOMText, emitLoaded = true): void {
         dimensionsChanged = true;
       }
       break;
-    case 'none':
+    case "none":
       size = getElSize(node);
       if (node.props.h !== size.height || node.props.w !== size.width) {
         node.w = size.width;
@@ -1172,7 +1172,7 @@ function updateDOMTextSize(node: DOMText, emitLoaded = true): void {
 
   if (emitLoaded && (!node.loaded || dimensionsChanged)) {
     const payload: lng.NodeTextLoadedPayload = {
-      type: 'text',
+      type: "text",
       dimensions: {
         w: node.w,
         h: node.h,
@@ -1181,7 +1181,7 @@ function updateDOMTextSize(node: DOMText, emitLoaded = true): void {
         node.div.scrollWidth > node.div.clientWidth ||
         node.div.scrollHeight > node.div.clientHeight,
     };
-    node.emit('loaded', payload);
+    node.emit("loaded", payload);
     node.loaded = true;
   }
 }
@@ -1208,7 +1208,7 @@ function releaseIdleTextResources() {
   if (!textNodesToMeasure.size) invalidateTextMeasurement();
   if (!containTextNodes.size && fontLoadingTarget) {
     fontLoadingTarget.removeEventListener(
-      'loadingdone',
+      "loadingdone",
       scheduleContainTextNodesMeasurement,
     );
     fontLoadingTarget = undefined;
@@ -1226,7 +1226,7 @@ function stopTextMeasurementsForStage(stage: IRendererStage) {
 }
 
 function shouldTrackContainTextNode(node: DOMText): boolean {
-  return node.contain === 'width' || node.contain === 'none';
+  return node.contain === "width" || node.contain === "none";
 }
 
 function isLiveTextNode(node: DOMText): boolean {
@@ -1254,13 +1254,13 @@ function scheduleContainTextNodesMeasurement(): void {
 }
 
 function setupFontLoadingListeners(): void {
-  if (fontLoadingTarget || typeof document === 'undefined') return;
+  if (fontLoadingTarget || typeof document === "undefined") return;
   const fonts = document.fonts;
   if (
-    typeof fonts?.addEventListener === 'function' &&
-    typeof fonts.removeEventListener === 'function'
+    typeof fonts?.addEventListener === "function" &&
+    typeof fonts.removeEventListener === "function"
   ) {
-    fonts.addEventListener('loadingdone', scheduleContainTextNodesMeasurement);
+    fonts.addEventListener("loadingdone", scheduleContainTextNodesMeasurement);
     fontLoadingTarget = fonts;
   }
 }
@@ -1273,10 +1273,10 @@ function scheduleUpdateDOMTextMeasurement(node: DOMText) {
   if (!isLiveTextNode(node)) return;
   if (containTextNodes.has(node)) setupFontLoadingListeners();
   if (textNodesToMeasure.size === 0) {
-    const fonts = typeof document !== 'undefined' ? document.fonts : undefined;
-    if (fonts?.status === 'loaded') {
+    const fonts = typeof document !== "undefined" ? document.fonts : undefined;
+    if (fonts?.status === "loaded") {
       requestTextMeasurement();
-    } else if (typeof fonts?.ready?.then === 'function') {
+    } else if (typeof fonts?.ready?.then === "function") {
       const generation = textMeasurementGeneration;
       void fonts.ready.then(() => {
         if (generation === textMeasurementGeneration) updateDOMTextMeasurements();
@@ -1295,13 +1295,13 @@ function updateNodeData(node: DOMNode | DOMText) {
   for (const key in data) {
     const keyValue: unknown = data[key];
     if (keyValue === undefined) {
-      node.div.removeAttribute('data-' + key);
+      node.div.removeAttribute("data-" + key);
     } else {
       // dataset[key] requires key to already be camelCase (DOMStringMap rejects hyphenated
       // property names outright, e.g. "section-id" -- SyntaxError: not a valid property
       // name). Our data props are passed as data-attribute-style keys (kebab-case), so use
       // setAttribute directly instead, consistent with the removeAttribute branch above.
-      node.div.setAttribute('data-' + key, String(keyValue));
+      node.div.setAttribute("data-" + key, String(keyValue));
     }
   }
 }
@@ -1364,28 +1364,28 @@ function resolveTextNodeDefaults(
 ): IRendererTextNodeProps {
   return {
     ...resolveNodeDefaults(props),
-    text: props.text ?? '',
+    text: props.text ?? "",
     fontSize: props.fontSize ?? 16,
-    fontFamily: props.fontFamily ?? 'sans-serif',
-    fontStyle: props.fontStyle ?? 'normal',
-    fontWeight: props.fontWeight ?? 'normal',
+    fontFamily: props.fontFamily ?? "sans-serif",
+    fontStyle: props.fontStyle ?? "normal",
+    fontWeight: props.fontWeight ?? "normal",
     forceLoad: props.forceLoad ?? false,
-    textAlign: props.textAlign ?? 'left',
-    contain: props.contain ?? 'none',
+    textAlign: props.textAlign ?? "left",
+    contain: props.contain ?? "none",
     offsetY: props.offsetY ?? 0,
     letterSpacing: props.letterSpacing ?? 0,
     lineHeight: props.lineHeight ?? 0,
     maxLines: props.maxLines ?? 0,
     maxWidth: props.maxWidth ?? 0,
     maxHeight: props.maxHeight ?? 0,
-    verticalAlign: props.verticalAlign ?? 'middle',
-    overflowSuffix: props.overflowSuffix ?? '...',
-    wordBreak: props.wordBreak ?? 'overflow',
+    verticalAlign: props.verticalAlign ?? "middle",
+    overflowSuffix: props.overflowSuffix ?? "...",
+    wordBreak: props.wordBreak ?? "overflow",
   };
 }
 
 const defaultShader: IRendererShader = {
-  shaderType: '',
+  shaderType: "",
   props: undefined,
 };
 
@@ -1393,26 +1393,26 @@ let lastNodeId = 0;
 
 /** Render-state labels, used for the `data-state` debug attribute only. */
 const CoreNodeRenderStateMap = new Map<number, string>([
-  [0, 'init'],
-  [2, 'outOfBounds'],
-  [4, 'inBounds'],
-  [8, 'inViewport'],
+  [0, "init"],
+  [2, "outOfBounds"],
+  [4, "inBounds"],
+  [8, "inViewport"],
 ]);
 
 export class DOMNode extends EventEmitter implements IRendererNode {
-  div = document.createElement('div');
+  div = document.createElement("div");
   divBg: HTMLElement | undefined;
   divBorder: HTMLElement | undefined;
   imgEl: HTMLImageElement | undefined;
   imageLoading = false;
   lazyImagePendingSrc: string | null = null;
   lazyImageSubTextureProps:
-    | InstanceType<lng.TextureMap['SubTexture']>['props']
+    | InstanceType<lng.TextureMap["SubTexture"]>["props"]
     | null = null;
   boundsDirty = true;
   children = new Set<DOMNode>();
   /** Cached result of the last updateNodeStyles call — avoids redundant setAttribute writes. */
-  _lastStyleStr: string = '';
+  _lastStyleStr: string = "";
 
   id = ++lastNodeId;
 
@@ -1430,7 +1430,7 @@ export class DOMNode extends EventEmitter implements IRendererNode {
 
     // @ts-expect-error
     this.div._node = this;
-    this.div.setAttribute('data-id', String(this.id));
+    this.div.setAttribute("data-id", String(this.id));
     elMap.set(this, this.div);
 
     const parent = this.props.parent;
@@ -1526,9 +1526,9 @@ export class DOMNode extends EventEmitter implements IRendererNode {
     // node scrolling on screen. Exit fires for InViewport -> InBounds and
     // InViewport -> OutOfBounds alike.
     if (renderState === 8 /* InViewport */) {
-      this.emit('inViewport', { previous, current: renderState });
+      this.emit("inViewport", { previous, current: renderState });
     } else if (previous === 8 /* InViewport */) {
-      this.emit('outOfViewport', { previous, current: renderState });
+      this.emit("outOfViewport", { previous, current: renderState });
     }
     if (this.imgEl) {
       this.imgEl.dataset.state = CoreNodeRenderStateMap.get(renderState);
@@ -1537,7 +1537,7 @@ export class DOMNode extends EventEmitter implements IRendererNode {
 
   showBackgroundLayer() {
     if (this.divBg) {
-      this.divBg.style.opacity = '1';
+      this.divBg.style.opacity = "1";
     }
   }
 
@@ -1546,7 +1546,7 @@ export class DOMNode extends EventEmitter implements IRendererNode {
       this.divBg &&
       (this.divBg.style.maskImage || this.divBg.style.webkitMaskImage)
     ) {
-      this.divBg.style.opacity = '0';
+      this.divBg.style.opacity = "0";
     }
   }
 
@@ -1557,20 +1557,20 @@ export class DOMNode extends EventEmitter implements IRendererNode {
     if (this.imgEl.dataset.rawSrc === pendingSrc) return;
     // Hide transient frame while source is loading and being fitted.
     this.imageLoading = true;
-    this.imgEl.style.opacity = '0';
+    this.imgEl.style.opacity = "0";
     this.hideMaskedBackgroundLayer();
-    this.imgEl.style.display = '';
+    this.imgEl.style.display = "";
     this.imgEl.dataset.pendingSrc = pendingSrc;
     // crossOrigin + data: URI fails to load on old WebKit engines (e.g. PS4 WebMAF) —
     // only request CORS for real network sources, never for inlined base64 images.
-    if (pendingSrc.startsWith('data:')) {
-      this.imgEl.removeAttribute('crossorigin');
+    if (pendingSrc.startsWith("data:")) {
+      this.imgEl.removeAttribute("crossorigin");
     } else {
-      this.imgEl.crossOrigin = 'anonymous';
+      this.imgEl.crossOrigin = "anonymous";
     }
     this.imgEl.src = pendingSrc;
     this.imgEl.dataset.rawSrc = pendingSrc;
-    this.imgEl.dataset.pendingSrc = '';
+    this.imgEl.dataset.pendingSrc = "";
   }
 
   get x() {
@@ -1734,7 +1734,7 @@ export class DOMNode extends EventEmitter implements IRendererNode {
     this.boundsDirty = true;
     updateNodeStyles(this);
   }
-  get textureOptions(): IRendererNode['textureOptions'] {
+  get textureOptions(): IRendererNode["textureOptions"] {
     return this.props.textureOptions;
   }
   set textureOptions(v) {
@@ -1858,7 +1858,7 @@ export class DOMNode extends EventEmitter implements IRendererNode {
     updateNodeStyles(this);
   }
 
-  get data(): IRendererNode['data'] {
+  get data(): IRendererNode["data"] {
     return this.props.data;
   }
   set data(v) {
@@ -2130,10 +2130,10 @@ function updateRootPosition(this: DOMRendererMain) {
   this.root.div.style.top = `${top}px`;
   this.root.div.style.width = `${width}px`;
   this.root.div.style.height = `${height}px`;
-  this.root.div.style.position = 'absolute';
-  this.root.div.style.transformOrigin = '0 0 0';
+  this.root.div.style.position = "absolute";
+  this.root.div.style.transformOrigin = "0 0 0";
   this.root.div.style.transform = `scale(${dpr}, ${dpr})`;
-  this.root.div.style.overflow = 'hidden';
+  this.root.div.style.overflow = "hidden";
 }
 
 export class DOMRendererMain implements IRendererMain {
@@ -2151,12 +2151,12 @@ export class DOMRendererMain implements IRendererMain {
     public settings: DomRendererMainSettings,
     rawTarget: string | HTMLElement,
   ) {
-    if (typeof document === 'undefined') {
-      throw new Error('The DOM renderer requires a document');
+    if (typeof document === "undefined") {
+      throw new Error("The DOM renderer requires a document");
     }
 
     let target: HTMLElement;
-    if (typeof rawTarget === 'string') {
+    if (typeof rawTarget === "string") {
       const result = document.getElementById(rawTarget);
       if (result instanceof HTMLElement) {
         target = result;
@@ -2168,19 +2168,19 @@ export class DOMRendererMain implements IRendererMain {
     }
 
     detectStyleSupport(document);
-    const canvas = document.body.appendChild(document.createElement('canvas'));
-    canvas.style.position = 'absolute';
-    canvas.style.top = '0';
-    canvas.style.left = '0';
-    canvas.style.width = '100vw';
-    canvas.style.height = '100vh';
+    const canvas = document.body.appendChild(document.createElement("canvas"));
+    canvas.style.position = "absolute";
+    canvas.style.top = "0";
+    canvas.style.left = "0";
+    canvas.style.width = "100vw";
+    canvas.style.height = "100vh";
 
     this.canvas = canvas;
 
     this.stage = {
       root: null!,
       renderer: {
-        mode: 'canvas',
+        mode: "canvas",
         boundsMargin: settings.boundsMargin,
       },
       shManager: {
@@ -2188,10 +2188,10 @@ export class DOMRendererMain implements IRendererMain {
       },
       animationManager: {
         registerAnimation(anim) {
-          console.log('registerAnimation', anim);
+          console.log("registerAnimation", anim);
         },
         unregisterAnimation(anim) {
-          console.log('unregisterAnimation', anim);
+          console.log("unregisterAnimation", anim);
         },
       },
       loadFont: async () => {},
@@ -2215,16 +2215,16 @@ export class DOMRendererMain implements IRendererMain {
       this.root.div.style.fontFamily = Config.fontSettings.fontFamily;
     }
     if (Config.fontSettings.fontSize) {
-      this.root.div.style.fontSize = Config.fontSettings.fontSize + 'px';
+      this.root.div.style.fontSize = Config.fontSettings.fontSize + "px";
     }
     if (Config.fontSettings.lineHeight) {
-      this.root.div.style.lineHeight = Config.fontSettings.lineHeight + 'px';
+      this.root.div.style.lineHeight = Config.fontSettings.lineHeight + "px";
     } else {
-      this.root.div.style.lineHeight = '1.2';
+      this.root.div.style.lineHeight = "1.2";
     }
     if (Config.fontSettings.fontWeight) {
-      if (typeof Config.fontSettings.fontWeight === 'number') {
-        this.root.div.style.fontWeight = Config.fontSettings.fontWeight + 'px';
+      if (typeof Config.fontSettings.fontWeight === "number") {
+        this.root.div.style.fontWeight = Config.fontSettings.fontWeight + "px";
       } else {
         this.root.div.style.fontWeight = Config.fontSettings.fontWeight;
       }
@@ -2235,20 +2235,20 @@ export class DOMRendererMain implements IRendererMain {
     const updatePosition = () => {
       if (!this.destroyed) updateRootPosition.call(this);
     };
-    const mutationObserver = typeof MutationObserver !== 'undefined'
+    const mutationObserver = typeof MutationObserver !== "undefined"
       ? new MutationObserver(updatePosition)
       : undefined;
-    const resizeObserver = typeof ResizeObserver !== 'undefined'
+    const resizeObserver = typeof ResizeObserver !== "undefined"
       ? new ResizeObserver(updatePosition)
       : undefined;
     const view = document.defaultView;
     mutationObserver?.observe(canvas, { attributes: true });
     resizeObserver?.observe(canvas);
-    view?.addEventListener('resize', updatePosition);
+    view?.addEventListener("resize", updatePosition);
     this.stopPositionUpdates = () => {
       mutationObserver?.disconnect();
       resizeObserver?.disconnect();
-      view?.removeEventListener('resize', updatePosition);
+      view?.removeEventListener("resize", updatePosition);
     };
   }
 
@@ -2372,16 +2372,16 @@ export class DOMRendererMain implements IRendererMain {
   ): InstanceType<lng.TextureMap[Type]> {
     let type = lng.TextureType.generic;
     switch (textureType) {
-      case 'SubTexture':
+      case "SubTexture":
         type = lng.TextureType.subTexture;
         break;
-      case 'ImageTexture':
+      case "ImageTexture":
         type = lng.TextureType.image;
         break;
-      case 'ColorTexture':
+      case "ColorTexture":
         type = lng.TextureType.color;
         break;
-      case 'NoiseTexture':
+      case "NoiseTexture":
         type = lng.TextureType.noise;
         break;
     }
@@ -2397,9 +2397,9 @@ export function loadFontToDom(font: FontLoadOptions): void {
   // atlasDataUrl?: string;
 
   if (
-    typeof document === 'undefined' ||
+    typeof document === "undefined" ||
     !document.fonts ||
-    typeof FontFace === 'undefined' ||
+    typeof FontFace === "undefined" ||
     !font.fontUrl
   ) {
     return;

@@ -1,9 +1,9 @@
 <!-- SPDX-License-Identifier: BSD-2-Clause -->
 <script lang="ts">
-  import { createAttachmentKey } from 'svelte/attachments';
-  import View from '../../src/View.svelte';
-  import Text from '../../src/Text.svelte';
-  import type { ElementNode } from '../../src/core/elementNode.js';
+  import { createAttachmentKey } from "svelte/attachments";
+  import View from "../../src/View.svelte";
+  import Text from "../../src/Text.svelte";
+  import type { ElementNode } from "../../src/core/elementNode.js";
 
   let { record }: { record: (phase: string, node: ElementNode) => void } = $props();
 
@@ -15,10 +15,10 @@
   }
 
   const key = createAttachmentKey();
-  const directFirst = attachment('direct first');
-  const spreadFirst = attachment('spread first');
-  const directNext = attachment('direct next');
-  const spreadNext = attachment('spread next');
+  const directFirst = attachment("direct first");
+  const spreadFirst = attachment("spread first");
+  const directNext = attachment("direct next");
+  const spreadNext = attachment("spread next");
   let direct = $state.raw<typeof directFirst | undefined>(directFirst);
   let spread = $state.raw<{ [key: symbol]: typeof spreadFirst | undefined }>({ [key]: spreadFirst });
 

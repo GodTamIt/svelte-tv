@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BSD-2-Clause AND Apache-2.0
 // Modified for Svelte TV.
 
-import { Config, isDomRendererActive } from './core/config.js';
-import { activeElement } from './core/activeElement.js';
-import { toStore } from 'svelte/store';
+import { Config, isDomRendererActive } from "./core/config.js";
+import { activeElement } from "./core/activeElement.js";
+import { toStore } from "svelte/store";
 
 type Task = () => void;
 interface Entry {
@@ -59,9 +59,9 @@ export function clearTasks() {
   stopTimer();
 }
 
-export function scheduleTask(callback: Task, priority: 'high' | 'low' = 'low') {
+export function scheduleTask(callback: Task, priority: "high" | "low" = "low") {
   const entry: Entry = { callback };
-  if (priority === 'high') {
+  if (priority === "high") {
     entry.next = head;
     if (head) head.prev = entry;
     else tail = entry;
@@ -77,18 +77,18 @@ export function scheduleTask(callback: Task, priority: 'high' | 'low' = 'low') {
 }
 
 interface IdleSource {
-  on(event: 'idle', listener: Task): void;
-  off(event: 'idle', listener: Task): void;
+  on(event: "idle", listener: Task): void;
+  off(event: "idle", listener: Task): void;
 }
 
 /** Keep background work off the render thread while focus is moving. */
 export function bindTasks(renderer: IdleSource) {
   const idle = () => setTasksEnabled(true);
   const unsubscribe = toStore(activeElement).subscribe(() => setTasksEnabled(isDomRendererActive()));
-  renderer.on('idle', idle);
+  renderer.on("idle", idle);
   return () => {
     unsubscribe();
-    renderer.off('idle', idle);
+    renderer.off("idle", idle);
     setTasksEnabled(false);
     clearTasks();
   };

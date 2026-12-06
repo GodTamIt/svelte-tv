@@ -24,7 +24,7 @@ interface BlurOptions {
    * CORS setting for image loading
    * @default 'anonymous'
    */
-  readonly crossOrigin?: 'anonymous' | 'use-credentials' | '';
+  readonly crossOrigin?: "anonymous" | "use-credentials" | "";
   /**
    * The resolution of the output image in pixels
    * @default 1
@@ -36,10 +36,10 @@ interface BlurOptions {
  * Default blur options
  */
 const DEFAULT_BLUR_OPTIONS: Required<
-  Pick<BlurOptions, 'radius' | 'crossOrigin' | 'resolution'>
+  Pick<BlurOptions, "radius" | "crossOrigin" | "resolution">
 > = {
   radius: 10,
-  crossOrigin: 'anonymous',
+  crossOrigin: "anonymous",
   resolution: 1,
 } as const;
 
@@ -69,7 +69,7 @@ interface BlurredImageResource {
 /**
  * Ensures a number is within valid range
  */
-type ValidRadius = number & { __brand: 'ValidRadius' };
+type ValidRadius = number & { __brand: "ValidRadius" };
 
 /**
  * Validates that radius is a positive number
@@ -285,24 +285,24 @@ async function blurImage(
         job.release = undefined;
         img.onload = img.onerror = null;
         try {
-          img.removeAttribute('src');
+          img.removeAttribute("src");
         } catch {
           // Clearing the source is best effort; a queued load still needs the guard below.
         }
-        if (job.cancelled) reject(new Error('Image blur cancelled'));
+        if (job.cancelled) reject(new Error("Image blur cancelled"));
       };
     }
 
     img.onload = (): void => {
       if (job?.cancelled) return;
       try {
-        const canvas = document.createElement('canvas');
-        const ctx = canvas.getContext('2d', {
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d", {
           willReadFrequently: true,
         });
 
         if (ctx === null) {
-          reject(new Error('Failed to get canvas context'));
+          reject(new Error("Failed to get canvas context"));
           return;
         }
 
@@ -321,7 +321,7 @@ async function blurImage(
         if (hasFilterSupport) {
           ctx.filter = `blur(${radius}px)`;
           ctx.drawImage(img, 0, 0, scaledWidth, scaledHeight);
-          ctx.filter = 'none';
+          ctx.filter = "none";
         } else {
           ctx.drawImage(img, 0, 0, scaledWidth, scaledHeight);
           const imageData = ctx.getImageData(
@@ -343,23 +343,23 @@ async function blurImage(
         if (dataUrl) {
           resolve(dataUrl);
         } else {
-          reject(new Error('Failed to create image data URL'));
+          reject(new Error("Failed to create image data URL"));
         }
       } catch (error) {
         reject(
           error instanceof Error
             ? error
-            : new Error('Unknown error during blur operation'),
+            : new Error("Unknown error during blur operation"),
         );
       }
     };
 
     img.onerror = (): void => {
-      reject(new Error('Failed to load image'));
+      reject(new Error("Failed to load image"));
     };
 
     const srcString: string =
-      typeof imageUrl === 'string' ? imageUrl : imageUrl.toString();
+      typeof imageUrl === "string" ? imageUrl : imageUrl.toString();
     img.src = srcString;
   });
 }

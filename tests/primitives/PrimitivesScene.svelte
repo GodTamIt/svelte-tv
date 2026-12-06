@@ -1,13 +1,13 @@
 <!-- SPDX-License-Identifier: BSD-2-Clause -->
 <script lang="ts">
-  import { Idle, KeepAlive, MemoryRouter, Portal, Suspense, Visible, type Router } from 'svelte-tv/primitives';
-  import type { Component } from 'svelte';
-  import type { RouteDefinition } from '../../src/primitives/routerState.js';
+  import { Idle, KeepAlive, MemoryRouter, Portal, Suspense, Visible, type Router } from "svelte-tv/primitives";
+  import type { Component } from "svelte";
+  import type { RouteDefinition } from "../../src/primitives/routerState.js";
 
   let { router, routes, loaded: Loaded }: { router: Router; routes: RouteDefinition[]; loaded: Component } = $props();
   let visible = $state.raw(false);
   let cached = $state.raw(false);
-  let destination = $state.raw('target');
+  let destination = $state.raw("target");
 
   export function movePortal(mount: string) { destination = mount; }
 

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: BSD-2-Clause AND Apache-2.0
 // Modified for Svelte TV.
 
-import { type INode } from '@solidtv/renderer';
-import { Config, isDev } from './config.js';
-import type { Styles, ElementText } from './intrinsicTypes.js';
-import { ElementNode } from './elementNode.js';
-import { NodeType, TextNode } from './nodeTypes.js';
+import { type INode } from "@solidtv/renderer";
+import { Config, isDev } from "./config.js";
+import type { Styles, ElementText } from "./intrinsicTypes.js";
+import { ElementNode } from "./elementNode.js";
+import { NodeType, TextNode } from "./nodeTypes.js";
 
 function hasDebug(node: any) {
   return isObject(node) && node.debug;
@@ -25,12 +25,12 @@ export function log(
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
 export const isFunction = (obj: unknown): obj is Function =>
-  typeof obj === 'function';
+  typeof obj === "function";
 
 export function isObject(
   item: unknown,
 ): item is Record<string | number | symbol, unknown> {
-  return item !== null && typeof item === 'object';
+  return item !== null && typeof item === "object";
 }
 
 export function isArray(item: unknown): item is any[] {
@@ -38,11 +38,11 @@ export function isArray(item: unknown): item is any[] {
 }
 
 export function isString(item: unknown): item is string {
-  return typeof item === 'string';
+  return typeof item === "string";
 }
 
 export function isNumber(item: unknown): item is number {
-  return typeof item === 'number';
+  return typeof item === "number";
 }
 
 export function isInteger(item: unknown): item is number {
@@ -50,7 +50,7 @@ export function isInteger(item: unknown): item is number {
 }
 
 export function isINode(node: object): node is INode {
-  return 'destroy' in node && typeof node.destroy === 'function';
+  return "destroy" in node && typeof node.destroy === "function";
 }
 
 export function isElementNode(node: unknown): node is ElementNode {
@@ -145,8 +145,8 @@ function convertEffectsToShader(styleEffects) {
     const props = JSON.stringify(node._rendererProps, null, 2);
     const effects = node._effects
       ? `props${i}.shader = convertEffectsToShader(${JSON.stringify(node._effects, null, 2)});`
-      : '';
-    const parent = i === 0 ? 'rootNode' : `node${i - 1}`;
+      : "";
+    const parent = i === 0 ? "rootNode" : `node${i - 1}`;
     output += `
 const props${i} = ${props};
 props${i}.parent = ${parent};

@@ -6,7 +6,7 @@ import type {
   ElementText,
   INode,
   Styles,
-} from '../../core/index.js';
+} from "../../core/index.js";
 
 export type Scroller = (
   selected: number | ElementNode,
@@ -18,7 +18,7 @@ export type Scroller = (
 // Adds properties expected by withScrolling
 export interface ScrollableElement extends ElementNode {
   scrollIndex?: number;
-  scroll?: 'always' | 'none' | 'edge' | 'auto' | 'center' | 'bounded';
+  scroll?: "always" | "none" | "edge" | "auto" | "center" | "bounded";
   selected: number;
   offset?: number;
   endOffset?: number;
@@ -60,12 +60,12 @@ export function checkIsInNonScrollableZone(
 
 /** @deprecated Use {@link scrollRow} or {@link scrollColumn} */
 export function withScrolling(isRow: boolean): Scroller {
-  const dimension = isRow ? 'width' : 'height';
-  const axis = isRow ? 'x' : 'y';
+  const dimension = isRow ? "width" : "height";
+  const axis = isRow ? "x" : "y";
 
   return (selected, component, selectedElement, lastSelected) => {
     let componentRef = component as ScrollableElement;
-    if (typeof selected !== 'number') {
+    if (typeof selected !== "number") {
       componentRef = selected as ScrollableElement;
       selected = componentRef.selected || 0;
     }
@@ -75,7 +75,7 @@ export function withScrolling(isRow: boolean): Scroller {
     const scrollProp = componentRef.scroll;
     const children = componentRef.children;
     const childCount = children.length;
-    if (scrollProp === 'none' || selected === lastSelected || !childCount)
+    if (scrollProp === "none" || selected === lastSelected || !childCount)
       return;
 
     const position = componentRef[axis];
@@ -115,9 +115,9 @@ export function withScrolling(isRow: boolean): Scroller {
       scrollProp ||
       (lastSelected === undefined
         ? scrollIndex
-          ? 'center'
-          : 'always'
-        : 'auto');
+          ? "center"
+          : "always"
+        : "auto");
 
     // Allows manual position control
     const targetPosition = componentRef._targetPosition ?? position;
@@ -155,9 +155,9 @@ export function withScrolling(isRow: boolean): Scroller {
     // Update nextPosition based on scroll type and specific conditions
     if (selectedEl.centerScroll) {
       nextPosition = -selectedPosition + (screenSize - selectedSizeScaled) / 2;
-    } else if (scroll === 'always') {
+    } else if (scroll === "always") {
       nextPosition = -selectedPosition + offset;
-    } else if (scroll === 'bounded') {
+    } else if (scroll === "bounded") {
       const upCount = componentRef.upCount || 6;
       const nonScrollableZoneStart = Math.max(0, childCount - upCount);
       const isInNonScrollableZone = selected >= nonScrollableZoneStart;
@@ -183,7 +183,7 @@ export function withScrolling(isRow: boolean): Scroller {
       } else {
         nextPosition = rootPosition;
       }
-    } else if (scroll === 'center') {
+    } else if (scroll === "center") {
       const centerPosition =
         -selectedPosition +
         (screenSize - selectedSizeScaled) / 2 -
@@ -197,7 +197,7 @@ export function withScrolling(isRow: boolean): Scroller {
       } else {
         nextPosition = isIncrementing ? maxOffset : offset;
       }
-    } else if (scroll === 'auto') {
+    } else if (scroll === "auto") {
       if (scrollIndex && scrollIndex > 0) {
         // Prevent scrolling if the selected item is within the last scrollIndex items
         const nearEndIndex = childCount - scrollIndex;
@@ -225,8 +225,8 @@ export function withScrolling(isRow: boolean): Scroller {
       scrollStopLast && !nextElement && isIncrementing;
     nextPosition =
       isIncrementing &&
-      scroll !== 'always' &&
-      scroll !== 'bounded' &&
+      scroll !== "always" &&
+      scroll !== "bounded" &&
       !isScrollStopLastCase
         ? Math.max(nextPosition, maxOffset)
         : Math.min(nextPosition, offset);

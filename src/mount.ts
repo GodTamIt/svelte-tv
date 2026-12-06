@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: BSD-2-Clause
 
-import { mount, unmount, type Component, type MountOptions } from 'svelte';
-import { Config } from './core/config.js';
-import type { ElementNode } from './core/elementNode.js';
-import { destroyLightningRenderer, startLightningRenderer } from './core/lightningInit.js';
-import { beginSceneKeepAliveDisposal, disposeSceneKeepAlive } from './primitives/keepAlive.js';
-import sceneRenderer from './renderer.js';
-import { bindTasks, clearTasks } from './tasks.js';
+import { mount, unmount, type Component, type MountOptions } from "svelte";
+import { Config } from "./core/config.js";
+import type { ElementNode } from "./core/elementNode.js";
+import { destroyLightningRenderer, startLightningRenderer } from "./core/lightningInit.js";
+import { beginSceneKeepAliveDisposal, disposeSceneKeepAlive } from "./primitives/keepAlive.js";
+import sceneRenderer from "./renderer.js";
+import { bindTasks, clearTasks } from "./tasks.js";
 
 type RendererOptions = Parameters<typeof startLightningRenderer>[0];
 type Backend = ReturnType<typeof startLightningRenderer>;
@@ -19,12 +19,12 @@ export function getRootNode(): ElementNode | undefined {
 }
 
 export function createRenderer(options?: RendererOptions, target?: string | HTMLElement) {
-  if (starting || liveRoot) throw new Error('Destroy the active scene before starting another');
+  if (starting || liveRoot) throw new Error("Destroy the active scene before starting another");
 
   starting = true;
   let renderer: Backend;
   let stopTasks: () => void;
-  const rootNode = sceneRenderer.createElement('App');
+  const rootNode = sceneRenderer.createElement("App");
   try {
     renderer = startLightningRenderer(options ?? Config.rendererOptions ?? {}, target);
     rootNode.lng = renderer.root;
@@ -47,7 +47,7 @@ export function createRenderer(options?: RendererOptions, target?: string | HTML
     App: Component<Props, Exports>,
     ...[props]: {} extends Props ? [props?: Props] : [props: Props]
   ): Exports {
-    if (disposal) throw new Error('Cannot render into a destroyed scene');
+    if (disposal) throw new Error("Cannot render into a destroyed scene");
     const instance = mount(App, { renderer: sceneRenderer, target: rootNode, props } as MountOptions<Props, typeof sceneRenderer>);
     apps.push(instance);
     return instance;
@@ -62,7 +62,7 @@ export function createRenderer(options?: RendererOptions, target?: string | HTML
         beginSceneKeepAliveDisposal(rootNode);
         const results = await Promise.allSettled(apps.splice(0).map(async (app) => unmount(app)));
         results.push(...await Promise.allSettled([disposeSceneKeepAlive(rootNode)]));
-        for (const result of results) if (result.status === 'rejected') throw result.reason;
+        for (const result of results) if (result.status === "rejected") throw result.reason;
       } finally {
         rootNode.rendered = false;
         try {

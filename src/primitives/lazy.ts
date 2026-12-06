@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BSD-2-Clause AND Apache-2.0
 // Modified for Svelte TV.
 
-import type { Component, ComponentProps } from 'svelte';
-import LazyImport from './LazyImport.svelte';
+import type { Component, ComponentProps } from "svelte";
+import LazyImport from "./LazyImport.svelte";
 
 const NATIVE_ESM_CHUNK = /dynamically imported module:?\s*(https?:\/\/\S+?\.js(?:\?\S*)?)/i;
 export const RETRY_DELAYS = [500, 2000, 5000];
@@ -13,7 +13,7 @@ export function cacheBustableUrl(error: unknown): string | undefined {
 
 export function cacheBust(url: string, retry = 1): string {
   const parsed = new URL(url);
-  parsed.searchParams.set('chunkRetry', String(retry));
+  parsed.searchParams.set("chunkRetry", String(retry));
   return parsed.href;
 }
 
@@ -22,7 +22,7 @@ let nativeImport: ((url: string) => Promise<unknown>) | null | undefined;
 function importer() {
   // Keep import() out of the bundle's syntax for TV browsers that cannot parse it.
   if (nativeImport === undefined) {
-    try { nativeImport = new Function('url', 'return import(url)') as NonNullable<typeof nativeImport>; }
+    try { nativeImport = new Function("url", "return import(url)") as NonNullable<typeof nativeImport>; }
     catch { nativeImport = null; }
   }
   return nativeImport;

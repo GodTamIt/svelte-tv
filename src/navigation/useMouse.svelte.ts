@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: BSD-2-Clause AND Apache-2.0
 // Modified for Svelte TV.
 
-import { onMount } from 'svelte';
-import { createSubscriber } from 'svelte/reactivity';
-import { Config, ElementNode, isElementNode, type ElementText, type TextNode } from '../core/index.js';
-import { activeElement } from '../core/activeElement.js';
-import { getRootNode } from '../mount.js';
+import { onMount } from "svelte";
+import { createSubscriber } from "svelte/reactivity";
+import { Config, ElementNode, isElementNode, type ElementText, type TextNode } from "../core/index.js";
+import { activeElement } from "../core/activeElement.js";
+import { getRootNode } from "../mount.js";
 
 type CustomState = `$${string}`;
 type RenderableNode = ElementNode | ElementText | TextNode;
@@ -35,13 +35,13 @@ export function hasCustomState(element: RenderableNode, state: CustomState): boo
 
 let cursorVisible = false;
 const subscribeToCursor = createSubscriber((update) => {
-  if (typeof document === 'undefined') return;
+  if (typeof document === "undefined") return;
   const change = (event: Event) => {
     cursorVisible = Boolean((event as CustomEvent<{ visibility?: boolean }>).detail?.visibility);
     update();
   };
-  document.addEventListener('cursorStateChange', change);
-  return () => document.removeEventListener('cursorStateChange', change);
+  document.addEventListener("cursorStateChange", change);
+  return () => document.removeEventListener("cursorStateChange", change);
 });
 
 export function isCursorVisible(): boolean {
@@ -101,7 +101,7 @@ export function useMouse<TApp extends ElementNode = ElementNode>(
 ): void {
   const root = myApp ?? getRootNode();
   onMount(() => {
-    if (!root || typeof window === 'undefined') return;
+    if (!root || typeof window === "undefined") return;
     const states = options?.customStates;
     const respectClipping = options?.respectClipping ?? false;
     let hovered: ElementNode | undefined;
@@ -113,7 +113,7 @@ export function useMouse<TApp extends ElementNode = ElementNode>(
     let wheelAt = -Infinity;
     let position: MouseEvent;
 
-    function dispatch(key: string, keyCode: number, type = 'keydown') {
+    function dispatch(key: string, keyCode: number, type = "keydown") {
       document.body.dispatchEvent(keyboardEvent(key, keyCode, type));
     }
 
@@ -169,15 +169,15 @@ export function useMouse<TApp extends ElementNode = ElementNode>(
           || (node !== active && !node.onMouseClick && !node.onEnter))) node = node.parent;
       }
       if (!node) return;
-      if (typeof node.onMouseClick === 'function') {
+      if (typeof node.onMouseClick === "function") {
         node.onMouseClick(event, node);
       } else {
         node.setFocus();
         clearTimeout(enterTimer);
         enterTimer = setTimeout(() => {
-          dispatch('Enter', 13);
+          dispatch("Enter", 13);
           clearTimeout(enterRelease);
-          enterRelease = setTimeout(() => dispatch('Enter', 13, 'keyup'), 1);
+          enterRelease = setTimeout(() => dispatch("Enter", 13, "keyup"), 1);
         }, 1);
       }
     }
@@ -186,13 +186,13 @@ export function useMouse<TApp extends ElementNode = ElementNode>(
       const now = performance.now();
       if (now - wheelAt >= 250 && event.deltaY) {
         wheelAt = now;
-        if (event.deltaY < 0) dispatch('ArrowUp', 38);
-        else dispatch('ArrowDown', 40);
+        if (event.deltaY < 0) dispatch("ArrowUp", 38);
+        else dispatch("ArrowDown", 40);
       }
       clearTimeout(wheelTimer);
       wheelTimer = setTimeout(() => {
-        dispatch('ArrowUp', 38, 'keyup');
-        dispatch('ArrowDown', 40, 'keyup');
+        dispatch("ArrowUp", 38, "keyup");
+        dispatch("ArrowDown", 40, "keyup");
       }, 250);
     }
 
@@ -203,19 +203,19 @@ export function useMouse<TApp extends ElementNode = ElementNode>(
       clearPressed();
     }
 
-    window.addEventListener('mousemove', move);
-    window.addEventListener('mousedown', down);
-    window.addEventListener('mouseup', clearPressed);
-    window.addEventListener('click', click);
-    window.addEventListener('wheel', wheel);
-    window.addEventListener('blur', leave);
+    window.addEventListener("mousemove", move);
+    window.addEventListener("mousedown", down);
+    window.addEventListener("mouseup", clearPressed);
+    window.addEventListener("click", click);
+    window.addEventListener("wheel", wheel);
+    window.addEventListener("blur", leave);
     return () => {
-      window.removeEventListener('mousemove', move);
-      window.removeEventListener('mousedown', down);
-      window.removeEventListener('mouseup', clearPressed);
-      window.removeEventListener('click', click);
-      window.removeEventListener('wheel', wheel);
-      window.removeEventListener('blur', leave);
+      window.removeEventListener("mousemove", move);
+      window.removeEventListener("mousedown", down);
+      window.removeEventListener("mouseup", clearPressed);
+      window.removeEventListener("click", click);
+      window.removeEventListener("wheel", wheel);
+      window.removeEventListener("blur", leave);
       clearTimeout(wheelTimer);
       clearTimeout(enterTimer);
       clearTimeout(enterRelease);

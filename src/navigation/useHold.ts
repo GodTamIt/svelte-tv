@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BSD-2-Clause AND Apache-2.0
 // Modified for Svelte TV.
 
-import { onDestroy } from 'svelte';
-import { releaseKeySuppression, suppressKeyUntilRelease } from '../core/focusManager.js';
-import type { ElementNode } from '../core/elementNode.js';
+import { onDestroy } from "svelte";
+import { releaseKeySuppression, suppressKeyUntilRelease } from "../core/focusManager.js";
+import type { ElementNode } from "../core/elementNode.js";
 
 /**
  * A hold callback. Receives the `KeyboardEvent` that began the press, the

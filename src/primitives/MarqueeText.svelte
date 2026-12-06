@@ -1,13 +1,13 @@
 <!-- SPDX-License-Identifier: BSD-2-Clause AND Apache-2.0 -->
 <!-- Modified for Svelte TV. -->
 <script lang="ts">
-  import Text from '../Text.svelte';
-  import type { ElementNode } from '../core/elementNode.js';
-  import type { OnEvent } from '../core/intrinsicTypes.js';
-  import type { MarqueeTextProps } from './marqueeTypes.js';
+  import Text from "../Text.svelte";
+  import type { ElementNode } from "../core/elementNode.js";
+  import type { OnEvent } from "../core/intrinsicTypes.js";
+  import type { MarqueeTextProps } from "./marqueeTypes.js";
 
-  let { clipWidth, marquee, speed = 200, delay = 1000, scrollGap, easing = 'linear', children, text, onEvent, ...props }: MarqueeTextProps = $props();
-  let label = $derived(text ?? (Array.isArray(children) ? children.join('') : children));
+  let { clipWidth, marquee, speed = 200, delay = 1000, scrollGap, easing = "linear", children, text, onEvent, ...props }: MarqueeTextProps = $props();
+  let label = $derived(text ?? (Array.isArray(children) ? children.join("") : children));
   let width = $state.raw(0);
   let first = $state.raw<ElementNode>();
   let second = $state.raw<ElementNode>();

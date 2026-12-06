@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-2-Clause AND Apache-2.0
 // Modified for Svelte TV.
 
-import { clamp, mod } from './handleNavigation.js';
+import { clamp, mod } from "./handleNavigation.js";
 
 export interface VirtualWindow {
   start: number;
@@ -22,7 +22,7 @@ export function virtualWindow(
 
   if (
     total < displaySize ||
-    (total === displaySize && (wrap || scroll !== 'auto'))
+    (total === displaySize && (wrap || scroll !== "auto"))
   ) {
     const clamped = clamp(c, 0, total - 1);
     return { start: 0, selected: clamped, shiftBy: 0, atStart: c <= 0, cursor: clamped, length: total };
@@ -37,7 +37,7 @@ export function virtualWindow(
   let shiftBy = -delta;
 
   switch (scroll) {
-    case 'always':
+    case "always":
       if (wrap) {
         start = mod(c - 1, total);
         selected = 1;
@@ -51,7 +51,7 @@ export function virtualWindow(
       }
       break;
 
-    case 'auto':
+    case "auto":
       if (wrap) {
         if (delta === 0) {
           selected = scrollIndex || 1;
@@ -125,7 +125,7 @@ export function virtualWindow(
       }
       break;
 
-    case 'edge': {
+    case "edge": {
       const startScrolling = Math.max(
         1,
         displaySize + (atStart ? -1 : 0),
@@ -194,7 +194,7 @@ export function virtualWindow(
       }
       break;
     }
-    case 'none':
+    case "none":
     default:
 
       start = prev.start;

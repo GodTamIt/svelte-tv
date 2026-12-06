@@ -1,24 +1,24 @@
 // SPDX-License-Identifier: BSD-2-Clause
 // @vitest-environment jsdom
 
-import { expect, it, vi } from 'vitest';
-import { activeElement, Config, createRenderer, focusPath, useFocusManager } from 'svelte-tv';
-import FocusReparentScene from './focusReparentScene.svelte';
+import { expect, it, vi } from "vitest";
+import { activeElement, Config, createRenderer, focusPath, useFocusManager } from "svelte-tv";
+import FocusReparentScene from "./focusReparentScene.svelte";
 
-vi.mock('../../src/core/env.js', async (importOriginal) => ({
-  ...await importOriginal<typeof import('../../src/core/env.js')>(),
+vi.mock("../../src/core/env.js", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../../src/core/env.js")>(),
   DOM_RENDERING: true,
 }));
 
 const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
-it.each(['block', 'flex'] as const)('reconciles focus when a Portal moves between live %s containers', async (display) => {
+it.each(["block", "flex"] as const)("reconciles focus when a Portal moves between live %s containers", async (display) => {
   const { domRendererEnabled, animationsEnabled } = Config;
   Config.domRendererEnabled = true;
   Config.animationsEnabled = false;
-  const container = document.createElement('div');
+  const container = document.createElement("div");
   document.body.append(container);
-  const keys = document.createElement('div');
+  const keys = document.createElement("div");
   const stop = useFocusManager(undefined, keys);
   let scene: ReturnType<typeof createRenderer> | undefined;
 
@@ -29,7 +29,7 @@ it.each(['block', 'flex'] as const)('reconciles focus when a Portal moves betwee
     await flush();
 
     const find = (id: string) => rootNode.searchChildrenById(id)!;
-    const [leaf, branch, before, after, shared] = ['leaf', 'branch', 'before', 'after', 'shared'].map(find);
+    const [leaf, branch, before, after, shared] = ["leaf", "branch", "before", "after", "shared"].map(find);
     expect(activeElement()).toBe(leaf);
     expect(focusPath().map((node) => node.id)).toEqual([leaf.id, branch.id, before.id, shared.id, rootNode.id]);
 
@@ -41,7 +41,7 @@ it.each(['block', 'flex'] as const)('reconciles focus when a Portal moves betwee
     after.onFocusChanged = vi.fn();
     const retainedFocusChanged = vi.fn();
     leaf.onFocusChanged = branch.onFocusChanged = shared.onFocusChanged = retainedFocusChanged;
-    const press = () => keys.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    const press = () => keys.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
     press();
     expect(before.onEnter).toHaveBeenCalledOnce();
     expect(after.onEnter).not.toHaveBeenCalled();
@@ -64,7 +64,7 @@ it.each(['block', 'flex'] as const)('reconciles focus when a Portal moves betwee
 
     press();
     expect(before.onEnter).toHaveBeenCalledOnce();
-    expect(after.onEnter).toHaveBeenCalledExactlyOnceWith(expect.any(KeyboardEvent), after, leaf, 'Enter');
+    expect(after.onEnter).toHaveBeenCalledExactlyOnceWith(expect.any(KeyboardEvent), after, leaf, "Enter");
   } finally {
     stop();
     try {

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BSD-2-Clause AND Apache-2.0
 // Modified for Svelte TV.
 
-import { getContext, onDestroy, setContext } from 'svelte';
-import type { ElementNode } from '../core/index.js';
+import { getContext, onDestroy, setContext } from "svelte";
+import type { ElementNode } from "../core/index.js";
 
 export interface FocusStack {
   storeFocus: (element: ElementNode, prevElement?: ElementNode) => void;
@@ -10,7 +10,7 @@ export interface FocusStack {
   clearFocusStack: () => void;
 }
 
-const key = Symbol('focus stack');
+const key = Symbol("focus stack");
 
 export function createFocusStack(): FocusStack {
   const stack: ElementNode[] = [];
@@ -38,7 +38,7 @@ export function provideFocusStack(): void {
 
 export function useFocusStack(autoClear = true): FocusStack {
   const stack = getContext<FocusStack | undefined>(key);
-  if (!stack) throw new Error('useFocusStack must be used within a FocusStackProvider');
+  if (!stack) throw new Error("useFocusStack must be used within a FocusStackProvider");
   if (autoClear) onDestroy(() => setTimeout(stack.clearFocusStack, 5));
   return stack;
 }

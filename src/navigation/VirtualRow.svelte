@@ -2,8 +2,8 @@
 <!-- Modified for Svelte TV. -->
 
 <script lang="ts" generics="T">
-  import Virtual from './Virtual.svelte';
-  import type { VirtualProps } from './types.js';
+  import Virtual from "./Virtual.svelte";
+  import type { VirtualProps } from "./types.js";
 
   let props: VirtualProps<T> = $props();
 </script>

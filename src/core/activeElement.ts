@@ -2,8 +2,8 @@
 // Modified for Svelte TV.
 // Ported from SolidTV; adapted for Svelte reactivity.
 
-import { createFocusSignal } from './focusSignal.js';
-import type { ElementNode } from './elementNode.js';
+import { createFocusSignal } from "./focusSignal.js";
+import type { ElementNode } from "./elementNode.js";
 
 /**
  * The current active element, reactive when read by Svelte. The setter only

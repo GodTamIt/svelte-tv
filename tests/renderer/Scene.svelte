@@ -1,14 +1,14 @@
 <!-- SPDX-License-Identifier: BSD-2-Clause -->
 <script lang="ts">
-  import View from '../../src/View.svelte';
-  import Text from '../../src/Text.svelte';
-  import type { ElementNode } from '../../src/core/elementNode.js';
-  import type { KeyHandler } from '../../src/core/focusKeyTypes.js';
+  import View from "../../src/View.svelte";
+  import Text from "../../src/Text.svelte";
+  import type { ElementNode } from "../../src/core/elementNode.js";
+  import type { KeyHandler } from "../../src/core/focusKeyTypes.js";
 
   let { onNative, onView, onText }: { onNative: KeyHandler; onView: KeyHandler; onText: (node: ElementNode) => void } = $props();
   let view = $state.raw<ElementNode>();
-  let rows = $state.raw(['a', 'b', 'c']);
-  let label = $state.raw('first');
+  let rows = $state.raw(["a", "b", "c"]);
+  let label = $state.raw("first");
   let width = $state.raw<number | undefined>(120);
 
   export function update(nextRows: string[], nextLabel: string, nextWidth?: number) {

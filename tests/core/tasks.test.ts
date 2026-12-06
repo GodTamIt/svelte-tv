@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BSD-2-Clause
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Config } from '../../src/core/config.js';
-import { clearTasks, scheduleTask, setTasksEnabled } from '../../src/tasks.js';
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Config } from "../../src/core/config.js";
+import { clearTasks, scheduleTask, setTasksEnabled } from "../../src/tasks.js";
 
 const taskDelay = Config.taskDelay;
 const delay = 10;
@@ -19,28 +19,28 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('task scheduler', () => {
-  it('runs high priority LIFO and low priority FIFO one task per delay', () => {
+describe("task scheduler", () => {
+  it("runs high priority LIFO and low priority FIFO one task per delay", () => {
     const calls: string[] = [];
-    scheduleTask(() => calls.push('low 1'));
-    scheduleTask(() => calls.push('high 1'), 'high');
-    scheduleTask(() => calls.push('low 2'));
-    scheduleTask(() => calls.push('high 2'), 'high');
+    scheduleTask(() => calls.push("low 1"));
+    scheduleTask(() => calls.push("high 1"), "high");
+    scheduleTask(() => calls.push("low 2"));
+    scheduleTask(() => calls.push("high 2"), "high");
 
     setTasksEnabled(true);
     vi.advanceTimersByTime(delay - 1);
     expect(calls).toEqual([]);
     vi.advanceTimersByTime(1);
-    expect(calls).toEqual(['high 2']);
+    expect(calls).toEqual(["high 2"]);
     vi.advanceTimersByTime(delay);
-    expect(calls).toEqual(['high 2', 'high 1']);
+    expect(calls).toEqual(["high 2", "high 1"]);
     vi.advanceTimersByTime(delay);
-    expect(calls).toEqual(['high 2', 'high 1', 'low 1']);
+    expect(calls).toEqual(["high 2", "high 1", "low 1"]);
     vi.advanceTimersByTime(delay);
-    expect(calls).toEqual(['high 2', 'high 1', 'low 1', 'low 2']);
+    expect(calls).toEqual(["high 2", "high 1", "low 1", "low 2"]);
   });
 
-  it('removes head middle and tail without stalling live work', () => {
+  it("removes head middle and tail without stalling live work", () => {
     const cancelled = vi.fn();
     const first = vi.fn();
     const second = vi.fn();
@@ -65,7 +65,7 @@ describe('task scheduler', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it('cancels the timer when the last task is removed', () => {
+  it("cancels the timer when the last task is removed", () => {
     const cancelled = vi.fn();
     const live = vi.fn();
     setTasksEnabled(true);
@@ -83,12 +83,12 @@ describe('task scheduler', () => {
     expect(cancelled).not.toHaveBeenCalled();
   });
 
-  it('clears pending work and invalidates its cancellation handles', () => {
+  it("clears pending work and invalidates its cancellation handles", () => {
     const cancelled = vi.fn();
     const live = vi.fn();
     setTasksEnabled(true);
     const cancelLow = scheduleTask(cancelled);
-    const cancelHigh = scheduleTask(cancelled, 'high');
+    const cancelHigh = scheduleTask(cancelled, "high");
     clearTasks();
     expect(vi.getTimerCount()).toBe(0);
 
@@ -100,25 +100,25 @@ describe('task scheduler', () => {
     expect(cancelled).not.toHaveBeenCalled();
   });
 
-  it('schedules re-entrant work for the next delay', () => {
+  it("schedules re-entrant work for the next delay", () => {
     const calls: string[] = [];
     const cancel = scheduleTask(() => {
-      calls.push('first');
-      scheduleTask(() => calls.push('high'), 'high');
+      calls.push("first");
+      scheduleTask(() => calls.push("high"), "high");
     });
-    scheduleTask(() => calls.push('low'));
+    scheduleTask(() => calls.push("low"));
     setTasksEnabled(true);
 
     vi.advanceTimersByTime(delay);
-    expect(calls).toEqual(['first']);
+    expect(calls).toEqual(["first"]);
     cancel();
     vi.advanceTimersByTime(delay);
-    expect(calls).toEqual(['first', 'high']);
+    expect(calls).toEqual(["first", "high"]);
     vi.advanceTimersByTime(delay);
-    expect(calls).toEqual(['first', 'high', 'low']);
+    expect(calls).toEqual(["first", "high", "low"]);
   });
 
-  it('keeps the pending deadline if resumed before it fires', () => {
+  it("keeps the pending deadline if resumed before it fires", () => {
     const run = vi.fn();
     setTasksEnabled(true);
     scheduleTask(run);
@@ -129,7 +129,7 @@ describe('task scheduler', () => {
     expect(run).toHaveBeenCalledOnce();
   });
 
-  it('waits a new delay if the pending deadline passed while paused', () => {
+  it("waits a new delay if the pending deadline passed while paused", () => {
     const run = vi.fn();
     setTasksEnabled(true);
     scheduleTask(run);

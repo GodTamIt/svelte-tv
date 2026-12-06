@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: BSD-2-Clause -->
 <script lang="ts">
-  import type { ElementNode } from './core/elementNode.js';
-  import type { ViewProps } from './elements.js';
-  import { createScenePropsForwarder } from './sceneProps.js';
+  import type { ElementNode } from "./core/elementNode.js";
+  import type { ViewProps } from "./elements.js";
+  import { createScenePropsForwarder } from "./sceneProps.js";
 
   let { children, ref = $bindable(), ...props }: ViewProps = $props();
   const forward = createScenePropsForwarder();
@@ -11,7 +11,7 @@
 
   function setRef(value: ElementNode | null) {
     node = value;
-    if (typeof ref !== 'function') ref = value ?? undefined;
+    if (typeof ref !== "function") ref = value ?? undefined;
     else if (value) ref(value);
   }
 </script>

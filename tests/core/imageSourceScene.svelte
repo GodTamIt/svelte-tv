@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: BSD-2-Clause -->
 <script lang="ts">
-  import View from '../../src/View.svelte';
+  import View from "../../src/View.svelte";
 
-  let src = $state.raw<string | undefined>('first.png');
+  let src = $state.raw<string | undefined>("first.png");
 
   export function update(next?: string) {
     src = next;

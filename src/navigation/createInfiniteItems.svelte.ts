@@ -12,7 +12,7 @@ export interface InfiniteItems<T> {
 }
 
 function update<T>(value: T | ((previous: T) => T), previous: T): T {
-  return typeof value === 'function' ? (value as (previous: T) => T)(previous) : value;
+  return typeof value === "function" ? (value as (previous: T) => T)(previous) : value;
 }
 
 export function createInfiniteItems<T>(fetcher: (page: number) => Promise<T[]>): [() => T[], InfiniteItems<T>] {

@@ -2,15 +2,15 @@
 // Modified for Svelte TV.
 // Ported from SolidTV; browser inspection starts with the renderer.
 
-import * as lng from '@solidtv/renderer';
-import { prefetchFont } from '@solidtv/renderer';
-import { initClickInspector } from './clickInspector.js';
-import { Config, DOM_RENDERING } from './config.js';
-import { DOMRendererMain, loadFontToDom } from './dom-renderer/domRenderer.js';
-import type { DomRendererMainSettings } from './dom-renderer/domRendererTypes.js';
-import type { FontLoadOptions } from './intrinsicTypes.js';
+import * as lng from "@solidtv/renderer";
+import { prefetchFont } from "@solidtv/renderer";
+import { initClickInspector } from "./clickInspector.js";
+import { Config, DOM_RENDERING } from "./config.js";
+import { DOMRendererMain, loadFontToDom } from "./dom-renderer/domRenderer.js";
+import type { DomRendererMainSettings } from "./dom-renderer/domRendererTypes.js";
+import type { FontLoadOptions } from "./intrinsicTypes.js";
 
-export type SdfFontType = 'ssdf' | 'msdf';
+export type SdfFontType = "ssdf" | "msdf";
 // Global renderer instance: can be either the Lightning or DOM implementation
 export let renderer: lng.RendererMain | DOMRendererMain;
 
@@ -18,7 +18,7 @@ export const getRenderer = () => renderer;
 
 // @solidtv/renderer 2.0 has one engine (WebGL) and one text engine (SDF), so
 // these settings are gone; apps written for 1.x still pass them.
-const REMOVED_SETTINGS = ['renderEngine', 'fontEngines'];
+const REMOVED_SETTINGS = ["renderEngine", "fontEngines"];
 
 const warned: { [message: string]: true | undefined } = {};
 
@@ -43,9 +43,9 @@ function withoutRemovedSettings<T extends object>(options: T): T {
     if (source[name] !== undefined) {
       found = true;
       warnOnce(
-        '[solid] Config.rendererOptions.' +
+        "[solid] Config.rendererOptions." +
           name +
-          ' was removed in @solidtv/renderer 2.0 and is ignored',
+          " was removed in @solidtv/renderer 2.0 and is ignored",
       );
     }
   }
@@ -70,11 +70,11 @@ function withoutRemovedSettings<T extends object>(options: T): T {
  * alias of the renderer; it warns the first time an app reads it.
  */
 function aliasShManager(rendererMain: lng.RendererMain) {
-  Object.defineProperty(rendererMain, 'shManager', {
+  Object.defineProperty(rendererMain, "shManager", {
     configurable: true,
     get() {
       warnOnce(
-        '[solid] renderer.stage.shManager was removed in @solidtv/renderer 2.0: use renderer.registerShaderType',
+        "[solid] renderer.stage.shManager was removed in @solidtv/renderer 2.0: use renderer.registerShaderType",
       );
       return rendererMain;
     },
@@ -83,7 +83,7 @@ function aliasShManager(rendererMain: lng.RendererMain) {
 
 export function startLightningRenderer(
   options: Partial<lng.RendererMainSettings> | DomRendererMainSettings,
-  rootId: string | HTMLElement = 'app',
+  rootId: string | HTMLElement = "app",
 ) {
   // Inlined (not isDomRendererActive()) so bundlers can fold DOM_RENDERING to
   // false and drop the DOMRendererMain branch + import in WebGL builds.
@@ -142,13 +142,13 @@ async function attachFonts(fonts: FontLoadOptions[]) {
       // WebGL — SDF (renderer 2.x renders SDF text only)
       if (
         !enableDomRenderer &&
-        'type' in font &&
-        (font.type === 'msdf' || font.type === 'ssdf')
+        "type" in font &&
+        (font.type === "msdf" || font.type === "ssdf")
       ) {
-        return renderer.stage.loadFont('sdf', font as lng.FontLoadOptions);
+        return renderer.stage.loadFont("sdf", font as lng.FontLoadOptions);
       }
       // DOM — Web
-      if ('fontUrl' in font && enableDomRenderer) {
+      if ("fontUrl" in font && enableDomRenderer) {
         loadFontToDom(font);
       }
     }),
@@ -195,7 +195,7 @@ export async function loadFonts(fonts: FontLoadOptions[]) {
     // The DOM path registers fonts with the document, never with a stage —
     // there is nothing to wait for, so finish it here.
     if (enableDomRenderer) {
-      if ('fontUrl' in font) {
+      if ("fontUrl" in font) {
         loadFontToDom(font);
       }
       continue;

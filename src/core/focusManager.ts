@@ -2,32 +2,32 @@
 // Modified for Svelte TV.
 // Ported from SolidTV; adapted for Svelte reactivity and listener cleanup.
 
-import type { INode } from '@solidtv/renderer';
-import { getAllContexts, onMount, untrack } from 'svelte';
-import { Config, isDev } from './config.js';
+import type { INode } from "@solidtv/renderer";
+import { getAllContexts, onMount, untrack } from "svelte";
+import { Config, isDev } from "./config.js";
 import type {
   IRendererNode,
   IRendererStage,
-} from './dom-renderer/domRendererTypes.js';
-export type * from './focusKeyTypes.js';
-import type { ElementNode } from './elementNode.js';
-import type { KeyNameOrKeyCode, KeyMap } from './focusKeyTypes.js';
-import { isFunction } from './utils.js';
-import { activeElement, setActiveElement } from './activeElement.js';
-import { createFocusSignal } from './focusSignal.js';
+} from "./dom-renderer/domRendererTypes.js";
+export type * from "./focusKeyTypes.js";
+import type { ElementNode } from "./elementNode.js";
+import type { KeyNameOrKeyCode, KeyMap } from "./focusKeyTypes.js";
+import { isFunction } from "./utils.js";
+import { activeElement, setActiveElement } from "./activeElement.js";
+import { createFocusSignal } from "./focusSignal.js";
 
 type KeyMapEntries = Partial<Record<KeyNameOrKeyCode, string>>;
 
 const defaultKeyMapEntries: KeyMapEntries = Object.assign(Object.create(null), {
-  ArrowLeft: 'Left',
-  ArrowRight: 'Right',
-  ArrowUp: 'Up',
-  ArrowDown: 'Down',
-  Enter: 'Enter',
-  l: 'Last',
-  ' ': 'Space',
-  Backspace: 'Back',
-  Escape: 'Escape',
+  ArrowLeft: "Left",
+  ArrowRight: "Right",
+  ArrowUp: "Up",
+  ArrowDown: "Down",
+  Enter: "Enter",
+  l: "Last",
+  " ": "Space",
+  Backspace: "Back",
+  Escape: "Escape",
 });
 
 const flattenKeyMap = (keyMap: Partial<KeyMap>): KeyMapEntries => {
@@ -73,10 +73,10 @@ const addFocusDebug = (
   prevFocusPath: ElementNode[],
   newFocusPath: ElementNode[],
 ) => {
-  if (typeof document === 'undefined') return;
+  if (typeof document === "undefined") return;
   if (needFocusDebugStyles && document.head) {
-    const style = document.createElement('style');
-    style.type = 'text/css';
+    const style = document.createElement("style");
+    style.type = "text/css";
     style.innerHTML = `
       [data-focus="3"] {
         border: 2px solid rgba(255, 33, 33, 0.2);
@@ -149,10 +149,10 @@ const _pendingHistoryKey: {
 } = { keyPressed: undefined, mappedKey: undefined };
 
 const getElementLabel = (elm: ElementNode | undefined): string => {
-  if (!elm) return 'None';
+  if (!elm) return "None";
   // ElementNode exposes _id internally; componentName comes from the Babel devtools plugin
   const id = elm.id ?? elm._id;
-  return id ?? elm.componentName ?? 'Unknown';
+  return id ?? elm.componentName ?? "Unknown";
 };
 
 const recordFocusHistory = (
@@ -199,7 +199,7 @@ export const printFocusHistory = (count: number): void => {
   console.table(
     entries.map((e) => ({
       prev: getElementLabel(e.prev),
-      key: e.mappedKey ?? e.keyPressed ?? '—',
+      key: e.mappedKey ?? e.keyPressed ?? "—",
       next: getElementLabel(e.next),
       nextElm: e.next,
       nextDiv: (e.next.lng as IRendererNode).div,
@@ -426,10 +426,10 @@ const propagateKeyPress = (
   let handlerNames = names.get(keyBase);
   if (handlerNames === undefined) {
     handlerNames = {
-      on: mappedEvent ? 'on' + keyBase : undefined,
-      onRelease: mappedEvent ? 'on' + keyBase + 'Release' : undefined,
-      onCapture: 'onCapture' + keyBase,
-      onCaptureRelease: 'onCapture' + keyBase + 'Release',
+      on: mappedEvent ? "on" + keyBase : undefined,
+      onRelease: mappedEvent ? "on" + keyBase + "Release" : undefined,
+      onCapture: "onCapture" + keyBase,
+      onCaptureRelease: "onCapture" + keyBase + "Release",
     };
     names.set(keyBase, handlerNames);
   }
@@ -440,7 +440,7 @@ const propagateKeyPress = (
   const captureEvent = isUp
     ? handlerNames.onCaptureRelease
     : handlerNames.onCapture;
-  const captureKey = isUp ? 'onCaptureKeyRelease' : 'onCaptureKey';
+  const captureKey = isUp ? "onCaptureKeyRelease" : "onCaptureKey";
 
   for (let i = fp.length - 1; i >= 0; i--) {
     const elm = fp[i]!;
@@ -509,7 +509,7 @@ const propagateKeyPress = (
 // key-up as { key: 'Unidentified', keyCode: 461 } — same key, two names, with
 // only the keyCode shared. So a key is identified by *every* name its event
 // carries, and two events are the same key if any identity matches.
-const UNIDENTIFIED = 'Unidentified';
+const UNIDENTIFIED = "Unidentified";
 
 // An event's two identities, read as two values so that key dispatch builds
 // no array; undefined when the event does not carry that one.
@@ -523,7 +523,7 @@ const keyCodeId = (e: KeyboardEvent): KeyNameOrKeyCode | undefined =>
 const keyIdentities = (
   keyOrEvent: KeyboardEvent | KeyNameOrKeyCode,
 ): KeyNameOrKeyCode[] => {
-  if (typeof keyOrEvent !== 'object') return [keyOrEvent];
+  if (typeof keyOrEvent !== "object") return [keyOrEvent];
   const ids: KeyNameOrKeyCode[] = [];
   const name = keyNameId(keyOrEvent);
   if (name !== undefined) ids.push(name);
@@ -598,7 +598,7 @@ const inferRepeat = (
   const repeat = e.repeat || now - held.time < windowMs;
   held.time = now;
   if (repeat && !e.repeat) {
-    Reflect.defineProperty(e, 'repeat', { value: true });
+    Reflect.defineProperty(e, "repeat", { value: true });
   }
   return repeat;
 };
@@ -655,7 +655,7 @@ export const releaseKeySuppression = (
   keyOrEvent: KeyboardEvent | KeyNameOrKeyCode,
 ): void => {
   liftSuppression(
-    typeof keyOrEvent !== 'object'
+    typeof keyOrEvent !== "object"
       ? suppressedKeys.get(keyOrEvent)
       : findSuppression(keyNameId(keyOrEvent), keyCodeId(keyOrEvent)),
   );
@@ -729,11 +729,11 @@ export interface KeyEventLike {
  */
 export interface KeyEventTarget {
   addEventListener(
-    type: 'keydown' | 'keyup',
+    type: "keydown" | "keyup",
     listener: (event: KeyEventLike) => void,
   ): void;
   removeEventListener(
-    type: 'keydown' | 'keyup',
+    type: "keydown" | "keyup",
     listener: (event: KeyEventLike) => void,
   ): void;
 }
@@ -782,7 +782,7 @@ export const useFocusManager = (
     isFunction(target.addEventListener) &&
     isFunction(target.removeEventListener)
       ? target
-      : typeof document !== 'undefined'
+      : typeof document !== "undefined"
         ? document
         : undefined;
   if (eventTarget === undefined) return () => {};
@@ -804,16 +804,16 @@ export const useFocusManager = (
   const listen = () => {
     if (disposed) return;
     if (userKeyMap) keyMapEntries = flattenKeyMap(userKeyMap);
-    eventTarget.addEventListener('keydown', keyPressHandler);
-    eventTarget.addEventListener('keyup', keyUpHandler);
+    eventTarget.addEventListener("keydown", keyPressHandler);
+    eventTarget.addEventListener("keyup", keyUpHandler);
     listening = true;
   };
   const dispose = () => {
     if (disposed) return;
     disposed = true;
     if (!listening) return;
-    eventTarget.removeEventListener('keydown', keyPressHandler);
-    eventTarget.removeEventListener('keyup', keyUpHandler);
+    eventTarget.removeEventListener("keydown", keyPressHandler);
+    eventTarget.removeEventListener("keyup", keyUpHandler);
     suppressedKeys.clear();
     heldKeys.clear();
   };
@@ -825,7 +825,7 @@ export const useFocusManager = (
   } catch (error) {
     if (
       !(error instanceof Error) ||
-      !error.message.includes('lifecycle_outside_component')
+      !error.message.includes("lifecycle_outside_component")
     ) {
       throw error;
     }

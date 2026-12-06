@@ -2,11 +2,11 @@
 // Modified for Svelte TV.
 // Ported from SolidTV; adapted for Svelte snippets.
 
-import type * as lngr from '@solidtv/renderer';
-import type { Snippet } from 'svelte';
-import type { ElementNode, RendererNode } from './elementNode.js';
-import type { TextNode } from './nodeTypes.js';
-import type { NodeStates } from './states.js';
+import type * as lngr from "@solidtv/renderer";
+import type { Snippet } from "svelte";
+import type { ElementNode, RendererNode } from "./elementNode.js";
+import type { TextNode } from "./nodeTypes.js";
+import type { NodeStates } from "./states.js";
 import type {
   ShaderBorderProps,
   ShaderHolePunchProps,
@@ -14,8 +14,8 @@ import type {
   ShaderRadialGradientProps,
   ShaderRoundedProps,
   ShaderShadowProps,
-} from './shaders.js';
-import type { EventHandlers, DefaultKeyMap, FocusNode } from './focusKeyTypes.js';
+} from "./shaders.js";
+import type { EventHandlers, DefaultKeyMap, FocusNode } from "./focusKeyTypes.js";
 
 export type AnimationSettings = Partial<lngr.AnimationSettings>;
 
@@ -28,7 +28,7 @@ export interface BorderStyleObject extends AddColorString<
 > {
   width?: number | [number, number, number, number];
   gap?: number;
-  align?: 'inside' | 'outside' | 'center';
+  align?: "inside" | "outside" | "center";
   fill?: number | string;
 }
 
@@ -38,7 +38,7 @@ export interface SingleBorderStyleObject extends AddColorString<
   width?: number;
   w?: number;
   gap?: number;
-  align?: 'inside' | 'outside' | 'center';
+  align?: "inside" | "outside" | "center";
   fill?: number | string;
 }
 
@@ -65,9 +65,9 @@ export type StyleEffects = Effects;
 
 export type FontLoadOptions = Omit<
   lngr.FontLoadOptions,
-  'atlasUrl' | 'atlasDataUrl'
+  "atlasUrl" | "atlasDataUrl"
 > & {
-  type?: 'ssdf' | 'msdf';
+  type?: "ssdf" | "msdf";
   // For web fonts (DOM renderer)
   fontUrl?: string;
   // For SDF fonts
@@ -75,7 +75,7 @@ export type FontLoadOptions = Omit<
   atlasDataUrl?: string;
 };
 
-export type CoreShaderManager = Pick<lngr.RendererMain, 'registerShaderType'>;
+export type CoreShaderManager = Pick<lngr.RendererMain, "registerShaderType">;
 
 export type NewOmit<T, K extends PropertyKey> = {
   [P in keyof T as Exclude<P, K>]: T[P];
@@ -86,40 +86,40 @@ export type RemoveUnderscoreProps<T> = {
 };
 
 type RendererText = AddColorString<
-  Partial<Omit<lngr.ITextNodeProps, 'debug' | 'shader' | 'parent'>>
+  Partial<Omit<lngr.ITextNodeProps, "debug" | "shader" | "parent">>
 >;
 
 type CleanElementNode = NewOmit<
   RemoveUnderscoreProps<ElementNode>,
-  | 'parent'
-  | 'insertChild'
-  | 'removeChild'
-  | 'selectedNode'
-  | 'shader'
-  | 'animate'
-  | 'chain'
-  | 'start'
-  | 'isTextNode'
-  | 'getText'
-  | 'destroy'
-  | 'hasChildren'
-  | 'getChildById'
-  | 'searchChildrenById'
-  | 'states'
-  | 'requiresLayout'
-  | 'updateLayout'
-  | 'render'
-  | 'style'
+  | "parent"
+  | "insertChild"
+  | "removeChild"
+  | "selectedNode"
+  | "shader"
+  | "animate"
+  | "chain"
+  | "start"
+  | "isTextNode"
+  | "getText"
+  | "destroy"
+  | "hasChildren"
+  | "getChildById"
+  | "searchChildrenById"
+  | "states"
+  | "requiresLayout"
+  | "updateLayout"
+  | "render"
+  | "style"
 >;
 /** Node text, children of a ElementNode of type TextNode */
 export interface ElementText
   extends
     NewOmit<
       ElementNode,
-      '_type' | 'parent' | 'children' | 'src' | 'scale' | 'fontFamily'
+      "_type" | "parent" | "children" | "src" | "scale" | "fontFamily"
     >,
-    NewOmit<RendererText, 'x' | 'y' | 'w' | 'h'> {
-  _type: 'textNode';
+    NewOmit<RendererText, "x" | "y" | "w" | "h"> {
+  _type: "textNode";
   parent?: ElementNode;
   children: TextNode[];
   text: string;
@@ -134,25 +134,25 @@ export interface NodeProps
     Partial<
       NewOmit<
         CleanElementNode,
-        | 'children'
-        | 'text'
-        | 'lng'
-        | 'rendered'
-        | 'renderer'
-        | 'emit'
-        | 'preFlexwidth'
-        | 'preFlexheight'
-        | 'width'
-        | 'height'
-        | 'componentName'
-        | 'componentLocation'
+        | "children"
+        | "text"
+        | "lng"
+        | "rendered"
+        | "renderer"
+        | "emit"
+        | "preFlexwidth"
+        | "preFlexheight"
+        | "width"
+        | "height"
+        | "componentName"
+        | "componentLocation"
       >
     > {
   states?: NodeStates;
   style?: NodeStyles;
   children?: Snippet | undefined;
 }
-export interface NodeStyles extends NewOmit<NodeProps, 'style'> {
+export interface NodeStyles extends NewOmit<NodeProps, "style"> {
   [key: `$${string}`]: NodeProps;
 }
 
@@ -162,26 +162,26 @@ export interface TextProps
     Partial<
       NewOmit<
         CleanElementNode,
-        | 'lng'
-        | 'rendered'
-        | 'renderer'
-        | 'alignItems'
-        | 'autosize'
-        | 'children'
-        | 'data'
-        | 'direction'
-        | 'display'
-        | 'flexBoundary'
-        | 'flexDirection'
-        | 'gap'
-        | 'justifyContent'
-        | 'forwardFocus'
-        | 'forwardStates'
-        | 'linearGradient'
-        | 'src'
-        | 'scale'
-        | 'texture'
-        | 'textureOptions'
+        | "lng"
+        | "rendered"
+        | "renderer"
+        | "alignItems"
+        | "autosize"
+        | "children"
+        | "data"
+        | "direction"
+        | "display"
+        | "flexBoundary"
+        | "flexDirection"
+        | "gap"
+        | "justifyContent"
+        | "forwardFocus"
+        | "forwardStates"
+        | "linearGradient"
+        | "src"
+        | "scale"
+        | "texture"
+        | "textureOptions"
       >
     > {
   states?: NodeStates;
@@ -190,7 +190,7 @@ export interface TextProps
   children?: string | string[] | undefined;
 }
 
-export interface TextStyles extends NewOmit<TextProps, 'style'> {
+export interface TextStyles extends NewOmit<TextProps, "style"> {
   [key: `$${string}`]: TextProps;
 }
 
@@ -201,7 +201,7 @@ export interface IntrinsicNodeProps extends NodeProps {}
 export interface IntrinsicNodeStyleProps extends NodeStyles {}
 export interface IntrinsicTextNodeStyleProps extends TextStyles {}
 
-export type AnimationEvents = 'animating' | 'stopped';
+export type AnimationEvents = "animating" | "stopped";
 export type AnimationEventHandler = (
   this: ElementNode,
   name: string,

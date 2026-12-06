@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: BSD-2-Clause AND Apache-2.0 -->
 <!-- Modified for Svelte TV. -->
 <script lang="ts">
-  import { setContext, untrack, type Snippet } from 'svelte';
-  import { suspenseContext } from './suspenseContext.js';
+  import { setContext, untrack, type Snippet } from "svelte";
+  import { suspenseContext } from "./suspenseContext.js";
 
   let { fallback, children }: { fallback?: Snippet; children: Snippet } = $props();
   let pendingCount = $state.raw(0);

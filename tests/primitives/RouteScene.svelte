@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: BSD-2-Clause -->
 <script lang="ts">
-  import type { RouteProps } from '../../src/primitives/routerState.js';
+  import type { RouteProps } from "../../src/primitives/routerState.js";
   let { params, location, isAlive }: RouteProps = $props();
   let id = $derived(params.id ?? location.pathname);
 </script>

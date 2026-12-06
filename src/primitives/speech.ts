@@ -17,7 +17,7 @@ export interface SeriesResult {
 
 // Aria label
 type AriaLabel = { text: string; lang: string };
-const ARIA_PARENT_ID = 'aria-parent';
+const ARIA_PARENT_ID = "aria-parent";
 let ariaLabelPhrases: AriaLabel[] = [];
 
 // An Error carrying the structured speech-synthesis error code (e.g.
@@ -42,7 +42,7 @@ function isSpeechSynthesisUtterance(
   phrase: unknown,
 ): phrase is SpeechSynthesisUtterance {
   return (
-    typeof SpeechSynthesisUtterance !== 'undefined' &&
+    typeof SpeechSynthesisUtterance !== "undefined" &&
     phrase instanceof SpeechSynthesisUtterance
   );
 }
@@ -53,7 +53,7 @@ function flattenStrings(series: SpeechType[] = []): SpeechType[] {
   let i;
   for (i = 0; i < series.length; i++) {
     const s = series[i];
-    if (typeof s === 'string' && !s.includes('PAUSE-')) {
+    if (typeof s === "string" && !s.includes("PAUSE-")) {
       flattenedSeries.push(series[i]);
     } else {
       break;
@@ -63,7 +63,7 @@ function flattenStrings(series: SpeechType[] = []): SpeechType[] {
   // interpret strings that look like dates but are not actually dates
   // for example, if "Rising Sun" and "1993" are meant to be two separate lines,
   // when read together, "Sun 1993" is interpretted as "Sunday 1993"
-  return ([flattenedSeries.join(',\b ')] as SpeechType[]).concat(
+  return ([flattenedSeries.join(",\b ")] as SpeechType[]).concat(
     series.slice(i),
   );
 }
@@ -107,11 +107,11 @@ function focusElementForAria() {
   cleanAriaLabelParent();
 
   for (const object of ariaLabelPhrases) {
-    const span = document.createElement('span');
+    const span = document.createElement("span");
 
     // TODO: Not sure LG or Samsung support lang attribute on span or switching language
-    span.setAttribute('lang', object.lang);
-    span.setAttribute('aria-label', object.text);
+    span.setAttribute("lang", object.lang);
+    span.setAttribute("aria-label", object.text);
     element.appendChild(span);
   }
 
@@ -138,10 +138,10 @@ function createAriaElement(): HTMLDivElement | HTMLElement {
   const aria_container = document.getElementById(ARIA_PARENT_ID);
 
   if (!aria_container) {
-    const element = document.createElement('div');
-    element.setAttribute('id', ARIA_PARENT_ID);
-    element.setAttribute('aria-live', 'assertive');
-    element.setAttribute('tabindex', '0');
+    const element = document.createElement("div");
+    element.setAttribute("id", ARIA_PARENT_ID);
+    element.setAttribute("aria-live", "assertive");
+    element.setAttribute("tabindex", "0");
     document.body.appendChild(element);
     return element;
   }
@@ -160,7 +160,7 @@ function createAriaElement(): HTMLDivElement | HTMLElement {
 function speak(
   phrase: string,
   utterances: SpeechSynthesisUtterance[],
-  lang = 'en-US',
+  lang = "en-US",
   voiceName?: string,
 ) {
   // TypeScript's DOM lib types `window.speechSynthesis` as always present, but
@@ -169,7 +169,7 @@ function speak(
   const synth: SpeechSynthesis | undefined = globalThis.speechSynthesis;
 
   return new Promise<void>((resolve, reject) => {
-    if (!synth || typeof SpeechSynthesisUtterance === 'undefined') {
+    if (!synth || typeof SpeechSynthesisUtterance === "undefined") {
       // No speech engine on this device. Resolve rather than reject so the rest
       // of the series still runs and the app degrades to silence instead of
       // throwing a ReferenceError out of the chain.
@@ -222,7 +222,7 @@ async function handleSpeechError(
 ): Promise<number> {
   const code = (e as SpeechError | undefined)?.error;
 
-  if (code === 'network') {
+  if (code === "network") {
     retriesLeft--;
     console.warn(
       `Speech synthesis network error. Retries left: ${retriesLeft}`,
@@ -231,7 +231,7 @@ async function handleSpeechError(
     return retriesLeft;
   }
 
-  if (code === 'canceled' || code === 'interrupted') {
+  if (code === "canceled" || code === "interrupted") {
     return 0; // benign — stop retrying, don't propagate
   }
 
@@ -243,7 +243,7 @@ async function handleSpeechError(
   // uncaught exception in the host app, so instead we log it, keep the rest of
   // the phrases going, and stop retrying (a refused engine won't change its
   // mind on the next attempt the way a `network` blip might).
-  console.warn(`Speech synthesis failed: ${code || 'no error code'}`);
+  console.warn(`Speech synthesis failed: ${code || "no error code"}`);
   return 0;
 }
 
@@ -271,13 +271,13 @@ function speakSeries(
           break; // Exit if canceled
         }
 
-        if (typeof phrase === 'string' && phrase.includes('PAUSE-')) {
+        if (typeof phrase === "string" && phrase.includes("PAUSE-")) {
           // Handle pauses
-          const pause = Number(phrase.split('PAUSE-')[1]) * 1000;
+          const pause = Number(phrase.split("PAUSE-")[1]) * 1000;
           if (!isNaN(pause)) {
             await delay(pause);
           }
-        } else if (typeof phrase === 'string') {
+        } else if (typeof phrase === "string") {
           if (!phrase) {
             continue; // Skip empty strings
           }
@@ -320,7 +320,7 @@ function speakSeries(
               );
             }
           }
-        } else if (typeof phrase === 'function') {
+        } else if (typeof phrase === "function") {
           // Handle functions
           const seriesResult = speakSeries(phrase(), aria, lang, voice, false);
           nestedSeriesResults.push(seriesResult);
@@ -334,7 +334,7 @@ function speakSeries(
       }
     } finally {
       // A canceled series must not publish phrases from its replacement.
-      if (active && root && aria && typeof document !== 'undefined') {
+      if (active && root && aria && typeof document !== "undefined") {
         focusElementForAria();
       }
       active = false;
@@ -347,7 +347,7 @@ function speakSeries(
     // announcement must never do that — whatever the cause (a caller-supplied
     // function phrase throwing, a future synthesis error code), log it and let
     // the promise resolve.
-    console.warn('Speech series failed:', e);
+    console.warn("Speech series failed:", e);
   });
 
   return {
@@ -390,7 +390,7 @@ let currentSeries: SeriesResult | undefined;
 export default function (
   toSpeak: SpeechType,
   aria: boolean,
-  lang: string = 'en-US',
+  lang: string = "en-US",
   voice?: string,
 ) {
   currentSeries?.cancel();

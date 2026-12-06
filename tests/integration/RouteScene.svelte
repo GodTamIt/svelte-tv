@@ -1,16 +1,16 @@
 <!-- SPDX-License-Identifier: BSD-2-Clause -->
 <script lang="ts">
-  import { untrack } from 'svelte';
-  import { View, useFocusManager, type KeyEventTarget } from 'svelte-tv';
-  import { HashRouter, KeepAliveRoute, MemoryRouter, type RouteDefinition, type Router } from 'svelte-tv/primitives/router';
-  import RoutePage from './RoutePage.svelte';
+  import { untrack } from "svelte";
+  import { View, useFocusManager, type KeyEventTarget } from "svelte-tv";
+  import { HashRouter, KeepAliveRoute, MemoryRouter, type RouteDefinition, type Router } from "svelte-tv/primitives/router";
+  import RoutePage from "./RoutePage.svelte";
 
   let { keys, router, ready }: { keys: KeyEventTarget; router?: Router; ready?: (router: Router) => void } = $props();
   useFocusManager(undefined, untrack(() => keys));
   let open = $state(true);
   const routes: RouteDefinition[] = [
-    KeepAliveRoute({ path: '/titles/:item', component: RoutePage }),
-    { path: '/settings', component: RoutePage },
+    KeepAliveRoute({ path: "/titles/:item", component: RoutePage }),
+    { path: "/settings", component: RoutePage },
   ];
 
   export function close() { open = false; }

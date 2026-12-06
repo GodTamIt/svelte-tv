@@ -2,21 +2,21 @@
 <!-- Modified for Svelte TV. -->
 
 <script lang="ts" generics="T">
-  import { tick, untrack } from 'svelte';
-  import View from '../View.svelte';
-  import { ElementNode, hasFocus, type KeyHandler, type NodeStyles } from '../core/index.js';
-  import type { NavigableElement, OnSelectedChanged, VirtualGridProps } from './types.js';
-  import { chainFunctions } from './utils/chainFunctions.js';
-  import { clamp, getNavigationDirection, moveSelection, navigableForwardFocus } from './utils/handleNavigation.js';
-  import { scrollColumn } from './utils/withScrolling.js';
+  import { tick, untrack } from "svelte";
+  import View from "../View.svelte";
+  import { ElementNode, hasFocus, type KeyHandler, type NodeStyles } from "../core/index.js";
+  import type { NavigableElement, OnSelectedChanged, VirtualGridProps } from "./types.js";
+  import { chainFunctions } from "./utils/chainFunctions.js";
+  import { clamp, getNavigationDirection, moveSelection, navigableForwardFocus } from "./utils/handleNavigation.js";
+  import { scrollColumn } from "./utils/withScrolling.js";
 
   let {
-    each, columns, rows = 1, buffer = 2, selected, children, scroll = 'always',
+    each, columns, rows = 1, buffer = 2, selected, children, scroll = "always",
     ref, style, onLayout, onLeft, onRight, onUp, onDown, onSelectedChanged,
     onEndReached, onEndReachedThreshold, ...props
   }: VirtualGridProps<T> = $props();
 
-  const gridStyles: NodeStyles = { display: 'flex', flexWrap: 'wrap', transition: { y: true } };
+  const gridStyles: NodeStyles = { display: "flex", flexWrap: "wrap", transition: { y: true } };
   const noItems: readonly T[] = [];
   const items = $derived(each || noItems);
   const perRow = $derived(Math.max(1, columns));
@@ -129,9 +129,9 @@
 
   const horizontal: KeyHandler = function (event, _target, _handler, mappedEvent) {
     const direction = getNavigationDirection(event, mappedEvent);
-    if (direction !== 'Left' && direction !== 'Right') return false;
+    if (direction !== "Left" && direction !== "Right") return false;
     const element = this as NavigableElement;
-    const delta = direction === 'Left' ? -1 : 1;
+    const delta = direction === "Left" ? -1 : 1;
     const index = cursor + delta;
     if (index >= 0 && index < items.length && (index < start || index >= end)) {
       jump(element, index, true, true);

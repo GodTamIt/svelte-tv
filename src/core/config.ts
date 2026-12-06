@@ -2,22 +2,22 @@
 // Modified for Svelte TV.
 // Ported from SolidTV; adapted for Svelte focus publication.
 
-import type { RendererMainSettings } from '@solidtv/renderer';
+import type { RendererMainSettings } from "@solidtv/renderer";
 import type {
   TextProps,
   AnimationSettings,
   DollarString,
   StyleEffects,
-} from './intrinsicTypes.js';
+} from "./intrinsicTypes.js";
 import {
   type ElementNode,
   convertToShader as defaultConvertToShader,
-} from './elementNode.js';
-import { setActiveElement as setActiveElementSignal } from './activeElement.js';
+} from "./elementNode.js";
+import { setActiveElement as setActiveElementSignal } from "./activeElement.js";
 import type {
   DomRendererMainSettings,
   IRendererShader,
-} from './dom-renderer/domRendererTypes.js';
+} from "./dom-renderer/domRendererTypes.js";
 
 /**
   STATIC LIGHTNING CONFIGURATION \
@@ -25,8 +25,8 @@ import type {
   or set them in the global scope before importing lightning-core.
 */
 
-export { isDev, DOM_RENDERING, SHADERS_ENABLED } from './env.js';
-import { DOM_RENDERING } from './env.js';
+export { isDev, DOM_RENDERING, SHADERS_ENABLED } from "./env.js";
+import { DOM_RENDERING } from "./env.js";
 
 /**
  * True when the DOM renderer is both built in (`DOM_RENDERING`) and turned on
@@ -108,24 +108,24 @@ export const Config: Config = {
   animationsEnabled: true,
   animationSettings: {
     duration: 250,
-    easing: 'ease-in-out',
+    easing: "ease-in-out",
   },
   convertToShader: defaultConvertToShader,
   setActiveElement: (elm) => setActiveElementSignal(elm),
   fontSettings: {
-    fontFamily: 'Ubuntu',
+    fontFamily: "Ubuntu",
     fontSize: 100,
   },
   fontWeightAlias: {
     thin: 100,
     light: 300,
-    regular: '',
-    400: '',
+    regular: "",
+    400: "",
     medium: 500,
     bold: 700,
     black: 900,
   },
-  focusStateKey: '$focus',
+  focusStateKey: "$focus",
   lockStyles: true,
   preventDefaultOnHandledKeys: false,
   rendererOptions: {},

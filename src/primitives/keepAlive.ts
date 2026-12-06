@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-2-Clause AND Apache-2.0
 // Modified for Svelte TV.
 
-import type { ElementNode } from '../core/elementNode.js';
+import type { ElementNode } from "../core/elementNode.js";
 
 export interface KeepAliveElement {
   id: string;

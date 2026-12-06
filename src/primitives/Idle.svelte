@@ -1,13 +1,13 @@
 <!-- SPDX-License-Identifier: BSD-2-Clause AND Apache-2.0 -->
 <!-- Modified for Svelte TV. -->
 <script lang="ts">
-  import type { Snippet } from 'svelte';
-  import { scheduleTask } from '../tasks.js';
+  import type { Snippet } from "svelte";
+  import { scheduleTask } from "../tasks.js";
 
-  let { children, fallback, priority = 'low' }: {
+  let { children, fallback, priority = "low" }: {
     children: Snippet;
     fallback?: Snippet;
-    priority?: 'high' | 'low';
+    priority?: "high" | "low";
   } = $props();
   let ready = $state.raw(false);
 

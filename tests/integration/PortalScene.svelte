@@ -1,11 +1,11 @@
 <!-- SPDX-License-Identifier: BSD-2-Clause -->
 <script lang="ts">
-  import { View } from 'svelte-tv';
-  import { Portal } from 'svelte-tv/primitives';
-  import PortalContent, { setContent } from './PortalContent.svelte';
+  import { View } from "svelte-tv";
+  import { Portal } from "svelte-tv/primitives";
+  import PortalContent, { setContent } from "./PortalContent.svelte";
 
   let { dispose }: { dispose: () => void } = $props();
-  let mount = $state('overlay-a');
+  let mount = $state("overlay-a");
   let width = $state(200);
   let open = $state(true);
   setContent(() => width);

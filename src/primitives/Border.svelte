@@ -1,9 +1,9 @@
 <!-- SPDX-License-Identifier: BSD-2-Clause AND Apache-2.0 -->
 <!-- Modified for Svelte TV. -->
 <script lang="ts">
-  import View from '../View.svelte';
-  import type { ElementNode } from '../core/elementNode.js';
-  import { BorderBoxStyle, type BorderProps } from './borderBox.js';
+  import View from "../View.svelte";
+  import type { ElementNode } from "../core/elementNode.js";
+  import { BorderBoxStyle, type BorderProps } from "./borderBox.js";
 
   let { borderSpace = 6, width, height, style, children, onCreate, ...props }: BorderProps = $props();
 

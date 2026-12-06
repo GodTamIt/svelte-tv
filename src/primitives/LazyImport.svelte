@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: BSD-2-Clause AND Apache-2.0 -->
 <!-- Modified for Svelte TV. -->
 <script lang="ts">
-  import { getContext, onDestroy, untrack, type Component } from 'svelte';
-  import { suspenseContext, type RegisterPending } from './suspenseContext.js';
+  import { getContext, onDestroy, untrack, type Component } from "svelte";
+  import { suspenseContext, type RegisterPending } from "./suspenseContext.js";
 
   let { load, props, resolved }: {
     load: () => Promise<{ default: Component<any> }>;

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: BSD-2-Clause
 // @vitest-environment jsdom
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { activeElement, Config, createRenderer, useFocusManager, type ElementNode, type NavigableElement, type OnSelectedChanged } from 'svelte-tv';
-import VirtualScene from './VirtualScene.svelte';
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { activeElement, Config, createRenderer, useFocusManager, type ElementNode, type NavigableElement, type OnSelectedChanged } from "svelte-tv";
+import VirtualScene from "./VirtualScene.svelte";
 
-vi.mock('../../src/core/env.js', async (importOriginal) => ({
-  ...await importOriginal<typeof import('../../src/core/env.js')>(),
+vi.mock("../../src/core/env.js", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../../src/core/env.js")>(),
   DOM_RENDERING: true,
 }));
 
@@ -21,10 +21,10 @@ let node: NavigableElement;
 beforeEach(() => {
   Config.animationsEnabled = false;
   Config.domRendererEnabled = true;
-  container = document.createElement('div');
+  container = document.createElement("div");
   document.body.append(container);
   scene = createRenderer({ appWidth: 1920, appHeight: 1080 }, container);
-  keys = document.createElement('div');
+  keys = document.createElement("div");
 });
 
 afterEach(async () => {
@@ -35,7 +35,7 @@ afterEach(async () => {
 });
 
 async function mount(
-  kind: 'row' | 'column' | 'grid',
+  kind: "row" | "column" | "grid",
   options: { wrap?: boolean; initial?: number; onEndReached?: () => void; onSelectedChanged?: OnSelectedChanged } = {},
 ) {
   const app = scene.render(VirtualScene, {
@@ -50,32 +50,32 @@ async function mount(
 
 async function press(...names: string[]) {
   for (const key of names) {
-    keys.dispatchEvent(new KeyboardEvent('keydown', { key }));
-    keys.dispatchEvent(new KeyboardEvent('keyup', { key }));
+    keys.dispatchEvent(new KeyboardEvent("keydown", { key }));
+    keys.dispatchEvent(new KeyboardEvent("keyup", { key }));
     await flush();
   }
 }
 
 const mountedIds = () => node.children.map((child) => child.id);
 
-describe('virtual navigation', () => {
-  it('keeps the focused row item mounted and shifts by the unscaled slot', async () => {
+describe("virtual navigation", () => {
+  it("keeps the focused row item mounted and shifts by the unscaled slot", async () => {
     const onSelectedChanged = vi.fn<OnSelectedChanged>();
-    await mount('row', { onSelectedChanged });
-    expect([id(), node.selected, node.cursor, node.x]).toEqual(['cell-0', 0, 0, 50]);
-    expect(mountedIds()).toEqual(['cell-0', 'cell-1', 'cell-2', 'cell-3', 'cell-4', 'cell-5']);
+    await mount("row", { onSelectedChanged });
+    expect([id(), node.selected, node.cursor, node.x]).toEqual(["cell-0", 0, 0, 50]);
+    expect(mountedIds()).toEqual(["cell-0", "cell-1", "cell-2", "cell-3", "cell-4", "cell-5"]);
     const overlapping = node.children[2];
 
-    await press('ArrowRight', 'ArrowRight');
-    expect([id(), node.selected, node.cursor, node.x]).toEqual(['cell-2', 1, 2, -180]);
-    expect(mountedIds()).toEqual(['cell-1', 'cell-2', 'cell-3', 'cell-4', 'cell-5', 'cell-6']);
+    await press("ArrowRight", "ArrowRight");
+    expect([id(), node.selected, node.cursor, node.x]).toEqual(["cell-2", 1, 2, -180]);
+    expect(mountedIds()).toEqual(["cell-1", "cell-2", "cell-3", "cell-4", "cell-5", "cell-6"]);
     expect(node.children[1]).toBe(overlapping);
     expect(onSelectedChanged).toHaveBeenLastCalledWith(2, node, overlapping, 1);
   });
 
-  it('keeps the focused row slot in place when cells grow', async () => {
-    const app = await mount('row');
-    await press('ArrowRight', 'ArrowRight');
+  it("keeps the focused row slot in place when cells grow", async () => {
+    const app = await mount("row");
+    await press("ArrowRight", "ArrowRight");
 
     app.resizeCells(400);
     await flush();
@@ -83,92 +83,92 @@ describe('virtual navigation', () => {
     expect(node.children[node.selected]!.x).toBe(430);
     const previousX = node.x + node.children[node.selected]!.x;
 
-    await press('ArrowRight');
-    expect([id(), node.cursor, node.x + node.children[node.selected]!.x]).toEqual(['cell-3', 3, previousX]);
+    await press("ArrowRight");
+    expect([id(), node.cursor, node.x + node.children[node.selected]!.x]).toEqual(["cell-3", 3, previousX]);
   });
 
-  it('wraps across data boundaries and supports scrolling without moving focus', async () => {
-    await mount('row', { wrap: true });
-    expect(mountedIds()[0]).toBe('cell-19');
-    await press('ArrowLeft');
-    expect([id(), node.selected, node.cursor]).toEqual(['cell-19', 1, 19]);
+  it("wraps across data boundaries and supports scrolling without moving focus", async () => {
+    await mount("row", { wrap: true });
+    expect(mountedIds()[0]).toBe("cell-19");
+    await press("ArrowLeft");
+    expect([id(), node.selected, node.cursor]).toEqual(["cell-19", 1, 19]);
     node.scrollToIndex(18, { noFocus: true });
     await flush();
-    expect([id(), node.cursor]).toEqual(['cell-19', 18]);
+    expect([id(), node.cursor]).toEqual(["cell-19", 18]);
   });
 
-  it('uses Up and Down for a column and clamps the cursor on shrink', async () => {
-    const app = await mount('column', { initial: 8 });
-    expect([id(), node.selected, node.cursor, node.y]).toEqual(['cell-8', 1, 8, -90]);
-    await press('ArrowRight', 'ArrowDown');
-    expect([id(), node.cursor]).toEqual(['cell-9', 9]);
+  it("uses Up and Down for a column and clamps the cursor on shrink", async () => {
+    const app = await mount("column", { initial: 8 });
+    expect([id(), node.selected, node.cursor, node.y]).toEqual(["cell-8", 1, 8, -90]);
+    await press("ArrowRight", "ArrowDown");
+    expect([id(), node.cursor]).toEqual(["cell-9", 9]);
     app.setCount(3);
     await flush();
-    expect([id(), node.selected, node.cursor]).toEqual(['cell-2', 2, 2]);
+    expect([id(), node.selected, node.cursor]).toEqual(["cell-2", 2, 2]);
   });
 
-  it('moves by grid rows and keeps selection intact when the last row lacks a cell', async () => {
-    await mount('grid', { initial: 14 });
-    expect([id(), node.selected, node.cursor, node.y]).toEqual(['cell-14', 5, 14, -60]);
-    await press('ArrowDown', 'ArrowDown');
-    expect([id(), node.selected, node.cursor, node.y]).toEqual(['cell-17', 5, 17, -60]);
-    await press('ArrowUp');
-    expect([id(), node.selected, node.cursor]).toEqual(['cell-14', 5, 14]);
+  it("moves by grid rows and keeps selection intact when the last row lacks a cell", async () => {
+    await mount("grid", { initial: 14 });
+    expect([id(), node.selected, node.cursor, node.y]).toEqual(["cell-14", 5, 14, -60]);
+    await press("ArrowDown", "ArrowDown");
+    expect([id(), node.selected, node.cursor, node.y]).toEqual(["cell-17", 5, 17, -60]);
+    await press("ArrowUp");
+    expect([id(), node.selected, node.cursor]).toEqual(["cell-14", 5, 14]);
   });
 
-  it('moves left for a custom horizontal grid alias', async () => {
-    await mount('grid', { initial: 14 });
-    const remote = document.createElement('div');
-    const stop = useFocusManager({ Left: 'RemoteLeft' }, remote);
+  it("moves left for a custom horizontal grid alias", async () => {
+    await mount("grid", { initial: 14 });
+    const remote = document.createElement("div");
+    const stop = useFocusManager({ Left: "RemoteLeft" }, remote);
     try {
-      remote.dispatchEvent(new KeyboardEvent('keydown', { key: 'RemoteLeft' }));
+      remote.dispatchEvent(new KeyboardEvent("keydown", { key: "RemoteLeft" }));
       await flush();
-      expect([id(), node.cursor]).toEqual(['cell-13', 13]);
-      await press('ArrowRight');
-      expect([id(), node.cursor]).toEqual(['cell-14', 14]);
+      expect([id(), node.cursor]).toEqual(["cell-13", 13]);
+      await press("ArrowRight");
+      expect([id(), node.cursor]).toEqual(["cell-14", 14]);
     } finally {
       stop();
     }
   });
 
-  it('keeps grid focus on available items while a selection is pending', async () => {
+  it("keeps grid focus on available items while a selection is pending", async () => {
     const onEndReached = vi.fn();
-    const app = await mount('grid', { initial: 14, onEndReached });
+    const app = await mount("grid", { initial: 14, onEndReached });
     node.scrollToIndex(25);
     await flush();
-    expect([id(), node.cursor]).toEqual(['cell-14', 14]);
+    expect([id(), node.cursor]).toEqual(["cell-14", 14]);
     expect(onEndReached).toHaveBeenCalledTimes(1);
 
     app.setCount(2);
     await flush();
-    expect(mountedIds()).toEqual(['cell-0', 'cell-1']);
-    expect([id(), node.selected, node.cursor, node.y]).toEqual(['cell-1', 1, 1, 40]);
+    expect(mountedIds()).toEqual(["cell-0", "cell-1"]);
+    expect([id(), node.selected, node.cursor, node.y]).toEqual(["cell-1", 1, 1, 40]);
 
     app.setCount(5);
     await flush();
-    expect(mountedIds()).toEqual(['cell-0', 'cell-1', 'cell-2', 'cell-3', 'cell-4']);
-    expect([id(), node.cursor]).toEqual(['cell-1', 1]);
+    expect(mountedIds()).toEqual(["cell-0", "cell-1", "cell-2", "cell-3", "cell-4"]);
+    expect([id(), node.cursor]).toEqual(["cell-1", 1]);
     expect(onEndReached).toHaveBeenCalledTimes(1);
 
     app.setCount(30);
     await flush();
-    expect([id(), node.selected, node.cursor, node.y]).toEqual(['cell-25', 4, 25, -60]);
+    expect([id(), node.selected, node.cursor, node.y]).toEqual(["cell-25", 4, 25, -60]);
     expect(onEndReached).toHaveBeenCalledTimes(1);
   });
 
-  it('applies a pending grid selection after more items arrive', async () => {
+  it("applies a pending grid selection after more items arrive", async () => {
     const onEndReached = vi.fn();
-    const app = await mount('grid', { onEndReached });
+    const app = await mount("grid", { onEndReached });
     app.select(25);
     await flush();
     expect(onEndReached).toHaveBeenCalledTimes(1);
-    expect([id(), node.cursor]).toEqual(['cell-0', 0]);
+    expect([id(), node.cursor]).toEqual(["cell-0", 0]);
 
     app.setCount(30);
     await flush();
-    expect([id(), node.selected, node.cursor, node.y]).toEqual(['cell-25', 4, 25, -60]);
+    expect([id(), node.selected, node.cursor, node.y]).toEqual(["cell-25", 4, 25, -60]);
     app.select(1);
     await flush();
-    expect([id(), node.cursor, node.y]).toEqual(['cell-1', 1, 40]);
+    expect([id(), node.cursor, node.y]).toEqual(["cell-1", 1, 40]);
   });
 });

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: BSD-2-Clause AND Apache-2.0
 // Modified for Svelte TV.
 
-import { Config } from './config.js';
-import { isElementNode } from './utils.js';
-import { isDev } from './env.js';
-import type { ElementNode } from './elementNode.js';
-import { IRendererNode } from './dom-renderer/domRendererTypes.js';
+import { Config } from "./config.js";
+import { isElementNode } from "./utils.js";
+import { isDev } from "./env.js";
+import type { ElementNode } from "./elementNode.js";
+import { IRendererNode } from "./dom-renderer/domRendererTypes.js";
 
 let installed = false;
 
@@ -55,11 +55,11 @@ function handleClick(event: MouseEvent) {
   event.stopPropagation();
   const lng = el.lng as IRendererNode;
   const label = el.componentName || el._type;
-  const loc = el.componentLocation ? ` @ ${el.componentLocation}` : '';
+  const loc = el.componentLocation ? ` @ ${el.componentLocation}` : "";
   console.log(
     `%c[SolidTV Inspector] %c${label}${loc}`,
-    'color: magenta; font-weight: bold;',
-    'color: inherit; font-weight: normal;',
+    "color: magenta; font-weight: bold;",
+    "color: inherit; font-weight: normal;",
     {
       element: el,
       div: lng.div,
@@ -71,11 +71,11 @@ function handleClick(event: MouseEvent) {
     },
   );
   (globalThis as any).$el = el;
-  console.log('Pinned to $el — try $el.parent, $el.setFocus()');
+  console.log("Pinned to $el — try $el.parent, $el.setFocus()");
 }
 
 export function initClickInspector(): void {
-  if (installed || !isDev || typeof document === 'undefined') return;
+  if (installed || !isDev || typeof document === "undefined") return;
   installed = true;
-  document.addEventListener('click', handleClick, true);
+  document.addEventListener("click", handleClick, true);
 }

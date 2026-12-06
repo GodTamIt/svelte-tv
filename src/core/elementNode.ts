@@ -2,7 +2,7 @@
 // Modified for Svelte TV.
 // Ported from SolidTV; post-mutation work can also run before renderer startup.
 
-import { renderer } from './lightningInit.js';
+import { renderer } from "./lightningInit.js";
 import {
   type BorderRadius,
   type BorderStyle,
@@ -18,10 +18,10 @@ import {
   type NewOmit,
   type SingleBorderStyle,
   type DollarString,
-} from './intrinsicTypes.js';
-import States, { type NodeStates } from './states.js';
-import calculateFlexOld from './flex.js';
-import calculateFlexNew from './flexLayout.js';
+} from "./intrinsicTypes.js";
+import States, { type NodeStates } from "./states.js";
+import calculateFlexOld from "./flex.js";
+import calculateFlexNew from "./flexLayout.js";
 
 const calculateFlex = import.meta.env?.VITE_USE_NEW_FLEX
   ? calculateFlexNew
@@ -35,9 +35,9 @@ import {
   isElementText,
   logRenderTree,
   isFunction,
-} from './utils.js';
-import { isDev, SHADERS_ENABLED } from './env.js';
-import { Config, isDomRendererActive } from './config.js';
+} from "./utils.js";
+import { isDev, SHADERS_ENABLED } from "./env.js";
+import { Config, isDomRendererActive } from "./config.js";
 import type {
   RendererMain,
   INode,
@@ -48,16 +48,16 @@ import type {
   ShadowProps,
   ITextNodeProps,
   INodeProps,
-} from '@solidtv/renderer';
-import { assertTruthy } from '@solidtv/renderer/utils';
-import { NodeType, TextNode } from './nodeTypes.js';
+} from "@solidtv/renderer";
+import { assertTruthy } from "@solidtv/renderer/utils";
+import { NodeType, TextNode } from "./nodeTypes.js";
 import {
   clearDestroyedFocus,
   isDestroyedFocusTarget,
   setActiveElementCore,
   type ForwardFocusHandler,
   type FocusNode,
-} from './focusManager.js';
+} from "./focusManager.js";
 
 import type {
   IRendererNode,
@@ -66,7 +66,7 @@ import type {
   IRendererShaderProps,
   IRendererTextNode,
   IRendererTextNodeProps,
-} from './dom-renderer/domRendererTypes.js';
+} from "./dom-renderer/domRendererTypes.js";
 
 // Layout reads the tree after deletions, and focus reads the laid-out tree.
 let postMutationQueued = false;
@@ -109,7 +109,7 @@ function flushPostMutationMicrotask() {
 
 function scheduleLateTextLayout(stage: typeof renderer.stage) {
   if (drainingPostMutation || lateLayoutStage === stage) return;
-  if (!('reprocessUpdates' in stage) || !stage.reprocessUpdates) return;
+  if (!("reprocessUpdates" in stage) || !stage.reprocessUpdates) return;
 
   // WebGL delivers text measurements between scene walks. The ordinary
   // microtask is too late to include this layout in that frame.
@@ -230,9 +230,9 @@ function buildFontTemplate() {
   const fs = Config.fontSettings;
   if (fs) {
     for (const key in fs) {
-      if (key === 'fontFamily') {
+      if (key === "fontFamily") {
         _fontFamilyIdx = tpl.length;
-        _fontFamilyWithWeight = `${fs.fontFamily}${fs.fontWeight || ''}`;
+        _fontFamilyWithWeight = `${fs.fontFamily}${fs.fontWeight || ""}`;
       }
       tpl.push([key, fs[key]]);
     }
@@ -241,22 +241,22 @@ function buildFontTemplate() {
 }
 
 const EFFECT_SHADER_KEYS = [
-  'border',
-  'borderTop',
-  'borderRight',
-  'borderBottom',
-  'borderLeft',
-  'shadow',
+  "border",
+  "borderTop",
+  "borderRight",
+  "borderBottom",
+  "borderLeft",
+  "shadow",
 ] as const satisfies ReadonlyArray<keyof StyleEffects>;
 
 const hasOwnProperty = Object.prototype.hasOwnProperty;
 
 // Handle individual border sides: transform width/w to bottom/left/right/top
 const borderSideMap: Record<string, string> = {
-  borderBottom: 'bottom',
-  borderLeft: 'left',
-  borderRight: 'right',
-  borderTop: 'top',
+  borderBottom: "bottom",
+  borderLeft: "left",
+  borderRight: "right",
+  borderTop: "top",
 };
 
 // The shader prop each key of a style object writes, per style prefix
@@ -273,7 +273,7 @@ const parseAndAssignShaderProps = (
   if (!obj) return;
 
   const side = borderSideMap[prefix];
-  const actualPrefix = side ? 'border' : prefix;
+  const actualPrefix = side ? "border" : prefix;
   let names = shaderPropNames[prefix];
   if (names === undefined) {
     names = Object.create(null) as Record<string, string>;
@@ -287,14 +287,14 @@ const parseAndAssignShaderProps = (
     if (!hasOwnProperty.call(obj, key)) continue;
     let name = names[key];
     if (name === undefined) {
-      let transformedKey = key === 'width' ? 'w' : key;
+      let transformedKey = key === "width" ? "w" : key;
 
       // If border side and key is width/w, transform to side (bottom/left/right/top)
-      if (side && transformedKey === 'w') {
+      if (side && transformedKey === "w") {
         transformedKey = side;
       }
 
-      name = actualPrefix + '-' + transformedKey;
+      name = actualPrefix + "-" + transformedKey;
       names[key] = name;
     }
     props[name] = obj[key];
@@ -314,7 +314,7 @@ const assignShaderProp = (
   value: unknown,
   props: Record<string, unknown>,
 ) => {
-  if (key === 'rounded' || typeof value === 'number') {
+  if (key === "rounded" || typeof value === "number") {
     props.radius = value;
   } else {
     parseAndAssignShaderProps(key, value as Record<string, unknown>, props);
@@ -325,18 +325,18 @@ const assignShaderProp = (
 const BORDER_FEATURE = 1;
 const SHADOW_FEATURE = 2;
 const ROUNDED_SHADER_TYPES = [
-  'rounded',
-  'roundedWithBorder',
-  'roundedWithShadow',
-  'roundedWithBorderWithShadow',
+  "rounded",
+  "roundedWithBorder",
+  "roundedWithShadow",
+  "roundedWithBorderWithShadow",
 ];
 
 const BORDER_WIDTH_KEYS = [
-  'border-w',
-  'border-top',
-  'border-right',
-  'border-bottom',
-  'border-left',
+  "border-w",
+  "border-top",
+  "border-right",
+  "border-bottom",
+  "border-left",
 ];
 
 // Whether a border width is above 0: read from `change` where it has the
@@ -373,86 +373,86 @@ export function convertToShader(
 }
 
 function getPropertyAlias(name: string) {
-  if (name === 'w') return 'width';
-  if (name === 'h') return 'height';
+  if (name === "w") return "width";
+  if (name === "h") return "height";
   return name;
 }
 
 const LightningRendererNumberProps = [
-  'alpha',
-  'color',
-  'colorTop',
-  'colorRight',
-  'colorLeft',
-  'colorBottom',
-  'colorTl',
-  'colorTr',
-  'colorBl',
-  'colorBr',
-  'h',
-  'fontSize',
-  'lineHeight',
-  'mount',
-  'mountX',
-  'mountY',
-  'pivot',
-  'pivotX',
-  'pivotY',
-  'rotation',
-  'scale',
-  'scaleX',
-  'scaleY',
-  'w',
-  'worldX',
-  'worldY',
-  'x',
-  'y',
-  'zIndex',
-  'zIndexLocked',
+  "alpha",
+  "color",
+  "colorTop",
+  "colorRight",
+  "colorLeft",
+  "colorBottom",
+  "colorTl",
+  "colorTr",
+  "colorBl",
+  "colorBr",
+  "h",
+  "fontSize",
+  "lineHeight",
+  "mount",
+  "mountX",
+  "mountY",
+  "pivot",
+  "pivotX",
+  "pivotY",
+  "rotation",
+  "scale",
+  "scaleX",
+  "scaleY",
+  "w",
+  "worldX",
+  "worldY",
+  "x",
+  "y",
+  "zIndex",
+  "zIndexLocked",
 ];
 
 const LightningRendererNonAnimatingProps = [
-  'absX',
-  'absY',
-  'atlasGroup',
-  'autosize',
-  'clipping',
-  'contain',
-  'componentName',
-  'componentLocation',
-  'data',
-  'destroyed',
-  'forceLoad',
-  'fontStretch',
-  'fontStyle',
-  'group',
-  'ignoreParentAlpha',
-  'imageType',
-  'letterSpacing',
-  'maxHeight',
-  'maxLines',
-  'maxWidth',
-  'offsetY',
-  'overflowSuffix',
-  'placeholderColor',
-  'preventCleanup',
-  'scrollable',
-  'scrollY',
-  'srcHeight',
-  'srcWidth',
-  'srcX',
-  'srcY',
-  'strictBounds',
-  'text',
-  'textAlign',
-  'textBaseline',
-  'textOverflow',
-  'texture',
-  'textureOptions',
-  'textRendererOverride',
-  'verticalAlign',
-  'wordBreak',
-  'wordWrap',
+  "absX",
+  "absY",
+  "atlasGroup",
+  "autosize",
+  "clipping",
+  "contain",
+  "componentName",
+  "componentLocation",
+  "data",
+  "destroyed",
+  "forceLoad",
+  "fontStretch",
+  "fontStyle",
+  "group",
+  "ignoreParentAlpha",
+  "imageType",
+  "letterSpacing",
+  "maxHeight",
+  "maxLines",
+  "maxWidth",
+  "offsetY",
+  "overflowSuffix",
+  "placeholderColor",
+  "preventCleanup",
+  "scrollable",
+  "scrollY",
+  "srcHeight",
+  "srcWidth",
+  "srcX",
+  "srcY",
+  "strictBounds",
+  "text",
+  "textAlign",
+  "textBaseline",
+  "textOverflow",
+  "texture",
+  "textureOptions",
+  "textRendererOverride",
+  "verticalAlign",
+  "wordBreak",
+  "wordWrap",
 ];
 
 declare global {
@@ -466,7 +466,7 @@ export type RendererNode = AddColorString<
   Partial<
     NewOmit<
       INode,
-      'parent' | 'shader' | 'src' | 'children' | 'id' | 'removeChild'
+      "parent" | "shader" | "src" | "children" | "id" | "removeChild"
     >
   >
 >;
@@ -502,9 +502,9 @@ export interface ElementNode extends RendererNode, FocusNode {
   _style?: Styles;
   _theme?: Styles;
   _lastAnyKeyPressTime?: number;
-  _type: 'element' | 'textNode';
+  _type: "element" | "textNode";
   _undoStyles?: string[];
-  _display?: 'flex' | 'block';
+  _display?: "flex" | "block";
   _onLayout?: (this: ElementNode, target: ElementNode) => void;
   _requiresLayout: boolean;
   /** @internal the focus manager's generation stamp for the focus-path diff */
@@ -546,7 +546,7 @@ export interface ElementNode extends RendererNode, FocusNode {
    *
    * @see https://solid-tv.github.io/solid/#/flow/layout?id=flex
    */
-  flexWrap?: 'nowrap' | 'wrap' | 'wrap-reverse';
+  flexWrap?: "nowrap" | "wrap" | "wrap-reverse";
   /**
    * Determines if an element is a flex item. If set to `false`, the element will be ignored by the flexbox layout.
    * @default false
@@ -626,13 +626,13 @@ export interface ElementNode extends RendererNode, FocusNode {
    *
    * @see https://solid-tv.github.io/solid/#/flow/layout?id=flex-properties
    */
-  alignItems?: 'flexStart' | 'flexEnd' | 'center';
+  alignItems?: "flexStart" | "flexEnd" | "center";
   /**
    * Aligns a flex item along the cross axis, overriding the `alignItems` value of the flex container.
    *
    * @see https://solid-tv.github.io/solid/#/flow/layout?id=flex-properties
    */
-  alignSelf?: 'flexStart' | 'flexEnd' | 'center';
+  alignSelf?: "flexStart" | "flexEnd" | "center";
   /**
    * The border style for all sides of the element. Takes an object with width and color properties.
    *
@@ -692,25 +692,25 @@ export interface ElementNode extends RendererNode, FocusNode {
    *
    * @see https://solid-tv.github.io/solid/#/flow/layout?id=flex
    */
-  direction?: 'ltr' | 'rtl';
+  direction?: "ltr" | "rtl";
   /**
    * Defines how the flex container's size is determined. 'contain' allows it to grow with its content, 'fixed' keeps it at its specified size.
    *
    * @see https://solid-tv.github.io/solid/#/flow/layout?id=flex
    */
-  flexBoundary?: 'contain' | 'fixed';
+  flexBoundary?: "contain" | "fixed";
   /**
    * Defines how the flex container's cross-axis size is determined. 'fixed' keeps it at its specified size. Default is 'contain'.
    *
    * @see https://solid-tv.github.io/solid/#/flow/layout?id=flex
    */
-  flexCrossBoundary?: 'fixed'; // default is contain
+  flexCrossBoundary?: "fixed"; // default is contain
   /**
    * Specifies the direction of the main axis for flex items.
    *
    * @see https://solid-tv.github.io/solid/#/flow/layout?id=flex
    */
-  flexDirection?: 'row' | 'column' | 'row-reverse' | 'column-reverse';
+  flexDirection?: "row" | "column" | "row-reverse" | "column-reverse";
   /**
    * The gap between flex items.
    *
@@ -735,12 +735,12 @@ export interface ElementNode extends RendererNode, FocusNode {
    * @see @see https://solid-tv.github.io/solid/#/flow/layout?id=flex
    */
   justifyContent?:
-    | 'flexStart'
-    | 'flexEnd'
-    | 'center'
-    | 'spaceBetween'
-    | 'spaceAround'
-    | 'spaceEvenly';
+    | "flexStart"
+    | "flexEnd"
+    | "center"
+    | "spaceBetween"
+    | "spaceAround"
+    | "spaceEvenly";
   /**
    * Applies a linear gradient effect to the element.
    *
@@ -945,7 +945,7 @@ export interface ElementNode extends RendererNode, FocusNode {
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 export class ElementNode {
   constructor(name: string) {
-    this._type = name === 'text' ? NodeType.TextNode : NodeType.Element;
+    this._type = name === "text" ? NodeType.TextNode : NodeType.Element;
     this.rendered = false;
     // initialize lng with standard properties for v8 optimization
     this.lng = {
@@ -1075,7 +1075,7 @@ export class ElementNode {
   set ref(ref) {
     if (ref === this._ref) return;
     this._ref = ref;
-    if (this.rendered && this.parent && typeof ref === 'function') ref(this);
+    if (this.rendered && this.parent && typeof ref === "function") ref(this);
   }
 
   get parent() {
@@ -1248,7 +1248,7 @@ export class ElementNode {
 
       // If the renderer doesn't support animateProp,
       // keep backwards compatible with LightningRenderer
-      if (!('animateProp' in this.lng)) {
+      if (!("animateProp" in this.lng)) {
         const animationController = this.animate(
           { [name]: value },
           animationSettings,
@@ -1292,7 +1292,7 @@ export class ElementNode {
     animationSettings?: AnimationSettings,
   ): IAnimationController {
     if (!this.rendered) {
-      if (isDev) console.log('NOT RENDERED! CANNOT ANIMATE');
+      if (isDev) console.log("NOT RENDERED! CANNOT ANIMATE");
       return { start: () => {} } as IAnimationController;
     }
     return (this.lng as IRendererNode).animate(
@@ -1358,7 +1358,7 @@ export class ElementNode {
           }
         } else {
           const focusedIndex =
-            typeof this.forwardFocus === 'number' ? this.forwardFocus : null;
+            typeof this.forwardFocus === "number" ? this.forwardFocus : null;
           const nodes = this.children;
           if (focusedIndex !== null && focusedIndex < nodes.length) {
             const child = nodes[focusedIndex];
@@ -1378,7 +1378,7 @@ export class ElementNode {
 
   _layoutOnLoad() {
     const handle = this.lng as IRendererNode;
-    handle.on('loaded', () => {
+    handle.on("loaded", () => {
       const parent = this.parent;
       if (
         !parent ||
@@ -1398,8 +1398,8 @@ export class ElementNode {
   getText(this: ElementText) {
     const len = this.children.length;
     if (len === 1) return this.children[0]!.text;
-    if (len === 0) return '';
-    let result = '';
+    if (len === 0) return "";
+    let result = "";
     for (let i = 0; i < len; i++) {
       result += this.children[i]!.text;
     }
@@ -1433,7 +1433,7 @@ export class ElementNode {
     if (isDev && this._style) {
       // Avoid processing style changes again
       console.warn(
-        'Style already set: https://solid-tv.github.io/solid/#/essentials/styling?id=style-patterns-to-avoid',
+        "Style already set: https://solid-tv.github.io/solid/#/essentials/styling?id=style-patterns-to-avoid",
       );
     }
 
@@ -1480,13 +1480,13 @@ export class ElementNode {
   }
 
   set src(src) {
-    if (typeof src === 'string') {
+    if (typeof src === "string") {
       this.lng.src = src;
       if (!this.color && this.rendered) {
         this.color = 0xffffffff;
       }
     } else {
-      if (typeof this.lng.src === 'string') this.lng.src = null;
+      if (typeof this.lng.src === "string") this.lng.src = null;
       this.color = 0x00000000;
     }
   }
@@ -1595,13 +1595,13 @@ export class ElementNode {
    * @default 'block'
    * @see https://solid-tv.github.io/solid/#/flow/layout?id=flex
    */
-  get display(): 'flex' | 'block' | undefined {
+  get display(): "flex" | "block" | undefined {
     return this._display;
   }
 
-  set display(v: 'flex' | 'block' | undefined) {
+  set display(v: "flex" | "block" | undefined) {
     this._display = v;
-    this._requiresLayout = v === 'flex' || this._onLayout !== undefined;
+    this._requiresLayout = v === "flex" || this._onLayout !== undefined;
   }
 
   /**
@@ -1619,7 +1619,7 @@ export class ElementNode {
     fn: ((this: ElementNode, target: ElementNode) => void) | undefined,
   ) {
     this._onLayout = fn;
-    this._requiresLayout = this._display === 'flex' || fn !== undefined;
+    this._requiresLayout = this._display === "flex" || fn !== undefined;
   }
 
   requiresLayout() {
@@ -1636,13 +1636,13 @@ export class ElementNode {
 
   updateLayout() {
     if (this.hasChildren) {
-      if (isDev) log('Layout: ', this);
+      if (isDev) log("Layout: ", this);
 
-      if (this.display === 'flex' && this.flexGrow && this.width === 0) {
+      if (this.display === "flex" && this.flexGrow && this.width === 0) {
         return;
       }
 
-      const flexChanged = this.display === 'flex' && calculateFlex(this);
+      const flexChanged = this.display === "flex" && calculateFlex(this);
       layoutQueue.delete(this);
       const onLayoutChanged =
         isFunction(this.onLayout) && this.onLayout.call(this, this);
@@ -1654,7 +1654,7 @@ export class ElementNode {
       if (this._containsFlexGrow === true) {
         // Need to reprocess children
         this.children.forEach((c) => {
-          if (c.display === 'flex' && isElementNode(c)) {
+          if (c.display === "flex" && isElementNode(c)) {
             // calculating directly to prevent infinite loops recalculating parents
             calculateFlex(c);
             isFunction(c.onLayout) && c.onLayout.call(c, c);
@@ -1666,13 +1666,13 @@ export class ElementNode {
   }
 
   _stateChanged() {
-    if (isDev) log('State Changed: ', this, this.states);
+    if (isDev) log("State Changed: ", this, this.states);
 
     if (isDev) {
       const div = (this.lng as IRendererNode)?.div;
       if (div) {
         if (this.states.length > 0) {
-          div.dataset.states = this.states.join(' ');
+          div.dataset.states = this.states.join(" ");
         } else {
           delete div.dataset.states;
         }
@@ -1709,7 +1709,7 @@ export class ElementNode {
 
           if (isDev) {
             if (fallbackValue === undefined) {
-              console.warn('fallback style key not found: ', styleKey);
+              console.warn("fallback style key not found: ", styleKey);
             }
           }
           stylesToUndo![styleKey] = fallbackValue;
@@ -1774,12 +1774,12 @@ export class ElementNode {
     const parent = this.parent;
 
     if (!parent) {
-      console.warn('Parent not set - no node created for: ', this);
+      console.warn("Parent not set - no node created for: ", this);
       return;
     }
 
     if (!parent.rendered) {
-      console.warn('Parent not rendered yet: ', this);
+      console.warn("Parent not rendered yet: ", this);
       return;
     }
 
@@ -1837,7 +1837,7 @@ export class ElementNode {
       if (tpl.length > 0) {
         const familyIdx = _fontFamilyIdx;
         const familyWithWeight =
-          textProps['fontWeight'] === undefined
+          textProps["fontWeight"] === undefined
             ? _fontFamilyWithWeight
             : undefined;
         for (let i = 0; i < tpl.length; i++) {
@@ -1854,15 +1854,15 @@ export class ElementNode {
       textProps.text = textProps.text || node.getText();
 
       if (textProps.textAlign && !textProps.contain) {
-        console.warn('Text align requires contain: ', node.getText());
+        console.warn("Text align requires contain: ", node.getText());
       }
 
       // contain is either width or both
       if (textProps.contain) {
-        if (textProps.contain === 'both') {
+        if (textProps.contain === "both") {
           textProps.maxWidth = textProps.maxWidth ?? textProps.w;
           textProps.maxHeight = textProps.maxHeight ?? textProps.h;
-        } else if (textProps.contain === 'width') {
+        } else if (textProps.contain === "width") {
           textProps.maxWidth = textProps.maxWidth ?? textProps.w;
         }
 
@@ -1875,7 +1875,7 @@ export class ElementNode {
             parentWidth - textProps.x! - (textProps.marginRight || 0);
         }
 
-        if (textProps.contain === 'both' && !textProps.maxHeight) {
+        if (textProps.contain === "both" && !textProps.maxHeight) {
           textProps.maxHeight =
             parentHeight - textProps.y! - (textProps.marginBottom || 0);
         } else if (textProps.maxLines === 1) {
@@ -1889,11 +1889,11 @@ export class ElementNode {
       // A built shader node (WebGL or the DOM renderer) always has a
       // `shaderType`; a raw StyleEffects props object never does. Only convert
       // the latter — a built shader is already ready to render.
-      if (SHADERS_ENABLED && props.shader && !('shaderType' in props.shader)) {
+      if (SHADERS_ENABLED && props.shader && !("shaderType" in props.shader)) {
         props.shader = Config.convertToShader(node, props.shader);
       }
 
-      if (isDev) log('Rendering: ', this, props);
+      if (isDev) log("Rendering: ", this, props);
 
       node.lng = renderer.createTextNode(
         props as Partial<ITextNodeProps> & Partial<IRendererTextNodeProps>,
@@ -1913,11 +1913,11 @@ export class ElementNode {
           // main axis) should default to 1 rather than filling its parent, so it
           // shrinks to fit content once layout runs.
           let flexFitsWidth = false;
-          if (node.display === 'flex') {
-            const flexDirection = node.flexDirection || 'row';
+          if (node.display === "flex") {
+            const flexDirection = node.flexDirection || "row";
             const isFlexRow =
-              flexDirection === 'row' || flexDirection === 'row-reverse';
-            flexFitsWidth = isFlexRow && node.flexBoundary !== 'fixed';
+              flexDirection === "row" || flexDirection === "row-reverse";
+            flexFitsWidth = isFlexRow && node.flexBoundary !== "fixed";
 
             // Every justify mode except flexStart positions children out of the
             // container's free space. Shrinking to fit leaves none, so fall back
@@ -1926,7 +1926,7 @@ export class ElementNode {
             if (
               flexFitsWidth &&
               node.justifyContent !== undefined &&
-              node.justifyContent !== 'flexStart'
+              node.justifyContent !== "flexStart"
             ) {
               if (node.flexBoundary === undefined) {
                 flexFitsWidth = false;
@@ -1959,11 +1959,11 @@ export class ElementNode {
         }
       }
 
-      if (SHADERS_ENABLED && props.shader && !('shaderType' in props.shader)) {
+      if (SHADERS_ENABLED && props.shader && !("shaderType" in props.shader)) {
         props.shader = Config.convertToShader(node, props.shader);
       }
 
-      if (isDev) log('Rendering: ', this, props);
+      if (isDev) log("Rendering: ", this, props);
 
       node.lng = renderer.createNode(
         props as Partial<INodeProps> & Partial<IRendererNodeProps>,
@@ -1991,7 +1991,7 @@ export class ElementNode {
     }
 
     const ref = this._ref;
-    if (typeof ref === 'function') ref(this);
+    if (typeof ref === "function") ref(this);
     this.onCreate?.(this);
     this.onRender?.(this);
 
@@ -2001,7 +2001,7 @@ export class ElementNode {
       for (const name in onEvent) {
         if (!hasOwnProperty.call(onEvent, name)) continue;
         const handler = onEvent[name as keyof OnEvent]!;
-        if (typeof node.lng.on === 'function') {
+        if (typeof node.lng.on === "function") {
           node.lng.on(name, (_inode, data) => handler.call(node, node, data));
         }
       }
@@ -2012,7 +2012,7 @@ export class ElementNode {
     if (isDev && div) {
       div.element = node;
       if (node._states && node._states.length > 0) {
-        div.dataset.states = node._states.join(' ');
+        div.dataset.states = node._states.join(" ");
       }
     }
 
@@ -2021,7 +2021,7 @@ export class ElementNode {
       const numChildren = node.children.length;
       for (let i = 0; i < numChildren; i++) {
         const c = node.children[i];
-        if (isDev) assertTruthy(c, 'Child is undefined');
+        if (isDev) assertTruthy(c, "Child is undefined");
         // Text elements sneak in from Solid creating tracked nodes
         if (isElementNode(c)) {
           c.render();
@@ -2074,13 +2074,13 @@ export function createRawShaderAccessor<T>(key: keyof StyleEffects) {
 
 export function shaderAccessor<T extends Record<string, any> | number>(
   key:
-    | 'border'
-    | 'shadow'
-    | 'rounded'
-    | 'borderBottom'
-    | 'borderLeft'
-    | 'borderRight'
-    | 'borderTop',
+    | "border"
+    | "shadow"
+    | "rounded"
+    | "borderBottom"
+    | "borderLeft"
+    | "borderRight"
+    | "borderTop",
 ) {
   return {
     set(this: ElementNode, value: T) {
@@ -2092,7 +2092,7 @@ export function shaderAccessor<T extends Record<string, any> | number>(
 
       if (this.lng.shader?.props) {
         target = this.lng.shader.props;
-        const transitionKey = key === 'rounded' ? 'borderRadius' : key;
+        const transitionKey = key === "rounded" ? "borderRadius" : key;
         if (
           this.transition &&
           (this.transition === true || this.transition[transitionKey])
@@ -2142,17 +2142,17 @@ if (isDev) {
 }
 
 Object.defineProperties(ElementNode.prototype, {
-  border: shaderAccessor<BorderStyle>('border'),
-  borderBottom: shaderAccessor<BorderStyle>('borderBottom'),
-  borderTop: shaderAccessor<BorderStyle>('borderTop'),
-  borderLeft: shaderAccessor<BorderStyle>('borderLeft'),
-  borderRight: shaderAccessor<BorderStyle>('borderRight'),
-  shadow: shaderAccessor<ShadowProps>('shadow'),
-  rounded: shaderAccessor<BorderRadius>('rounded'),
+  border: shaderAccessor<BorderStyle>("border"),
+  borderBottom: shaderAccessor<BorderStyle>("borderBottom"),
+  borderTop: shaderAccessor<BorderStyle>("borderTop"),
+  borderLeft: shaderAccessor<BorderStyle>("borderLeft"),
+  borderRight: shaderAccessor<BorderStyle>("borderRight"),
+  shadow: shaderAccessor<ShadowProps>("shadow"),
+  rounded: shaderAccessor<BorderRadius>("rounded"),
   // Alias for rounded
-  borderRadius: shaderAccessor<BorderRadius>('rounded'),
+  borderRadius: shaderAccessor<BorderRadius>("rounded"),
   linearGradient:
-    createRawShaderAccessor<LinearGradientProps>('linearGradient'),
+    createRawShaderAccessor<LinearGradientProps>("linearGradient"),
   radialGradient:
-    createRawShaderAccessor<RadialGradientProps>('radialGradient'),
+    createRawShaderAccessor<RadialGradientProps>("radialGradient"),
 });

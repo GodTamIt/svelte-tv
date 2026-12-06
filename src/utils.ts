@@ -2,13 +2,13 @@
 // Modified for Svelte TV.
 // Adapted from SolidTV for Svelte components.
 
-import { isInteger, type Styles } from './core/index.js';
+import { isInteger, type Styles } from "./core/index.js";
 
 const WEBGL_CONTEXT_IDS = [
-  'webgl2',
-  'webgl',
-  'experimental-webgl2',
-  'experimental-webgl',
+  "webgl2",
+  "webgl",
+  "experimental-webgl2",
+  "experimental-webgl",
 ];
 // WebGL support never changes during a page's lifetime, so each distinct id
 // list is probed exactly once and the result is cached forever. This is
@@ -22,23 +22,23 @@ const supportedWebglVersions = new Map<string, string[]>();
 /**
  * Converts a color string to a color number value.
  */
-export function hexColor(color: string | number = ''): number {
+export function hexColor(color: string | number = ""): number {
   if (isInteger(color)) {
     return color;
   }
 
-  if (typeof color === 'string') {
+  if (typeof color === "string") {
     // Renderer expects RGBA values
     let hex: string;
     if (color.charCodeAt(0) === 35 /* '#' */) {
-      hex = color.length === 7 ? color.slice(1) + 'ff' : color.slice(1);
+      hex = color.length === 7 ? color.slice(1) + "ff" : color.slice(1);
     } else if (
       color.charCodeAt(0) === 48 &&
       color.charCodeAt(1) === 120 /* '0x' */
     ) {
       hex = color.slice(2);
     } else {
-      hex = color.length === 6 ? color + 'ff' : color;
+      hex = color.length === 6 ? color + "ff" : color;
     }
     return parseInt(hex, 16);
   }
@@ -101,20 +101,20 @@ export function getWebglSupportedVersions(
   // Cache per distinct id list. The previous version only cached the default
   // list, so any caller passing its own array re-probed (and re-created a
   // context) on every call — see the comment on `supportedWebglVersions`.
-  const cacheKey = webglContextIds.join('|');
+  const cacheKey = webglContextIds.join("|");
   const cached = supportedWebglVersions.get(cacheKey);
   if (cached !== undefined) {
     return cached;
   }
 
-  if (typeof document === 'undefined') return [];
+  if (typeof document === "undefined") return [];
   // A canvas locks to its first context type; a successful WebGL2 probe says
   // nothing about WebGL1 on the same canvas. Release each probe immediately.
   const supports = webglContextIds.filter((id) => {
     try {
-      const context = document.createElement('canvas').getContext(id) as WebGLRenderingContext | null;
-      if (!context || typeof context.getParameter !== 'function') return false;
-      if (!context.isContextLost()) context.getExtension('WEBGL_lose_context')?.loseContext();
+      const context = document.createElement("canvas").getContext(id) as WebGLRenderingContext | null;
+      if (!context || typeof context.getParameter !== "function") return false;
+      if (!context.isContextLost()) context.getExtension("WEBGL_lose_context")?.loseContext();
       return true;
     } catch {
       return false;
@@ -127,14 +127,14 @@ export function getWebglSupportedVersions(
 }
 
 export const supportsWebGL = (webGLSupportedVersion: string[]): boolean =>
-  ['webgl', 'experimental-webgl', 'webgl2'].some((ver) =>
+  ["webgl", "experimental-webgl", "webgl2"].some((ver) =>
     webGLSupportedVersion.includes(ver),
   );
 
 export const supportsWebGL2 = (webGLSupportedVersion: string[]): boolean =>
-  webGLSupportedVersion.includes('webgl2');
+  webGLSupportedVersion.includes("webgl2");
 
 export const supportsOnlyWebGL2 = (webGLSupportedVersion: string[]): boolean =>
-  webGLSupportedVersion.includes('webgl2') &&
-  !webGLSupportedVersion.includes('webgl') &&
-  !webGLSupportedVersion.includes('experimental-webgl');
+  webGLSupportedVersion.includes("webgl2") &&
+  !webGLSupportedVersion.includes("webgl") &&
+  !webGLSupportedVersion.includes("experimental-webgl");

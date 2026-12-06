@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: BSD-2-Clause
 
-import type { FpsUpdatePayload } from '@solidtv/renderer';
-import { tick } from 'svelte';
-import { activeElement, Config, createRenderer, useFocusManager, type ElementNode, type NavigableElement } from 'svelte-tv';
-import App from './App.svelte';
+import type { FpsUpdatePayload } from "@solidtv/renderer";
+import { tick } from "svelte";
+import { activeElement, Config, createRenderer, useFocusManager, type ElementNode, type NavigableElement } from "svelte-tv";
+import App from "./App.svelte";
 
-type List = 'grid' | 'row';
+type List = "grid" | "row";
 
 const columns = 10;
 const lists = {
-  grid: { logicalItems: 2400, mountLimit: 90, key: 'ArrowDown', stride: columns, repeatMs: 12 },
-  row: { logicalItems: 1200, mountLimit: 11, key: 'ArrowRight', stride: 1, repeatMs: 16 },
+  grid: { logicalItems: 2400, mountLimit: 90, key: "ArrowDown", stride: columns, repeatMs: 12 },
+  row: { logicalItems: 1200, mountLimit: 11, key: "ArrowRight", stride: 1, repeatMs: 16 },
 };
 const keydowns = 96;
 const idleMs = 1000;
@@ -38,7 +38,7 @@ async function runPerf(textures: boolean) {
     clearColor: 0x07080bff,
     numImageWorkers: 0,
     fpsUpdateInterval: 500,
-  }, 'app');
+  }, "app");
   const stopKeys = useFocusManager();
   const publishFocus = Config.setActiveElement;
   let focusAt = 0;
@@ -50,24 +50,24 @@ async function runPerf(textures: boolean) {
   };
 
   try {
-    check('getCapabilities' in scene.renderer, 'Expected the WebGL renderer');
+    check("getCapabilities" in scene.renderer, "Expected the WebGL renderer");
     const renderer = scene.renderer;
     const capabilities = renderer.getCapabilities();
-    const canvas = document.querySelector('canvas');
-    check(canvas?.width === 1920 && canvas.height === 1080, 'Expected a 1920×1080 canvas');
-    const gl = capabilities.webGlVersion === 2 ? canvas.getContext('webgl2') : canvas.getContext('webgl');
-    check(gl && !gl.isContextLost(), 'Expected a live WebGL context');
-    const debug = gl.getExtension('WEBGL_debug_renderer_info');
+    const canvas = document.querySelector("canvas");
+    check(canvas?.width === 1920 && canvas.height === 1080, "Expected a 1920×1080 canvas");
+    const gl = capabilities.webGlVersion === 2 ? canvas.getContext("webgl2") : canvas.getContext("webgl");
+    check(gl && !gl.isContextLost(), "Expected a live WebGL context");
+    const debug = gl.getExtension("WEBGL_debug_renderer_info");
     const gpu = debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) as string : null;
 
     const nodes = {} as Record<List, NavigableElement>;
     const layouts = { grid: 0, row: 0 };
     const records = (name: List) => Array.from({ length: lists[name].logicalItems }, (_, index) => index);
-    const untilIdle = () => new Promise<void>(resolve => renderer.once('idle', () => resolve()));
+    const untilIdle = () => new Promise<void>(resolve => renderer.once("idle", () => resolve()));
     let frameCallbacks = 0;
     const samples: FpsUpdatePayload[] = [];
-    renderer.on('frameTick', () => frameCallbacks++);
-    renderer.on('fpsUpdate', (_target, sample: FpsUpdatePayload) => samples.push(sample));
+    renderer.on("frameTick", () => frameCallbacks++);
+    renderer.on("fpsUpdate", (_target, sample: FpsUpdatePayload) => samples.push(sample));
 
     function inspect(name: List, index: number, focused = true) {
       const node = nodes[name];
@@ -100,21 +100,21 @@ async function runPerf(textures: boolean) {
       // Relabeling queues the final sample. The next segment's first sample confirms delivery.
       const flushed = new Promise<void>(resolve => {
         function onSample(_target: unknown, sample: FpsUpdatePayload) {
-          if (sample.segment !== 'between') return;
-          renderer.off('fpsUpdate', onSample);
+          if (sample.segment !== "between") return;
+          renderer.off("fpsUpdate", onSample);
           resolve();
         }
-        renderer.on('fpsUpdate', onSample);
+        renderer.on("fpsUpdate", onSample);
       });
-      renderer.setTelemetrySegment('between');
+      renderer.setTelemetrySegment("between");
       await flushed;
       const segment = samples.filter(sample => sample.segment === name);
-      const sum = (key: 'renderedFrames' | 'idleTicks' | 'animatedFrames' | 'animatedMs' | 'uploadedTextures') =>
+      const sum = (key: "renderedFrames" | "idleTicks" | "animatedFrames" | "animatedMs" | "uploadedTextures") =>
         segment.reduce((total, sample) => total + sample[key], 0);
-      const renderedFrames = sum('renderedFrames');
-      const undrawnTicks = sum('idleTicks');
+      const renderedFrames = sum("renderedFrames");
+      const undrawnTicks = sum("idleTicks");
       check(callbacks === renderedFrames + undrawnTicks, `${name}: frame callbacks and telemetry disagree`);
-      const animatedMs = sum('animatedMs');
+      const animatedMs = sum("animatedMs");
       const lastDraw = segment.filter(sample => sample.renderedFrames > 0).at(-1);
       return {
         elapsedMs,
@@ -123,11 +123,11 @@ async function runPerf(textures: boolean) {
         callbacksPerSecond: callbacks * 1000 / elapsedMs,
         renderedFrames,
         undrawnTicks,
-        animatedFrames: sum('animatedFrames'),
-        animatedFps: animatedMs > 0 ? sum('animatedFrames') * 1000 / animatedMs : null,
+        animatedFrames: sum("animatedFrames"),
+        animatedFps: animatedMs > 0 ? sum("animatedFrames") * 1000 / animatedMs : null,
         layoutCallbacks,
         lastDraw: lastDraw ? { quads: lastDraw.quads, renderOps: lastDraw.renderOps } : null,
-        uploadedTextures: sum('uploadedTextures'),
+        uploadedTextures: sum("uploadedTextures"),
         textureMemory: { start: startMemory, end: endMemory },
       };
     }
@@ -136,7 +136,7 @@ async function runPerf(textures: boolean) {
       const { key, stride, repeatMs } = lists[name];
       const node = nodes[name];
       const startTile = node.children[0];
-      const startPosition = name === 'grid' ? node.y : node.x;
+      const startPosition = name === "grid" ? node.y : node.x;
       let maxMounted = inspect(name, 0);
       let handledKeydowns = 0;
       let handledRepeats = 0;
@@ -146,7 +146,7 @@ async function runPerf(textures: boolean) {
       for (let i = 0; i < keydowns; i++) {
         const due = start + i * repeatMs;
         await wait(Math.max(0, Math.ceil(due - performance.now())));
-        const event = new KeyboardEvent('keydown', { key, repeat: i > 0, bubbles: true, cancelable: true });
+        const event = new KeyboardEvent("keydown", { key, repeat: i > 0, bubbles: true, cancelable: true });
         const previousChanges = focusChanges;
         const dispatched = performance.now();
         document.dispatchEvent(event);
@@ -160,12 +160,12 @@ async function runPerf(textures: boolean) {
         focusLatencyMs.push(focusAt - dispatched);
         maxMounted = Math.max(maxMounted, inspect(name, (i + 1) * stride));
       }
-      document.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true }));
+      document.dispatchEvent(new KeyboardEvent("keyup", { key, bubbles: true }));
       check(handledKeydowns === keydowns && handledRepeats === keydowns - 1, `${name}: expected all keydowns to be handled`);
       check(node.children[0] !== startTile, `${name}: expected the mounted window to advance`);
       await untilIdle();
-      const finalPosition = name === 'grid' ? node.y : node.x;
-      if (name === 'row') check(finalPosition < startPosition, 'row: expected horizontal scrolling');
+      const finalPosition = name === "grid" ? node.y : node.x;
+      if (name === "row") check(finalPosition < startPosition, "row: expected horizontal scrolling");
       return {
         key, repeatMs, scheduledKeydowns: keydowns, scheduledRepeats: keydowns - 1, handledKeydowns, handledRepeats,
         dispatchDelayMs: distribution(dispatchDelayMs), focusLatencyMs: distribution(focusLatencyMs),
@@ -175,7 +175,7 @@ async function runPerf(textures: boolean) {
 
     const ready = untilIdle();
     scene.render(App, {
-      columns, gridItems: records('grid'), rowItems: records('row'), textures,
+      columns, gridItems: records("grid"), rowItems: records("row"), textures,
       refs: {
         grid: node => { nodes.grid = node as NavigableElement; },
         row: node => { nodes.row = node as NavigableElement; },
@@ -183,28 +183,28 @@ async function runPerf(textures: boolean) {
       onLayout: name => layouts[name]++,
     });
     await tick();
-    if (textures) check(scene.rootNode.searchChildrenById('texture-control')?.src, 'Expected mounted texture control');
-    await focusList('grid');
+    if (textures) check(scene.rootNode.searchChildrenById("texture-control")?.src, "Expected mounted texture control");
+    await focusList("grid");
     await ready;
 
-    const idle = await measure('idle', async () => {
+    const idle = await measure("idle", async () => {
       const startChanges = focusChanges;
       await wait(idleMs);
-      check(focusChanges === startChanges, 'idle: unexpected focus change');
-      return { requestedMs: idleMs, mounted: { grid: inspect('grid', 0), row: inspect('row', 0, false) } };
+      check(focusChanges === startChanges, "idle: unexpected focus change");
+      return { requestedMs: idleMs, mounted: { grid: inspect("grid", 0), row: inspect("row", 0, false) } };
     });
-    if (!textures) check(idle.frameCallbacks === 0 && idle.renderedFrames === 0, 'idle: settled flat scene ran a frame');
-    const grid = await measure('grid', () => repeat('grid'));
+    if (!textures) check(idle.frameCallbacks === 0 && idle.renderedFrames === 0, "idle: settled flat scene ran a frame");
+    const grid = await measure("grid", () => repeat("grid"));
     const rowReady = untilIdle();
-    await focusList('row');
+    await focusList("row");
     await rowReady;
-    const row = await measure('row', () => repeat('row'));
-    check(!gl.isContextLost(), 'WebGL context was lost during the benchmark');
-    check(grid.lastDraw?.quads && row.lastDraw?.quads, 'Expected both active cases to draw scene quads');
+    const row = await measure("row", () => repeat("row"));
+    check(!gl.isContextLost(), "WebGL context was lost during the benchmark");
+    check(grid.lastDraw?.quads && row.lastDraw?.quads, "Expected both active cases to draw scene quads");
     const textureProbe = textures ? {
       uploadAttempts: samples.reduce((total, sample) => total + sample.uploadedTextures, 0),
     } : null;
-    if (textureProbe) check(textureProbe.uploadAttempts > 0, 'Expected the texture probe to exercise renderer uploads');
+    if (textureProbe) check(textureProbe.uploadAttempts > 0, "Expected the texture probe to exercise renderer uploads");
     return { gpu, capabilities, lists, cases: { idle, grid, row }, textureProbe };
   } finally {
     Config.setActiveElement = publishFocus;

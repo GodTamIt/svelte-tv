@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: BSD-2-Clause
 
-import { flushSync } from 'svelte';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ElementNode } from '../../src/core/elementNode.js';
-import type { KeyHandler } from '../../src/core/focusKeyTypes.js';
-import { createRenderer, getRootNode } from '../../src/mount.js';
-import renderer from 'svelte-tv/renderer';
-import Scene from './Scene.svelte';
+import { flushSync } from "svelte";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ElementNode } from "../../src/core/elementNode.js";
+import type { KeyHandler } from "../../src/core/focusKeyTypes.js";
+import { createRenderer, getRootNode } from "../../src/mount.js";
+import renderer from "svelte-tv/renderer";
+import Scene from "./Scene.svelte";
 
-vi.mock('@solidtv/renderer', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@solidtv/renderer')>();
+vi.mock("@solidtv/renderer", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@solidtv/renderer")>();
 
   class SceneNode {
     children: SceneNode[] = [];
@@ -61,8 +61,8 @@ afterEach(async () => {
   scene = undefined;
 });
 
-describe('Svelte scene renderer', () => {
-  it('mounts wrappers, forwards props and refs, and keeps keyed scene and draw order in sync', async () => {
+describe("Svelte scene renderer", () => {
+  it("mounts wrappers, forwards props and refs, and keeps keyed scene and draw order in sync", async () => {
     const onNative = vi.fn(function (this: ElementNode) { return true; });
     const onView = vi.fn(function (this: ElementNode) { return false; });
     const onText = vi.fn();
@@ -76,32 +76,32 @@ describe('Svelte scene renderer', () => {
     expect(app.ref()).toBe(view);
     expect(view.w).toBe(120);
     expect(view.h).toBe(72);
-    expect(ids(scene.rootNode)).toEqual(['wrapper']);
-    expect(ids(view)).toEqual(['native', 'a', 'b', 'c', 'caption', 'explicit']);
+    expect(ids(scene.rootNode)).toEqual(["wrapper"]);
+    expect(ids(view)).toEqual(["native", "a", "b", "c", "caption", "explicit"]);
     const [native, a, b, c, text, explicit] = view.children as ElementNode[];
     expect(onText).toHaveBeenCalledExactlyOnceWith(text);
-    expect(text.text).toBe('before first!');
-    expect(explicit.text).toBe('first');
-    expect(renderer.getAttribute(view, 'width')).toBe('120');
+    expect(text.text).toBe("before first!");
+    expect(explicit.text).toBe("first");
+    expect(renderer.getAttribute(view, "width")).toBe("120");
 
-    const event = { key: 'Enter' } as KeyboardEvent;
-    expect((native.onEnter as KeyHandler).call(native, event, native, a, 'Enter')).toBe(true);
-    expect(onNative).toHaveBeenCalledExactlyOnceWith(event, native, a, 'Enter');
+    const event = { key: "Enter" } as KeyboardEvent;
+    expect((native.onEnter as KeyHandler).call(native, event, native, a, "Enter")).toBe(true);
+    expect(onNative).toHaveBeenCalledExactlyOnceWith(event, native, a, "Enter");
     expect(onNative.mock.contexts[0]).toBe(native);
     expect((view.onEnter as KeyHandler).call(view, event, view, a)).toBe(false);
     expect(onView).toHaveBeenCalledExactlyOnceWith(event, view, a);
     expect(onView.mock.contexts[0]).toBe(view);
 
-    flushSync(() => app.update(['c', 'd', 'a'], 'second'));
-    expect(ids(view)).toEqual(['native', 'c', 'd', 'a', 'caption', 'explicit']);
+    flushSync(() => app.update(["c", "d", "a"], "second"));
+    expect(ids(view)).toEqual(["native", "c", "d", "a", "caption", "explicit"]);
     expect(view.children[1]).toBe(c);
     expect(view.children[3]).toBe(a);
     expect(renderer.getParent(b)).toBeNull();
     expect(b.parent).toBeUndefined();
-    expect(renderer.hasAttribute(view, 'width')).toBe(false);
-    expect(renderer.getAttribute(view, 'width')).toBeNull();
-    expect(text.text).toBe('before second');
-    expect(explicit.text).toBe('second');
+    expect(renderer.hasAttribute(view, "width")).toBe(false);
+    expect(renderer.getAttribute(view, "width")).toBeNull();
+    expect(text.text).toBe("before second");
+    expect(explicit.text).toBe("second");
     await Promise.resolve();
     expect(b.destroyed).toBe(true);
     expect((view.lng as { children: unknown[] }).children).toEqual(view.children.map((child) => child.lng));
@@ -112,13 +112,13 @@ describe('Svelte scene renderer', () => {
     expect(app.ref()).toBeUndefined();
   });
 
-  it('moves a same-tick reattachment to the end of the draw order without recreating it', async () => {
+  it("moves a same-tick reattachment to the end of the draw order without recreating it", async () => {
     scene = createRenderer({});
-    const parent = renderer.createElement('view');
-    const a = renderer.createElement('view');
-    const b = renderer.createElement('view');
-    const anchor = renderer.createComment('end');
-    parent.display = 'flex';
+    const parent = renderer.createElement("view");
+    const a = renderer.createElement("view");
+    const b = renderer.createElement("view");
+    const anchor = renderer.createComment("end");
+    parent.display = "flex";
     a.w = b.w = 20;
     a.h = b.h = 10;
     const onCreate = a.onCreate = vi.fn();
@@ -149,12 +149,12 @@ describe('Svelte scene renderer', () => {
     expect(onRender).toHaveBeenCalledTimes(2);
   });
 
-  it('drains fragments and keeps logical anchors out of navigation', () => {
-    const parent = renderer.createElement('view');
-    const first = renderer.createElement('view');
+  it("drains fragments and keeps logical anchors out of navigation", () => {
+    const parent = renderer.createElement("view");
+    const first = renderer.createElement("view");
     const fragment = renderer.createFragment();
-    const comment = renderer.createComment('anchor');
-    const second = renderer.createElement('view');
+    const comment = renderer.createComment("anchor");
+    const second = renderer.createElement("view");
     renderer.insert(fragment, comment, null);
     renderer.insert(fragment, second, null);
     renderer.insert(parent, first, null);
@@ -171,15 +171,15 @@ describe('Svelte scene renderer', () => {
     expect(renderer.getParent(comment)).toBeNull();
   });
 
-  it('drains a large fragment before an end anchor without per-child source shifts or anchor searches', () => {
+  it("drains a large fragment before an end anchor without per-child source shifts or anchor searches", () => {
     const parent = renderer.createFragment();
     const fragment = renderer.createFragment();
-    const anchor = renderer.createComment('end');
-    const nodes = Array.from({ length: 1000 }, () => renderer.createComment(''));
+    const anchor = renderer.createComment("end");
+    const nodes = Array.from({ length: 1000 }, () => renderer.createComment(""));
     for (const node of nodes) renderer.insert(fragment, node, null);
     renderer.insert(parent, anchor, null);
-    const sourceSplice = vi.spyOn(fragment.children, 'splice');
-    const findAnchor = vi.spyOn(parent.children, 'indexOf');
+    const sourceSplice = vi.spyOn(fragment.children, "splice");
+    const findAnchor = vi.spyOn(parent.children, "indexOf");
 
     renderer.insert(parent, fragment, anchor);
 
@@ -191,43 +191,43 @@ describe('Svelte scene renderer', () => {
     expect(renderer.getNextSibling(nodes[nodes.length - 1]!)).toBe(anchor);
   });
 
-  it('drains text fragments without including their comments in the rendered text', () => {
-    const parent = renderer.createElement('text');
+  it("drains text fragments without including their comments in the rendered text", () => {
+    const parent = renderer.createElement("text");
     const fragment = renderer.createFragment();
-    const a = renderer.createText('a');
-    const b = renderer.createText('b');
-    const anchor = renderer.createText('c');
+    const a = renderer.createText("a");
+    const b = renderer.createText("b");
+    const anchor = renderer.createText("c");
     renderer.insert(parent, anchor, null);
     renderer.insert(fragment, a, null);
-    renderer.insert(fragment, renderer.createComment('anchor'), null);
+    renderer.insert(fragment, renderer.createComment("anchor"), null);
     renderer.insert(fragment, b, null);
     renderer.insert(parent, fragment, anchor);
 
     expect(parent.children).toEqual([a, b, anchor]);
-    expect(parent.text).toBe('abc');
-    renderer.setText(b, 'B');
-    expect(parent.text).toBe('aBc');
+    expect(parent.text).toBe("abc");
+    renderer.setText(b, "B");
+    expect(parent.text).toBe("aBc");
   });
 
-  it('removes only the registered listener and restores the underlying scene handler', () => {
-    const node = renderer.createElement('view');
+  it("removes only the registered listener and restores the underlying scene handler", () => {
+    const node = renderer.createElement("view");
     const original = vi.fn(() => false);
     const added = vi.fn(() => true);
-    renderer.setAttribute(node, 'onEnter', original);
-    renderer.addEventListener(node, 'Enter', added);
+    renderer.setAttribute(node, "onEnter", original);
+    renderer.addEventListener(node, "Enter", added);
     expect((node.onEnter as () => unknown)()).toBe(true);
     expect(original).toHaveBeenCalledOnce();
     expect(added).toHaveBeenCalledOnce();
-    renderer.removeEventListener(node, 'Enter', added);
+    renderer.removeEventListener(node, "Enter", added);
     expect(node.onEnter).toBe(original);
   });
 
-  it('prevents a second scene until asynchronous teardown finishes', async () => {
+  it("prevents a second scene until asynchronous teardown finishes", async () => {
     scene = createRenderer({});
-    expect(() => createRenderer({})).toThrow('Destroy the active scene');
+    expect(() => createRenderer({})).toThrow("Destroy the active scene");
     const disposed = scene.destroy();
     expect(scene.destroy()).toBe(disposed);
-    expect(() => createRenderer({})).toThrow('Destroy the active scene');
+    expect(() => createRenderer({})).toThrow("Destroy the active scene");
     await disposed;
     scene = createRenderer({});
     expect(getRootNode()).toBe(scene.rootNode);

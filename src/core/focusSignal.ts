@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-2-Clause AND Apache-2.0
 // Modified for Svelte TV.
 
-import { createSubscriber } from 'svelte/reactivity';
+import { createSubscriber } from "svelte/reactivity";
 
 export function createFocusSignal<T>(value: T) {
   let notify: (() => void) | undefined;

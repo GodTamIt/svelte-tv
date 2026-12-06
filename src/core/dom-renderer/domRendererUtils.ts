@@ -2,10 +2,10 @@
 // Modified for Svelte TV.
 
 // Utilities extracted from domRenderer.ts for clarity
-import * as lng from '@solidtv/renderer';
-import { Config } from '../config.js';
-import { DOMNode } from './domRenderer.js';
-import { isFunction } from '../utils.js';
+import * as lng from "@solidtv/renderer";
+import { Config } from "../config.js";
+import { DOMNode } from "./domRenderer.js";
+import { isFunction } from "../utils.js";
 
 // #region Color & Gradient Utils
 
@@ -13,11 +13,11 @@ export const colorToRgba = (c: number) =>
   `rgba(${(c >> 24) & 0xff},${(c >> 16) & 0xff},${(c >> 8) & 0xff},${(c & 0xff) / 255})`;
 
 export function buildGradientStops(colors: number[], stops?: number[]): string {
-  if (!Array.isArray(colors) || colors.length === 0) return '';
+  if (!Array.isArray(colors) || colors.length === 0) return "";
   const positions: number[] = [];
   if (Array.isArray(stops) && stops.length === colors.length) {
     for (const v of stops) {
-      if (typeof v !== 'number' || !isFinite(v)) {
+      if (typeof v !== "number" || !isFinite(v)) {
         positions.push(0);
         continue;
       }
@@ -38,7 +38,7 @@ export function buildGradientStops(colors: number[], stops?: number[]): string {
   }
   return colors
     .map((color, idx) => `${colorToRgba(color)} ${positions[idx]!.toFixed(2)}%`)
-    .join(', ');
+    .join(", ");
 }
 
 export function getNodeLineHeight(props: {
@@ -66,23 +66,23 @@ export function computeLegacyObjectFit(
   const containerH = node.props.h || img.naturalHeight;
   const naturalW = img.naturalWidth || 1;
   const naturalH = img.naturalHeight || 1;
-  const fitType = resizeMode?.type || (srcPos ? 'none' : 'fill');
+  const fitType = resizeMode?.type || (srcPos ? "none" : "fill");
   let drawW = naturalW;
   let drawH = naturalH;
   switch (fitType) {
-    case 'cover': {
+    case "cover": {
       const scale = Math.max(containerW / naturalW, containerH / naturalH);
       drawW = naturalW * scale;
       drawH = naturalH * scale;
       break;
     }
-    case 'contain': {
+    case "contain": {
       const scale = Math.min(containerW / naturalW, containerH / naturalH);
       drawW = naturalW * scale;
       drawH = naturalH * scale;
       break;
     }
-    case 'fill': {
+    case "fill": {
       drawW = containerW;
       drawH = containerH;
       break;
@@ -95,27 +95,27 @@ export function computeLegacyObjectFit(
     offsetY = -srcPos.y;
   }
   const styleParts = [
-    'position: absolute',
+    "position: absolute",
     `width: ${Math.round(drawW)}px`,
     `height: ${Math.round(drawH)}px`,
     `left: ${Math.round(offsetX)}px`,
     `top: ${Math.round(offsetY)}px`,
-    'display: block',
-    'pointer-events: none',
+    "display: block",
+    "pointer-events: none",
   ];
-  img.style.removeProperty('object-fit');
-  img.style.removeProperty('object-position');
-  if (resizeMode?.type === 'none') {
+  img.style.removeProperty("object-fit");
+  img.style.removeProperty("object-position");
+  if (resizeMode?.type === "none") {
     styleParts[1] = `width: ${naturalW}px`;
     styleParts[2] = `height: ${naturalH}px`;
   }
-  img.setAttribute('style', styleParts.join('; ') + ';');
+  img.setAttribute("style", styleParts.join("; ") + ";");
 }
 
 export function applySubTextureScaling(
   node: DOMNode,
   img: HTMLImageElement,
-  srcPos: InstanceType<lng.TextureMap['SubTexture']>['props'] | null,
+  srcPos: InstanceType<lng.TextureMap["SubTexture"]>["props"] | null,
 ) {
   if (!srcPos) return;
   const regionW = node.props.srcWidth ?? srcPos.w;
@@ -127,32 +127,32 @@ export function applySubTextureScaling(
   const naturalH = img.naturalHeight || regionH;
   const scaleX = targetW / regionW;
   const scaleY = targetH / regionH;
-  img.style.width = naturalW + 'px';
-  img.style.height = naturalH + 'px';
-  img.style.objectFit = 'none';
-  img.style.objectPosition = '0 0';
-  img.style.transformOrigin = '0 0';
+  img.style.width = naturalW + "px";
+  img.style.height = naturalH + "px";
+  img.style.objectFit = "none";
+  img.style.objectPosition = "0 0";
+  img.style.transformOrigin = "0 0";
   const translateX = Math.round(-srcPos.x * scaleX);
   const translateY = Math.round(-srcPos.y * scaleY);
   img.style.transform = `translate(${translateX}px, ${translateY}px) scale(${scaleX}, ${scaleY})`;
-  img.style.setProperty('-webkit-transform', img.style.transform);
+  img.style.setProperty("-webkit-transform", img.style.transform);
   if (node.divBg) {
     const styleEl = node.divBg.style;
     if (
       styleEl.maskImage ||
       styleEl.webkitMaskImage ||
-      /mask-image:/.test(node.divBg.getAttribute('style') || '')
+      /mask-image:/.test(node.divBg.getAttribute("style") || "")
     ) {
-      img.style.display = 'none';
+      img.style.display = "none";
       const maskW = Math.round(naturalW * scaleX);
       const maskH = Math.round(naturalH * scaleY);
       const maskPosX = translateX;
       const maskPosY = translateY;
-      styleEl.setProperty?.('mask-size', `${maskW}px ${maskH}px`);
-      styleEl.setProperty?.('mask-position', `${maskPosX}px ${maskPosY}px`);
-      styleEl.setProperty?.('-webkit-mask-size', `${maskW}px ${maskH}px`);
+      styleEl.setProperty?.("mask-size", `${maskW}px ${maskH}px`);
+      styleEl.setProperty?.("mask-position", `${maskPosX}px ${maskPosY}px`);
+      styleEl.setProperty?.("-webkit-mask-size", `${maskW}px ${maskH}px`);
       styleEl.setProperty?.(
-        '-webkit-mask-position',
+        "-webkit-mask-position",
         `${maskPosX}px ${maskPosY}px`,
       );
     }
@@ -167,14 +167,14 @@ export function applyEasing(
   }
 
   switch (easing) {
-    case 'linear':
+    case "linear":
     default:
       return progress;
-    case 'ease-in':
+    case "ease-in":
       return progress * progress;
-    case 'ease-out':
+    case "ease-out":
       return progress * (2 - progress);
-    case 'ease-in-out':
+    case "ease-in-out":
       return progress < 0.5
         ? 2 * progress * progress
         : -1 + (4 - 2 * progress) * progress;
@@ -200,13 +200,13 @@ export function interpolateProp(
   end: number,
   t: number,
 ): number {
-  return name.startsWith('color')
+  return name.startsWith("color")
     ? interpolateColor(start, end, t)
     : interpolate(start, end, t);
 }
 
 export function compactString(input: string): string {
-  return input.replace(/\s*\n\s*/g, ' ');
+  return input.replace(/\s*\n\s*/g, " ");
 }
 
 // #region Renderer State Utils

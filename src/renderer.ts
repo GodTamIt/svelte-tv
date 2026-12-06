@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: BSD-2-Clause
 
-import { createRenderer } from 'svelte/renderer';
-import type { INode } from '@solidtv/renderer';
-import { ElementNode, enqueueDelete } from './core/elementNode.js';
-import { TextNode } from './core/nodeTypes.js';
-import { isElementText } from './core/utils.js';
-import type { DOMNode } from './core/dom-renderer/domRenderer.js';
-import type {} from './elements.js';
+import { createRenderer } from "svelte/renderer";
+import type { INode } from "@solidtv/renderer";
+import { ElementNode, enqueueDelete } from "./core/elementNode.js";
+import { TextNode } from "./core/nodeTypes.js";
+import { isElementText } from "./core/utils.js";
+import type { DOMNode } from "./core/dom-renderer/domRenderer.js";
+import type {} from "./elements.js";
 
 type SceneChild = ElementNode | TextNode | SceneComment;
 type SceneParent = ElementNode | SceneFragment;
@@ -40,14 +40,14 @@ function participates(parent: ElementNode, child: SceneChild): child is ElementN
 
 function updateText(node: ElementNode) {
   if (isElementText(node)) {
-    const explicit = attributes.get(node)?.get('text');
+    const explicit = attributes.get(node)?.get("text");
     node.text = explicit == null ? node.getText() : String(explicit);
   }
 }
 
 function reorderRendered(parent: ElementNode, node: ElementNode, before: ElementNode | null) {
   const host = parent.lng;
-  if ('insertBefore' in host && typeof host.insertBefore === 'function') {
+  if ("insertBefore" in host && typeof host.insertBefore === "function") {
     host.insertBefore(node.lng as INode, before ? before.lng as INode : null);
   } else {
     const div = (node.lng as DOMNode).div;
@@ -57,7 +57,7 @@ function reorderRendered(parent: ElementNode, node: ElementNode, before: Element
 }
 
 function insert(parent: SceneParent, node: SceneChild | SceneFragment, anchor: SceneChild | null) {
-  if ('children' in node && !(node instanceof ElementNode)) {
+  if ("children" in node && !(node instanceof ElementNode)) {
     if (node === parent) return;
     const pending = node.children;
     node.children = [];
@@ -144,24 +144,24 @@ function writeProperty(node: ElementNode, key: string, value: unknown) {
 }
 
 function handlerKey(type: string, options?: boolean | { capture?: boolean }) {
-  const capture = typeof options === 'boolean' ? options : options?.capture;
-  return (capture ? 'onCapture' : 'on') + type.charAt(0).toUpperCase() + type.slice(1);
+  const capture = typeof options === "boolean" ? options : options?.capture;
+  return (capture ? "onCapture" : "on") + type.charAt(0).toUpperCase() + type.slice(1);
 }
 
 function removeAttribute(node: ElementNode, key: string) {
-  if (key === '_sceneProps') {
+  if (key === "_sceneProps") {
     setSceneProps(node, {});
     return;
   }
   if (!attributes.get(node)?.delete(key)) return;
-  if (key === 'text' && isElementText(node)) updateText(node);
-  else if (key === 'effects' || key === '__proto__') return;
-  else if (key === 'states') writeProperty(node, key, []);
+  if (key === "text" && isElementText(node)) updateText(node);
+  else if (key === "effects" || key === "__proto__") return;
+  else if (key === "states") writeProperty(node, key, []);
   else writeProperty(node, key, undefined);
 }
 
 function setAttribute(node: ElementNode, key: string, value: unknown) {
-  if (key === '_sceneProps') {
+  if (key === "_sceneProps") {
     setSceneProps(node, value as Record<string, unknown>);
     return;
   }
@@ -172,7 +172,7 @@ function setAttribute(node: ElementNode, key: string, value: unknown) {
   let props = attributes.get(node);
   if (!props) attributes.set(node, props = new Map());
   props.set(key, value);
-  if (key === '__proto__' || (key === 'style' && typeof value === 'string')) return;
+  if (key === "__proto__" || (key === "style" && typeof value === "string")) return;
   writeProperty(node, key, value);
 }
 
@@ -185,7 +185,7 @@ function setSceneProps(node: ElementNode, next: Record<string, unknown>) {
     }
   }
   for (const key of Object.keys(next)) {
-    if (key !== '_sceneProps' && !Object.is(previous?.[key], next[key])) {
+    if (key !== "_sceneProps" && !Object.is(previous?.[key], next[key])) {
       setAttribute(node, key, next[key]);
     }
   }
@@ -198,9 +198,9 @@ export default createRenderer<SceneNodes>({
   createText: (data) => new TextNode(data),
   createComment: (data) => ({ data }),
   getNodeType(node) {
-    if (node instanceof ElementNode) return 'element';
-    if (node instanceof TextNode) return 'text';
-    return 'children' in node ? 'fragment' : 'comment';
+    if (node instanceof ElementNode) return "element";
+    if (node instanceof TextNode) return "text";
+    return "children" in node ? "fragment" : "comment";
   },
   getText: (node) => node instanceof TextNode ? node.text : node.data,
   setText(node, text) {
@@ -239,7 +239,7 @@ export default createRenderer<SceneNodes>({
       events.set(key, entry = slot);
       target[key] = function (this: ElementNode, ...args: unknown[]) {
         let result: unknown;
-        if (typeof slot.property === 'function') {
+        if (typeof slot.property === "function") {
           result = slot.property.apply(this, args);
           if (result === true) return result;
         }

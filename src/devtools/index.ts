@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: BSD-2-Clause
 
-import { activeElement } from '../core/activeElement.js';
-import type { ElementNode } from '../core/elementNode.js';
-import { focusPath, getFocusHistory } from '../core/focusManager.js';
-import type { ElementText } from '../core/intrinsicTypes.js';
-import { NodeType, type TextNode } from '../core/nodeTypes.js';
-import { isElementNode } from '../core/utils.js';
+import { activeElement } from "../core/activeElement.js";
+import type { ElementNode } from "../core/elementNode.js";
+import { focusPath, getFocusHistory } from "../core/focusManager.js";
+import type { ElementText } from "../core/intrinsicTypes.js";
+import { NodeType, type TextNode } from "../core/nodeTypes.js";
+import { isElementNode } from "../core/utils.js";
 
 type SceneNode = ElementNode | ElementText;
 
 export interface SceneNodeLabel {
-  kind: 'view' | 'text';
+  kind: "view" | "text";
   id: string | null;
   componentName: string | null;
   componentLocation: string | null;
@@ -19,7 +19,7 @@ export interface SceneNodeLabel {
 export interface FocusNodeSnapshot extends SceneNodeLabel {
   states: string[];
   selected: number | null;
-  forwardFocus: number | 'handler' | null;
+  forwardFocus: number | "handler" | null;
 }
 
 export interface SceneSnapshot extends FocusNodeSnapshot {
@@ -34,7 +34,7 @@ export interface SceneSnapshot extends FocusNodeSnapshot {
   zIndex: number | null;
   active: boolean;
   inFocusPath: boolean;
-  children: (SceneSnapshot | { kind: 'text-fragment' })[];
+  children: (SceneSnapshot | { kind: "text-fragment" })[];
 }
 
 export interface FocusDiagnostics {
@@ -49,16 +49,16 @@ export interface FocusDiagnostics {
 }
 
 function stringOrNull(value: unknown): string | null {
-  return typeof value === 'string' ? value : null;
+  return typeof value === "string" ? value : null;
 }
 
 function numberOrNull(value: unknown): number | null {
-  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
 function label(node: SceneNode): SceneNodeLabel {
   return {
-    kind: node._type === NodeType.TextNode ? 'text' : 'view',
+    kind: node._type === NodeType.TextNode ? "text" : "view",
     id: stringOrNull(node.id),
     componentName: stringOrNull(node.componentName),
     componentLocation: stringOrNull(node.componentLocation),
@@ -70,7 +70,7 @@ function focusNode(node: SceneNode): FocusNodeSnapshot {
   // Reading `node.states` would allocate state on an untouched node.
   if (node._states) {
     for (const state of node._states) {
-      if (typeof state === 'string') states.push(state);
+      if (typeof state === "string") states.push(state);
     }
   }
   return {
@@ -78,8 +78,8 @@ function focusNode(node: SceneNode): FocusNodeSnapshot {
     states,
     selected: numberOrNull(node.selected),
     forwardFocus:
-      typeof node.forwardFocus === 'function'
-        ? 'handler'
+      typeof node.forwardFocus === "function"
+        ? "handler"
         : numberOrNull(node.forwardFocus),
   };
 }
@@ -91,12 +91,12 @@ export function snapshotScene(root: SceneNode): SceneSnapshot {
   const seen = new Set<SceneNode | TextNode>([root]);
 
   function visit(node: SceneNode): SceneSnapshot {
-    const children: SceneSnapshot['children'] = [];
+    const children: SceneSnapshot["children"] = [];
     for (const child of node.children) {
       if (seen.has(child)) continue;
       seen.add(child);
       children.push(
-        child._type === NodeType.Text ? { kind: 'text-fragment' } : visit(child),
+        child._type === NodeType.Text ? { kind: "text-fragment" } : visit(child),
       );
     }
     return {

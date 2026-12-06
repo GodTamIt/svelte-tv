@@ -1,10 +1,10 @@
 <!-- SPDX-License-Identifier: BSD-2-Clause AND Apache-2.0 -->
 <!-- Modified for Svelte TV. -->
 <script lang="ts">
-  import View from '../View.svelte';
-  import type { ElementNode } from '../core/elementNode.js';
-  import type { MarqueeProps } from './marqueeTypes.js';
-  import MarqueeText from './MarqueeText.svelte';
+  import View from "../View.svelte";
+  import type { ElementNode } from "../core/elementNode.js";
+  import type { MarqueeProps } from "./marqueeTypes.js";
+  import MarqueeText from "./MarqueeText.svelte";
 
   let { marquee, textProps, children, delay, speed, scrollGap, easing, onLayout, ...props }: MarqueeProps = $props();
   let measuredWidth = $state.raw(0);

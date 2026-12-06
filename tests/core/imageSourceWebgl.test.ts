@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: BSD-2-Clause
 
-import { RendererCore } from '@solidtv/renderer';
-import { expect, it } from 'vitest';
-import { ElementNode } from '../../src/core/elementNode.js';
+import { RendererCore } from "@solidtv/renderer";
+import { expect, it } from "vitest";
+import { ElementNode } from "../../src/core/elementNode.js";
 
-it('clears a WebGL node source without bypassing its color transition', () => {
+it("clears a WebGL node source without bypassing its color transition", () => {
   const renderer = new RendererCore();
-  const texture = renderer.createTexture('ImageTexture', { src: 'texture.png' });
+  const texture = renderer.createTexture("ImageTexture", { src: "texture.png" });
   const node = renderer.createNode({
     parent: renderer.root,
     texture,
-    src: 'first.png',
+    src: "first.png",
   });
-  const element = new ElementNode('view');
+  const element = new ElementNode("view");
   element.lng = node;
   element.rendered = true;
   element.transition = { color: { duration: 100 } };

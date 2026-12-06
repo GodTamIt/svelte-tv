@@ -1,9 +1,9 @@
 <!-- SPDX-License-Identifier: BSD-2-Clause AND Apache-2.0 -->
 <!-- Modified for Svelte TV. -->
 <script lang="ts">
-  import KeepAlive from './KeepAlive.svelte';
-  import RouteSlot from './RouteSlot.svelte';
-  import type { RoutePresentation, RouteRecord } from './routerState.js';
+  import KeepAlive from "./KeepAlive.svelte";
+  import RouteSlot from "./RouteSlot.svelte";
+  import type { RoutePresentation, RouteRecord } from "./routerState.js";
 
   let { records, read, cacheId }: {
     records: readonly RouteRecord[];

@@ -1,22 +1,22 @@
 // SPDX-License-Identifier: BSD-2-Clause
 // @vitest-environment jsdom
 
-import { flushSync } from 'svelte';
-import { expect, it, vi } from 'vitest';
-import { Config } from '../../src/core/config.js';
-import type { ElementNode } from '../../src/core/elementNode.js';
-import { createRenderer } from '../../src/mount.js';
-import Scene from './intrinsicRef.svelte';
+import { flushSync } from "svelte";
+import { expect, it, vi } from "vitest";
+import { Config } from "../../src/core/config.js";
+import type { ElementNode } from "../../src/core/elementNode.js";
+import { createRenderer } from "../../src/mount.js";
+import Scene from "./intrinsicRef.svelte";
 
-vi.mock('../../src/core/env.js', async (importOriginal) => ({
-  ...await importOriginal<typeof import('../../src/core/env.js')>(),
+vi.mock("../../src/core/env.js", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../../src/core/env.js")>(),
   DOM_RENDERING: true,
 }));
 
-it('calls intrinsic refs on attachment and replacement, but not on moves or teardown', async () => {
+it("calls intrinsic refs on attachment and replacement, but not on moves or teardown", async () => {
   const domRendererEnabled = Config.domRendererEnabled;
   Config.domRendererEnabled = true;
-  const scene = createRenderer({}, document.createElement('div'));
+  const scene = createRenderer({}, document.createElement("div"));
   const initial = vi.fn((node: ElementNode) => {
     expect(node.rendered).toBe(true);
     expect(node.parent?.children).toContain(node);
@@ -29,9 +29,9 @@ it('calls intrinsic refs on attachment and replacement, but not on moves or tear
     flushSync();
     const [parent] = scene.rootNode.children as ElementNode[];
     const [view, text] = parent.children as ElementNode[];
-    expect([view.id, text.id]).toEqual(['view', 'text']);
-    expect(text.text).toBe('caption');
-    expect(Object.hasOwn(parent, '_ref')).toBe(false);
+    expect([view.id, text.id]).toEqual(["view", "text"]);
+    expect(text.text).toBe("caption");
+    expect(Object.hasOwn(parent, "_ref")).toBe(false);
     expect(initial).toHaveBeenCalledTimes(2);
     expect(initial).toHaveBeenNthCalledWith(1, view);
     expect(initial).toHaveBeenNthCalledWith(2, text);
