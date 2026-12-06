@@ -22,6 +22,8 @@ public final class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         webView = new WebView(this);
+        // The gallery's clear color, so the WebView doesn't flash white before first paint.
+        webView.setBackgroundColor(0xFF07080B);
         webView.getSettings().setJavaScriptEnabled(true);
         webView.getSettings().setDomStorageEnabled(true);
         webView.getSettings().setAllowFileAccess(false);

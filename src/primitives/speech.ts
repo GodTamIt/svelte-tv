@@ -108,8 +108,6 @@ function focusElementForAria() {
 
   for (const object of ariaLabelPhrases) {
     const span = document.createElement("span");
-
-    // TODO: Not sure LG or Samsung support lang attribute on span or switching language
     span.setAttribute("lang", object.lang);
     span.setAttribute("aria-label", object.text);
     element.appendChild(span);
@@ -239,10 +237,10 @@ async function handleSpeechError(
   // code at all — is the platform's TTS engine declining to speak, not a
   // programming error. Xumo (Safari 11) and Tizen both report these routinely
   // when the system voice is unavailable or refuses to start unprompted.
-  // Rethrowing used to abort the whole remaining series *and* surface as an
-  // uncaught exception in the host app, so instead we log it, keep the rest of
-  // the phrases going, and stop retrying (a refused engine won't change its
-  // mind on the next attempt the way a `network` blip might).
+  // Rethrowing would abort the rest of the series and surface as an uncaught
+  // exception in the host app, so log it, keep the series going, and stop
+  // retrying: a refused engine won't change its mind the way a `network` blip
+  // might.
   console.warn(`Speech synthesis failed: ${code || "no error code"}`);
   return 0;
 }

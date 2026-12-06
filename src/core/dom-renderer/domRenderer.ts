@@ -54,16 +54,24 @@ function detectStyleSupport(doc: Document) {
  Animations
 */
 
+// Started and not yet stopped, paused ones included so teardown reaches them.
 const animationTasks = new Set<AnimationController>();
 const nodeAnimationTasks = new WeakMap<DOMNode, Set<AnimationController>>();
 let animationFrame: number | undefined;
 let animationTimer: ReturnType<typeof setTimeout> | undefined;
 
+function hasRunningAnimation() {
+  for (const task of animationTasks) {
+    if (task.pausedTime == null) return true;
+  }
+  return false;
+}
+
 function requestAnimationUpdate() {
   if (
     animationFrame !== undefined ||
     animationTimer !== undefined ||
-    animationTasks.size === 0
+    !hasRunningAnimation()
   ) return;
   if (
     typeof requestAnimationFrame === "function" &&
@@ -82,7 +90,7 @@ function stopAnimationsForStage(stage: IRendererStage) {
 }
 
 function cancelIdleAnimationUpdate() {
-  if (animationTasks.size === 0) {
+  if (!hasRunningAnimation()) {
     if (animationFrame !== undefined) cancelAnimationFrame(animationFrame);
     if (animationTimer !== undefined) clearTimeout(animationTimer);
     animationFrame = animationTimer = undefined;
@@ -146,8 +154,27 @@ function updateAnimations(time: number) {
   requestAnimationUpdate();
 }
 
+// The per-axis and per-side props are the ones painted; `scale` itself
+// defaults to null, which would animate from 0.
+const animationPropGroups: Record<string, string[] | undefined> = {
+  scale: ["scaleX", "scaleY"],
+  mount: ["mountX", "mountY"],
+  pivot: ["pivotX", "pivotY"],
+  color: [
+    "color",
+    "colorTop",
+    "colorBottom",
+    "colorLeft",
+    "colorRight",
+    "colorTl",
+    "colorTr",
+    "colorBl",
+    "colorBr",
+  ],
+};
+
 class AnimationController implements lng.IAnimationController {
-  state: lng.AnimationControllerState = "paused";
+  state: lng.AnimationControllerState = "stopped";
 
   stopPromise: Promise<void> | null = null;
   stopResolve: (() => void) | null = null;
@@ -181,31 +208,36 @@ class AnimationController implements lng.IAnimationController {
 
     for (const [prop, value] of Object.entries(props)) {
       if (value != null && typeof value === "number") {
-        this.propsStart[prop] = (node.props as any)[prop];
-        this.propsEnd[prop] = value;
+        for (const key of animationPropGroups[prop] ?? [prop]) {
+          this.propsStart[key] = (node.props as any)[key];
+          this.propsEnd[key] = value;
+        }
       }
     }
-
-    animationTasks.add(this);
-    let tasks = nodeAnimationTasks.get(node);
-    if (!tasks) nodeAnimationTasks.set(node, tasks = new Set());
-    tasks.add(this);
   }
 
   start() {
+    if (this.state === "running") return this;
     if (this.pausedTime != null) {
       this.timeStart += performance.now() - this.pausedTime;
       this.pausedTime = null;
     } else {
       this.timeStart = performance.now();
+      this.iteration = 0;
     }
     this.state = "running";
+    animationTasks.add(this);
+    let tasks = nodeAnimationTasks.get(this.node);
+    if (!tasks) nodeAnimationTasks.set(this.node, tasks = new Set());
+    tasks.add(this);
     requestAnimationUpdate();
     return this;
   }
   pause() {
+    if (this.state !== "running") return this;
     this.pausedTime = performance.now();
     this.state = "paused";
+    cancelIdleAnimationUpdate();
     return this;
   }
   stop() {
@@ -215,6 +247,7 @@ class AnimationController implements lng.IAnimationController {
       if (tasks.size === 0) nodeAnimationTasks.delete(this.node);
       cancelIdleAnimationUpdate();
     }
+    this.pausedTime = null;
     this.state = "stopped";
     if (this.stopResolve) {
       this.stopResolve();
@@ -226,7 +259,19 @@ class AnimationController implements lng.IAnimationController {
   restore() {
     return this;
   }
+  retarget(value: number) {
+    for (const key in this.propsEnd) {
+      this.propsStart[key] = (this.node.props as any)[key];
+      this.propsEnd[key] = value;
+    }
+    this.timeStart = performance.now();
+    this.iteration = 0;
+    this.pausedTime = null;
+  }
   waitUntilStopped() {
+    // As in the WebGL renderer, an animation that is not running has nothing
+    // to wait for.
+    if (this.state === "stopped") return Promise.resolve();
     this.stopPromise ??= new Promise((resolve) => {
       this.stopResolve = resolve;
     });
@@ -252,6 +297,37 @@ function animate(
   settings: Partial<lng.AnimationSettings>,
 ): lng.IAnimationController {
   return new AnimationController(this, props, settings);
+}
+
+type PropAnimation = {
+  controller: AnimationController;
+  settings: Partial<lng.AnimationSettings>;
+};
+
+const propAnimations = new WeakMap<DOMNode, Map<string, PropAnimation>>();
+
+// Transitions animate one prop at a time. As in the WebGL Node, a new value
+// takes over the prop's running animation so two never fight over it: the
+// same settings object retargets it, other settings replace it.
+function animateProp(
+  this: DOMNode,
+  name: string,
+  value: number,
+  settings: Partial<lng.AnimationSettings> = {},
+): lng.IAnimationController {
+  let animations = propAnimations.get(this);
+  if (!animations) propAnimations.set(this, animations = new Map());
+  const existing = animations.get(name);
+  if (existing) {
+    if (existing.settings === settings) {
+      existing.controller.retarget(value);
+      return existing.controller.start();
+    }
+    existing.controller.stop();
+  }
+  const controller = new AnimationController(this, { [name]: value }, settings);
+  animations.set(name, { controller, settings });
+  return controller.start();
 }
 
 /*
@@ -288,8 +364,8 @@ function buildTransformCSS(props: IRendererNodeProps): string {
 
   if (props.rotation !== 0) transforms.push(`rotate(${props.rotation}rad)`);
 
-  if (props.scale !== 1 && props.scale != null) {
-    transforms.push(`scale(${props.scale})`);
+  if (props.scaleX === props.scaleY) {
+    if (props.scaleX !== 1) transforms.push(`scale(${props.scaleX})`);
   } else {
     if (props.scaleX !== 1) transforms.push(`scaleX(${props.scaleX})`);
     if (props.scaleY !== 1) transforms.push(`scaleY(${props.scaleY})`);
@@ -393,6 +469,10 @@ function updateNodeStyles(node: DOMNode | DOMText) {
     const transform = buildTransformCSS(props);
     if (transform.length > 0) {
       style += `transform: ${transform};`;
+    }
+    // CSS rotates and scales about the center by default, as pivot 0.5 does.
+    if (props.pivotX !== 0.5 || props.pivotY !== 0.5) {
+      style += `transform-origin: ${props.pivotX * 100}% ${props.pivotY * 100}%;`;
     }
   }
 
@@ -1122,13 +1202,8 @@ function getElSize(node: DOMNode): Size {
   let height = rawRect.height / dpr;
 
   for (;;) {
-    if (node.props.scale != null && node.props.scale !== 1) {
-      width /= node.props.scale;
-      height /= node.props.scale;
-    } else {
-      width /= node.props.scaleX;
-      height /= node.props.scaleY;
-    }
+    width /= node.props.scaleX;
+    height /= node.props.scaleY;
 
     if (node.parent instanceof DOMNode) {
       node = node.parent;
@@ -1513,6 +1588,7 @@ export class DOMNode extends EventEmitter implements IRendererNode {
   }
 
   animate = animate;
+  animateProp = animateProp;
 
   updateRenderState(renderState: lng.CoreNodeRenderState) {
     if (renderState === this.renderState) return;
@@ -1657,8 +1733,12 @@ export class DOMNode extends EventEmitter implements IRendererNode {
   get color() {
     return this.props.color;
   }
+  // As in the WebGL Node, a solid color replaces any gradient.
   set color(v) {
-    this.props.color = v;
+    const props = this.props;
+    props.color = props.colorTop = props.colorBottom = v;
+    props.colorLeft = props.colorRight = v;
+    props.colorTl = props.colorTr = props.colorBl = props.colorBr = v;
     updateNodeStyles(this);
   }
   get colorTop() {
@@ -1750,12 +1830,15 @@ export class DOMNode extends EventEmitter implements IRendererNode {
     this.boundsDirty = true;
     updateNodeStyles(this);
   }
+  // Like the WebGL Node, the uniform props read and write their axes.
   get scale() {
-    return this.props.scale ?? 1;
+    return this.props.scaleX;
   }
   set scale(v) {
-    if (this.props.scale === v) return;
+    if (v == null) return;
     this.props.scale = v;
+    if (this.props.scaleX === v && this.props.scaleY === v) return;
+    this.props.scaleX = this.props.scaleY = v;
     this.boundsDirty = true;
     this.markChildrenBoundsDirty();
     updateTransformOnly(this);
@@ -1781,11 +1864,12 @@ export class DOMNode extends EventEmitter implements IRendererNode {
     updateTransformOnly(this);
   }
   get mount() {
-    return this.props.mount;
+    return this.props.mountX;
   }
   set mount(v) {
-    if (this.props.mount === v) return;
     this.props.mount = v;
+    if (this.props.mountX === v && this.props.mountY === v) return;
+    this.props.mountX = this.props.mountY = v;
     this.boundsDirty = true;
     this.markChildrenBoundsDirty();
     updateTransformOnly(this);
@@ -1811,11 +1895,12 @@ export class DOMNode extends EventEmitter implements IRendererNode {
     updateTransformOnly(this);
   }
   get pivot() {
-    return this.props.pivot;
+    return this.props.pivotX;
   }
   set pivot(v) {
-    if (this.props.pivot === v) return;
     this.props.pivot = v;
+    if (this.props.pivotX === v && this.props.pivotY === v) return;
+    this.props.pivotX = this.props.pivotY = v;
     this.boundsDirty = true;
     this.markChildrenBoundsDirty();
     updateNodeStyles(this);
@@ -2123,8 +2208,9 @@ function updateRootPosition(this: DOMRendererMain) {
 
   const dpr = settings.deviceLogicalPixelRatio ?? 1;
 
-  const height = Math.ceil(settings.appHeight ?? 1080 / dpr);
-  const width = Math.ceil(settings.appWidth ?? 1920 / dpr);
+  // Logical size: the root's scale below maps it to device pixels.
+  const height = Math.ceil(settings.appHeight ?? 1080);
+  const width = Math.ceil(settings.appWidth ?? 1920);
 
   this.root.div.style.left = `${left}px`;
   this.root.div.style.top = `${top}px`;
@@ -2223,11 +2309,7 @@ export class DOMRendererMain implements IRendererMain {
       this.root.div.style.lineHeight = "1.2";
     }
     if (Config.fontSettings.fontWeight) {
-      if (typeof Config.fontSettings.fontWeight === "number") {
-        this.root.div.style.fontWeight = Config.fontSettings.fontWeight + "px";
-      } else {
-        this.root.div.style.fontWeight = Config.fontSettings.fontWeight;
-      }
+      this.root.div.style.fontWeight = String(Config.fontSettings.fontWeight);
     }
 
     updateRootPosition.call(this);
@@ -2344,16 +2426,6 @@ export class DOMRendererMain implements IRendererMain {
   createTextNode(props: Partial<IRendererTextNodeProps>): IRendererTextNode {
     return new DOMText(this.stage, resolveTextNodeDefaults(props));
   }
-
-  /** TODO: restore this */
-  // createShader<ShType extends keyof ShaderMap>(
-  //   shType: ShType,
-  //   props?: OptionalShaderProps<ShType>,
-  // ): InstanceType<lng.ShaderMap[ShType]> {
-  //   return { shaderType: shType, props, program: {} } as InstanceType<
-  //     lng.ShaderMap[ShType]
-  //   >;
-  // }
 
   createShader(
     ...args: Parameters<typeof lng.RendererMain.prototype.createShader>

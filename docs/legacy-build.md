@@ -1,6 +1,6 @@
 # Legacy builds with Vite
 
-Import the build plugins from `svelte-tv/build` in a Vite config. They run in Node, not in the TV application. This example uses Node 24.11 or newer on the 24.x LTS line.
+Import the build plugins from `svelte-tv/build` in a Vite config. They run in Node, not in the TV application. This example uses Node 24.15 or newer on the 24.x LTS line, as `package.json` requires.
 
 In a project with `svelte-tv` installed, install the build tools:
 

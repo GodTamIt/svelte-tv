@@ -485,6 +485,10 @@ export interface ElementNode extends RendererNode, FocusNode {
     | undefined;
   _animationQueueSettings?: AnimationSettings;
   _animationRunning?: boolean;
+  _animationGeneration?: number;
+  _animationCurrent?: IAnimationController;
+  /** The latest transition of each prop, for its stopped event. */
+  _animationStopped?: Record<string, object>;
   _animationSettings?: AnimationSettings;
   _autofocus?: any;
   _containsFlexGrow?: boolean | null;
@@ -976,6 +980,9 @@ export class ElementNode {
     this._animationQueue = undefined;
     this._animationQueueSettings = undefined;
     this._animationRunning = undefined;
+    this._animationGeneration = undefined;
+    this._animationCurrent = undefined;
+    this._animationStopped = undefined;
     this._animationSettings = undefined;
     this._autofocus = undefined;
     this._calcWidth = undefined;
@@ -1257,23 +1264,12 @@ export class ElementNode {
               | undefined
               | AnimationSettings);
 
-      // If the renderer doesn't support animateProp,
-      // keep backwards compatible with LightningRenderer
-      if (!("animateProp" in this.lng)) {
-        const animationController = this.animate(
-          { [name]: value },
-          animationSettings,
-        );
-        this._fireAnimationEvents(name, value, animationSettings);
-        return animationController.start();
-      }
-
       const result = (this.lng as INode).animateProp(
         name,
         value,
         animationSettings || this.animationSettings || {},
       );
-      this._fireAnimationEvents(name, value, animationSettings);
+      this._fireAnimationEvents(name, value, result);
       return result;
     }
 
@@ -1284,17 +1280,25 @@ export class ElementNode {
   _fireAnimationEvents(
     name: string,
     value: number,
-    animationSettings?: AnimationSettings,
+    controller: IAnimationController,
   ) {
     if (!this.onAnimation) return;
-    const settings = animationSettings || this.animationSettings;
     const { animating, stopped } = this.onAnimation;
     if (animating) {
       animating.call(this, name, value);
     }
     if (stopped) {
-      const total = (settings?.duration ?? 0) + (settings?.delay ?? 0);
-      setTimeout(() => stopped.call(this, name, value), total);
+      // A retarget keeps the controller running and a replacement stops it
+      // early, so only the prop's latest transition reports, and only while
+      // its node is alive.
+      const transition = {};
+      const pending = (this._animationStopped ??= {});
+      pending[name] = transition;
+      void controller.waitUntilStopped().then(() => {
+        if (pending[name] !== transition) return;
+        delete pending[name];
+        if (!(this.lng as INode).destroyed) stopped.call(this, name, value);
+      });
     }
   }
 
@@ -1316,6 +1320,7 @@ export class ElementNode {
     if (this._animationRunning) {
       this._animationQueue = [];
       this._animationRunning = false;
+      this._endAnimationChain();
     }
 
     if (animationSettings) {
@@ -1331,16 +1336,32 @@ export class ElementNode {
   }
 
   async start() {
+    this._endAnimationChain();
+    const generation = this._animationGeneration;
     let animation = this._animationQueue!.shift();
     while (animation) {
       this._animationRunning = true;
-      await this.animate(animation.props, animation.animationSettings)
-        .start()
-        .waitUntilStopped();
+      const controller = this.animate(
+        animation.props,
+        animation.animationSettings,
+      ).start();
+      this._animationCurrent = controller;
+      await controller.waitUntilStopped();
+      if (generation !== this._animationGeneration) return;
       animation = this._animationQueue!.shift();
     }
+    this._animationCurrent = undefined;
     this._animationRunning = false;
     this._animationQueueSettings = undefined;
+  }
+
+  // Stopping the current animation resumes the loop awaiting it, which must
+  // then exit rather than run the rest of a queue another chain now owns.
+  _endAnimationChain() {
+    this._animationGeneration = (this._animationGeneration ?? 0) + 1;
+    const controller = this._animationCurrent;
+    this._animationCurrent = undefined;
+    controller?.stop();
   }
 
   emit(event: string, ...args: any[]): boolean {
@@ -1434,6 +1455,7 @@ export class ElementNode {
   }
 
   _destroy() {
+    this._endAnimationChain();
     if (isINode(this.lng)) {
       this.lng.destroy();
       schedulePostMutation();

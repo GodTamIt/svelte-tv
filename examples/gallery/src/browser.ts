@@ -10,18 +10,22 @@ type TizenWindow = Window & {
 
 const status = document.getElementById("boot-status");
 
+// Both manifests leave Back to the app. Listen before startup, which can take
+// seconds on an old TV or fail, so Back always leaves an app that didn't
+// handle it. On window, so the focus manager's document listener runs first.
+if (__GALLERY_TARGET__ === "tizen" || __GALLERY_TARGET__ === "webos") {
+  window.addEventListener("keydown", (event) => {
+    if (event.defaultPrevented || event.repeat) return;
+    if (__GALLERY_TARGET__ === "tizen" && event.keyCode === 10009) {
+      (window as TizenWindow).tizen?.application.getCurrentApplication().exit();
+    } else if (__GALLERY_TARGET__ === "webos" && event.keyCode === 461) {
+      window.close();
+    }
+  });
+}
+
 startGallery({ backend: __GALLERY_TARGET__ === "dom" ? "dom" : "webgl" }).then(({ renderer }) => {
   status?.remove();
-  if (__GALLERY_TARGET__ === "tizen" || __GALLERY_TARGET__ === "webos") {
-    document.addEventListener("keydown", (event) => {
-      if (event.defaultPrevented || event.repeat) return;
-      if (__GALLERY_TARGET__ === "tizen" && event.keyCode === 10009) {
-        (window as TizenWindow).tizen?.application.getCurrentApplication().exit();
-      } else if (__GALLERY_TARGET__ === "webos" && event.keyCode === 461) {
-        window.close();
-      }
-    });
-  }
   if (__GALLERY_TARGET__ === "firebolt" && "pause" in renderer && "resume" in renderer) {
     void import("../../../hosts/firebolt/lifecycle.js").then(({ readyFirebolt }) => readyFirebolt(renderer)).catch((error: unknown) => {
       console.warn("Firebolt startup failed", error);

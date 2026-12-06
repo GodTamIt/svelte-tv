@@ -12,11 +12,15 @@
         android:enableOnBackInvokedCallback="false"
         android:usesCleartextTraffic="false"
         android:allowBackup="false">
+        <!-- A gamepad, a resolution switch or match-content would otherwise
+             restart the activity and reload the page. -->
         <activity android:name=".MainActivity" android:exported="true"
-            android:screenOrientation="landscape" android:configChanges="keyboard|keyboardHidden|orientation|screenSize">
+            android:screenOrientation="landscape" android:configChanges="density|keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
+                <!-- Fire TV and sideloaded launchers list only this one. -->
+                <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
     </application>

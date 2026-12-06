@@ -133,15 +133,13 @@ describe.each([
     layout(column);
     expect(child(column, 2).x).toBe(60);
   });
-});
 
-describe("flexLayout", () => {
   it("aligns items on the cross axis within the padding", () => {
     const n = node({ width: 400, height: 100, padding: 10, flexBoundary: "fixed" }, [
       { width: 100, height: 50, alignSelf: "flexEnd" },
       { width: 100, height: 50, alignSelf: "center" },
     ]);
-    flexLayout(n);
+    layout(n);
     expect(child(n, 0).y).toBe(40);
     expect(child(n, 1).y).toBe(25);
   });
@@ -150,11 +148,13 @@ describe("flexLayout", () => {
     const n = node({ width: 400, height: 999, padding: 10, _calcHeight: true }, [
       { width: 100, height: 50, alignSelf: "center" },
     ]);
-    flexLayout(n);
+    layout(n);
     expect(n.height).toBe(70);
     expect(child(n, 0).y).toBe(10);
   });
+});
 
+describe("flexLayout", () => {
   it("regrows a flex-shrink item from its own size after a sibling changes", () => {
     const n = node({ width: 500, height: 100 }, [
       { width: 400, height: 50, flexShrink: 1 },

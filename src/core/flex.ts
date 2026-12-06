@@ -209,8 +209,8 @@ export default function (node: ElementNode): boolean {
     ? (
         c: ElementNode,
         idx: number,
-        crossCurrentPos: number = 0,
-        crossSpace: number = containerCrossSize,
+        crossCurrentPos: number = nodePadding,
+        crossSpace: number = containerCrossSize - nodePadding * 2,
       ) => {
         const alignSelf = c.alignSelf || align;
         if (!alignSelf) {
@@ -240,7 +240,7 @@ export default function (node: ElementNode): boolean {
     for (let idx = 0; idx < numProcessedChildren; idx++) {
       if (childCrossSizes[idx]! > maxHeight) maxHeight = childCrossSizes[idx]!;
     }
-    const newHeight = maxHeight || node.height;
+    const newHeight = maxHeight ? maxHeight + nodePadding * 2 : node.height;
     if (newHeight !== node.height) {
       containerUpdated = true;
       node.height = containerCrossSize = newHeight;
@@ -274,12 +274,14 @@ export default function (node: ElementNode): boolean {
         currentPos += childTotalMainSizes[idx]! + gap;
       }
 
-      let finalCrossSize = crossGap * line;
+      let finalCrossSize = crossGap * line + nodePadding * 2;
       for (let i = 0; i <= line; i++) finalCrossSize += lineSizes[i]!;
 
       // The container fits its lines, so wrap-reverse starts the first line
       // at that fitted size, not at a cross size it is about to replace.
-      let crossCurrentPos = isWrapReverse ? finalCrossSize - lineSizes[0]! : 0;
+      let crossCurrentPos = isWrapReverse
+        ? finalCrossSize - nodePadding - lineSizes[0]!
+        : nodePadding;
       currentPos = nodePadding;
       for (let idx = 0; idx < numProcessedChildren; idx++) {
         const c = children[processableChildrenIndices[idx]!] as ElementNode;

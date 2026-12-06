@@ -81,6 +81,11 @@ export interface IRendererNodeShaded extends EventEmitter {
     props: Partial<lng.AnimateProps>,
     settings: Partial<lng.AnimationSettings>,
   ) => lng.IAnimationController;
+  animateProp: (
+    name: string,
+    value: number,
+    settings?: Partial<lng.AnimationSettings>,
+  ) => lng.IAnimationController;
   get absX(): number;
   get absY(): number;
 }
