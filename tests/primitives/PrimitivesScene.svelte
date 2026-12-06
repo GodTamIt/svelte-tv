@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: BSD-2-Clause -->
 <script lang="ts">
-  import { Idle, KeepAlive, MemoryRouter, Portal, Suspense, Visible, type Router } from "svelte-tv/primitives";
+  import { Idle, KeepAlive, MemoryRouter, Portal, Suspense, Visible, type Router } from "sveltetv/primitives";
   import type { Component } from "svelte";
   import type { RouteDefinition } from "../../src/primitives/routerState.js";
 

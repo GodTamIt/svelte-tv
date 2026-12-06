@@ -1,22 +1,28 @@
 {
-  "name": "svelte-tv",
+  "name": "sveltetv",
   "version": "0.1.0",
   "private": true,
   "description": "Svelte 5 scene and focus primitives for television apps",
+  "keywords": [
+    "svelte",
+    "tv",
+    "smart-tv",
+    "lightning",
+    "solidtv",
+    "webgl",
+    "remote",
+    "focus"
+  ],
   "license": "BSD-2-Clause AND Apache-2.0",
   "type": "module",
   "engines": {
     "node": "^22.22.2 || ^24.15.0 || >=26"
   },
-  "files": [
-    "src",
-    "LICENSE",
-    "LICENSES",
-    "NOTICE",
-    "README.md"
-  ],
   "exports": {
-    ".": "./src/index.ts",
+    ".": {
+      "svelte": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
     "./renderer": "./src/renderer.ts",
     "./packaged": "./src/packaged.ts",
     "./primitives": "./src/primitives.ts",
@@ -46,17 +52,19 @@
     "build:all": "node scripts/build-all.mjs",
     "smoke": "node scripts/smoke.mjs",
     "check": "svelte-check --tsconfig ./tsconfig.json && npm test",
-    "test": "vitest run"
+    "test": "vitest run",
+    "package": "node scripts/package.mjs",
+    "package:check": "node scripts/package-check.mjs"
   },
   "peerDependencies": {
-    "svelte": "5.60.2",
     "@babel/core": "^8.1.5",
     "@babel/preset-env": "^8.1.5",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "acorn": "^8.19.0",
     "core-js": "^3.51.0",
     "parse5": "^8.1.1",
+    "svelte": "5.60.2",
     "terser": "^5.51.4",
-    "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "vite": "^8.4.1"
   },
   "peerDependenciesMeta": {
@@ -93,6 +101,7 @@
     "@babel/core": "8.1.5",
     "@babel/preset-env": "8.1.5",
     "@firebolt-js/sdk": "1.7.0",
+    "@sveltejs/package": "3.0.3",
     "@sveltejs/vite-plugin-svelte": "7.3.3",
     "@types/node": "24.19.4",
     "@vitejs/plugin-legacy": "8.2.4",

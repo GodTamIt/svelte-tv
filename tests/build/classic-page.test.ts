@@ -7,7 +7,7 @@ import { runInNewContext } from "node:vm";
 import { parse } from "acorn";
 import { build } from "vite";
 import { expect, it } from "vitest";
-import { classicPage } from "svelte-tv/build";
+import { classicPage } from "sveltetv/build";
 
 const bootstrap = '<script type="module" src="./main.ts"></script>';
 const page = (body: string) => `<!doctype html><html lang="en"><head><title>TV app</title></head><body>${body}</body></html>`;
@@ -16,7 +16,7 @@ async function buildPage(html: string, {
   source = "document.body.textContent = Array.from(['hello']).join();",
   sourcemap = false,
 } = {}) {
-  const root = await mkdtemp(join(tmpdir(), "svelte-tv-classic-page."));
+  const root = await mkdtemp(join(tmpdir(), "sveltetv-classic-page."));
   try {
     const index = join(root, "index.html");
     await Promise.all([

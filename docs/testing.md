@@ -22,7 +22,7 @@ The script waits for the gallery to paint the first print and focus highlight, p
 Run from the project root after `npm ci`, with Chrome or Chromium installed:
 
 ```sh
-scratch=$(mktemp -d /tmp/svelte-tv-perf.XXXXXX)
+scratch=$(mktemp -d /tmp/sveltetv-perf.XXXXXX)
 BROWSER_BIN="$(command -v google-chrome)" node scripts/perf.mjs > "$scratch/perf.json"
 ```
 

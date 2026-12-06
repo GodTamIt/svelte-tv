@@ -5,7 +5,7 @@
   import {
     View, VirtualColumn, VirtualGrid, VirtualRow, useFocusManager,
     type ElementNode, type KeyEventTarget, type OnSelectedChanged,
-  } from "svelte-tv";
+  } from "sveltetv";
 
   let { kind, keys, ref, onEndReached, onSelectedChanged, wrap = false, initial }: {
     kind: "row" | "column" | "grid";

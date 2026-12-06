@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 
-import { Config, createRenderer, loadFonts, useFocusManager } from "svelte-tv";
-import { PackagedWebPlatform } from "svelte-tv/packaged";
+import { Config, createRenderer, loadFonts, useFocusManager } from "sveltetv";
+import { PackagedWebPlatform } from "sveltetv/packaged";
 import App from "./App.svelte";
 
 declare const __GALLERY_PACKAGED_FONT__: { atlasUrl: string; atlasDataUrl: string } | undefined;

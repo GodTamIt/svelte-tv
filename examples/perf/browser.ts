@@ -2,7 +2,7 @@
 
 import type { FpsUpdatePayload } from "@solidtv/renderer";
 import { tick } from "svelte";
-import { activeElement, Config, createRenderer, useFocusManager, type ElementNode, type NavigableElement } from "svelte-tv";
+import { activeElement, Config, createRenderer, useFocusManager, type ElementNode, type NavigableElement } from "sveltetv";
 import App from "./App.svelte";
 
 type List = "grid" | "row";

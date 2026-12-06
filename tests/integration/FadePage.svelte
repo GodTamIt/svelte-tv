@@ -1,9 +1,9 @@
 <!-- SPDX-License-Identifier: BSD-2-Clause -->
 <script lang="ts">
   import { untrack } from "svelte";
-  import { View } from "svelte-tv";
-  import type { RouteProps } from "svelte-tv/primitives/router";
-  import { fade, fly } from "svelte-tv/transition";
+  import { View } from "sveltetv";
+  import type { RouteProps } from "sveltetv/primitives/router";
+  import { fade, fly } from "sveltetv/transition";
 
   let { location }: RouteProps = $props();
   const path = untrack(() => location.pathname);

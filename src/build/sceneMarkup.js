@@ -105,7 +105,7 @@ function line(code, index) {
  */
 export function scenePreprocess() {
   return {
-    name: "svelte-tv:scene-markup",
+    name: "sveltetv:scene-markup",
     markup({ content, filename }) {
       const code = rewriteSceneMarkup(content, filename);
       return code === undefined ? undefined : { code };

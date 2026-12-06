@@ -42,9 +42,9 @@ export interface RouterProps {
   fallback?: Snippet;
 }
 
-const base = "https://svelte-tv.invalid";
+const base = "https://sveltetv.invalid";
 export const SSR_PATH = "/";
-export const routerContext = Symbol("svelte-tv.router");
+export const routerContext = Symbol("sveltetv.router");
 
 export function useRouter(): Router {
   const router = getContext<Router | undefined>(routerContext);

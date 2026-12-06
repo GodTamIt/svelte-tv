@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 
 const version = "5.60.2";
-const name = "svelte-tv:no-proxy";
+const name = "sveltetv:no-proxy";
 
 const runtime = {
     "/src/internal/client/reactivity/props.js": {

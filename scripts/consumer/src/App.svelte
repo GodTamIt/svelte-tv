@@ -1,0 +1,21 @@
+<!-- SPDX-License-Identifier: BSD-2-Clause -->
+<script lang="ts">
+  import { Row, View, useFocusManager, type ElementNode } from "sveltetv";
+  import { MemoryRouter, type RouteDefinition } from "sveltetv/primitives/router";
+  import { fade, fly } from "sveltetv/transition";
+  import Page from "./Page.svelte";
+
+  useFocusManager();
+  let open = $state(false);
+  const routes: RouteDefinition[] = [{ path: "/", component: Page }];
+  const lift = (node: ElementNode) => ({ duration: 200, hidden: { y: node.y + 40, alpha: 0 } });
+</script>
+
+<Row autofocus height={200}>
+  <View width={300} height={200} onEnter={() => { open = !open; return true; }} />
+  {#if open}
+    <view width={300} height={200} in:fly={{ x: 60 }} out:fade />
+    <text y={220} transition:lift>Lifted</text>
+  {/if}
+</Row>
+<MemoryRouter {routes} />

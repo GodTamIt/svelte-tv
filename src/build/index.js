@@ -125,7 +125,7 @@ export function classicPage({ index, entry, fileName }) {
   if (!/^[\w.-]+\.js$/.test(fileName)) throw new Error("classicPage fileName must be a plain .js filename");
 
   return {
-    name: "svelte-tv:classic-page",
+    name: "sveltetv:classic-page",
     apply: "build",
     enforce: "post",
     config: () => ({
@@ -161,7 +161,7 @@ export function classicPage({ index, entry, fileName }) {
 
 export function legacyES5() {
   return {
-    name: "svelte-tv:legacy-es5",
+    name: "sveltetv:legacy-es5",
     apply: "build",
     enforce: "post",
     renderChunk: {

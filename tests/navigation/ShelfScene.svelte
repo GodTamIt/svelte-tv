@@ -2,7 +2,7 @@
 
 <script lang="ts">
   import { untrack } from "svelte";
-  import { Column, Grid, Row, View, useFocusManager, type KeyEventTarget } from "svelte-tv";
+  import { Column, Grid, Row, View, useFocusManager, type KeyEventTarget } from "sveltetv";
 
   let { keys }: { keys: KeyEventTarget } = $props();
   useFocusManager(undefined, untrack(() => keys));

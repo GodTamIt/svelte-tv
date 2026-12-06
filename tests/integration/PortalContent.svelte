@@ -7,7 +7,7 @@
 
 <script lang="ts">
   import { onDestroy } from "svelte";
-  import { View } from "svelte-tv";
+  import { View } from "sveltetv";
 
   let { dispose }: { dispose: () => void } = $props();
   const width = readContent();

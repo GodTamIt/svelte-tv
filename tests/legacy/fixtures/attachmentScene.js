@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 
 import { flushSync, mount, unmount } from "svelte";
-import renderer from "svelte-tv/renderer";
+import renderer from "sveltetv/renderer";
 import Attachments from "../../renderer/Attachments.svelte";
 
 export function mountScene(record) {

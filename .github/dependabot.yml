@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: BSD-2-Clause
+
+# Monthly, one grouped pull request per ecosystem. Svelte is pinned to one
+# version for the experimental renderer protocol, so its updates arrive here
+# too and must pass the transition and renderer tests before they land.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories:
+      - /
+      - /hosts/nativescript
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    groups:
+      npm:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: nix
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    groups:
+      flake-inputs:
+        patterns: ["*"]
+
+  - package-ecosystem: gradle
+    directory: /hosts/android
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    groups:
+      gradle:
+        patterns: ["*"]

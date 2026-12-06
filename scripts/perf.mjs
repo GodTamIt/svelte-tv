@@ -136,7 +136,7 @@ async function measure(server) {
 }
 
 async function main() {
-  const scratch = await mkdtemp(join(tmpdir(), "svelte-tv-perf."));
+  const scratch = await mkdtemp(join(tmpdir(), "sveltetv-perf."));
   const config = { root, configFile: false, logLevel: "silent", build: { outDir: join(scratch, "dist") } };
   try {
     await build({ ...config, plugins: svelteTV() });

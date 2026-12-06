@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ElementNode } from "../../src/core/elementNode.js";
 import type { KeyHandler } from "../../src/core/focusKeyTypes.js";
 import { createRenderer, getRootNode } from "../../src/mount.js";
-import renderer from "svelte-tv/renderer";
+import renderer from "sveltetv/renderer";
 import Scene from "./Scene.svelte";
 
 vi.mock("@solidtv/renderer", async (importOriginal) => {

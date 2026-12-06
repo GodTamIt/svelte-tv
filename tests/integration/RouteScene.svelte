@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: BSD-2-Clause -->
 <script lang="ts">
   import { untrack } from "svelte";
-  import { View, useFocusManager, type KeyEventTarget } from "svelte-tv";
-  import { HashRouter, KeepAliveRoute, MemoryRouter, type RouteDefinition, type Router } from "svelte-tv/primitives/router";
+  import { View, useFocusManager, type KeyEventTarget } from "sveltetv";
+  import { HashRouter, KeepAliveRoute, MemoryRouter, type RouteDefinition, type Router } from "sveltetv/primitives/router";
   import RoutePage from "./RoutePage.svelte";
 
   let { keys, router, ready }: { keys: KeyEventTarget; router?: Router; ready?: (router: Router) => void } = $props();

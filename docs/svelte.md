@@ -6,7 +6,7 @@ Use Svelte components, runes, derived state, effects, context, snippets, keyed b
 
 ## Scene nodes, not DOM nodes
 
-Use `View` and `Text` for reactive scene props, `style` objects, and spread props. For example, returning `true` from a `View`'s `onEnter` consumes the action before it reaches ancestors. The wrappers preserve these values instead of applying Svelte's HTML attribute and event semantics. `svelteTV()` does the same for handler props written on a lowercase `<view>` or `<text>`, but not for a spread onto one. A config that calls `svelte()` directly adds `scenePreprocess()` from `svelte-tv/vite` last in its `preprocess` to get this. `svelteTV()` replaces any `preprocess` in `svelte.config.js`; pass the app's preprocessors to it as `svelteTV({ preprocess })`. A style object supplies initial defaults; use explicit props for reactive geometry and other changing values.
+Use `View` and `Text` for reactive scene props, `style` objects, and spread props. For example, returning `true` from a `View`'s `onEnter` consumes the action before it reaches ancestors. The wrappers preserve these values instead of applying Svelte's HTML attribute and event semantics. `svelteTV()` does the same for handler props written on a lowercase `<view>` or `<text>`, but not for a spread onto one. A config that calls `svelte()` directly adds `scenePreprocess()` from `sveltetv/vite` last in its `preprocess` to get this. `svelteTV()` replaces any `preprocess` in `svelte.config.js`; pass the app's preprocessors to it as `svelteTV({ preprocess })`. A style object supplies initial defaults; use explicit props for reactive geometry and other changing values.
 
 Use `bind:ref` on the wrappers and `bind:this` on intrinsic `<view>` and `<text>` nodes. They expose `ElementNode`, which provides scene geometry, focus, and renderer-backed animation. Svelte attachments on either wrapper receive the same kind of node and can return a cleanup function. Attachments that expect an `HTMLElement` do not work on scene nodes.
 
@@ -14,11 +14,11 @@ Scene components are client-rendered. The custom renderer does not hydrate HTML 
 
 ## Transitions
 
-`transition:`, `in:` and `out:` work on `<view>`, `<text>` and `<node>` as they do on DOM elements, with the functions from `svelte-tv/transition`:
+`transition:`, `in:` and `out:` work on `<view>`, `<text>` and `<node>` as they do on DOM elements, with the functions from `sveltetv/transition`:
 
 ```svelte
 <script lang="ts">
-  import { fade, fly } from "svelte-tv/transition";
+  import { fade, fly } from "sveltetv/transition";
   import { quintOut } from "svelte/easing";
 </script>
 
@@ -34,7 +34,7 @@ Svelte runs them, so they behave as its own: an outro holds its `{#if}` branch o
 `fade`, `fly` and `scale` take Svelte's parameters, and any `svelte/easing` function. A custom transition returns `hidden`, the props the node has while out of view, in place of Svelte's `css`, and the renderer animates between those and the node's own props without running JavaScript each frame. It runs once the node is laid out, so it can read where the node settles. `tick` still runs each frame for effects props can't express. `onIntroStart`, `onIntroEnd`, `onOutroStart` and `onOutroEnd` on the node report progress.
 
 ```ts
-import type { SceneTransition } from "svelte-tv/transition";
+import type { SceneTransition } from "sveltetv/transition";
 
 export const drop: SceneTransition<{ height: number }> = (node, { height }) => ({
   duration: 300,

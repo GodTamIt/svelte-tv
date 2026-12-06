@@ -13,16 +13,16 @@ export { scenePreprocess };
 export function svelteTV({ preprocess = [] } = {}) {
   return [
     {
-      name: "svelte-tv:scene",
+      name: "sveltetv:scene",
       config: () => ({
-        resolve: { dedupe: ["svelte", "@solidtv/renderer", "svelte-tv"] },
-        optimizeDeps: { exclude: ["svelte-tv"] },
+        resolve: { dedupe: ["svelte", "@solidtv/renderer", "sveltetv"] },
+        optimizeDeps: { exclude: ["sveltetv"] },
       }),
     },
     ...svelte({
       // This replaces any preprocess in svelte.config.js.
       preprocess: [...(Array.isArray(preprocess) ? preprocess : [preprocess]), scenePreprocess()],
-      compilerOptions: { hmr: false, experimental: { customRenderer: "svelte-tv/renderer" } },
+      compilerOptions: { hmr: false, experimental: { customRenderer: "sveltetv/renderer" } },
     }),
   ];
 }

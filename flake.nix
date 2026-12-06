@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: BSD-2-Clause
 
 {
-  description = "svelte-tv - Svelte 5 scene and focus primitives for television apps";
+  description = "sveltetv - Svelte 5 scene and focus primitives for television apps";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";

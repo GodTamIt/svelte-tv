@@ -2,7 +2,7 @@
 
 import { flushSync, mount, unmount } from "svelte";
 import { expect, it, vi } from "vitest";
-import renderer from "svelte-tv/renderer";
+import renderer from "sveltetv/renderer";
 import type { ElementNode } from "../../src/core/elementNode.js";
 import Attachments from "./Attachments.svelte";
 

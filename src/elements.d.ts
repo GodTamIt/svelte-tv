@@ -29,9 +29,11 @@ declare global {
 
   // Tools such as svelte-check type the node a directive receives by tag
   // name, through ElementTagNameMap, which takes an HTML tag over an SVG one.
+  // The DOM library requires its entries to be elements, hence the
+  // intersection; a scene tag is never an HTMLElement at runtime.
   interface HTMLElementTagNameMap {
-    view: ElementNode;
-    text: ElementNode;
-    node: ElementNode;
+    view: ElementNode & HTMLElement;
+    text: ElementNode & HTMLElement;
+    node: ElementNode & HTMLElement;
   }
 }

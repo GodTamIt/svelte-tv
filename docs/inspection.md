@@ -1,6 +1,6 @@
 # Inspect a TV scene
 
-Import `svelte-tv/devtools` in development code. It reads the Svelte TV scene and focus manager, not a Svelte component ownership tree. You don’t need a browser extension, a compiler transform, or a console global.
+Import `sveltetv/devtools` in development code. It reads the Svelte TV scene and focus manager, not a Svelte component ownership tree. You don’t need a browser extension, a compiler transform, or a console global.
 
 ## Scene snapshots
 
@@ -8,8 +8,8 @@ Pass an `ElementNode` (for example, the node from a `View`’s `onCreate`) to `s
 
 ```svelte
 <script lang="ts">
-  import { View, type ElementNode } from 'svelte-tv';
-  import { snapshotScene } from 'svelte-tv/devtools';
+  import { View, type ElementNode } from 'sveltetv';
+  import { snapshotScene } from 'sveltetv/devtools';
 
   let scene: ElementNode | undefined;
 
@@ -35,7 +35,7 @@ History is a copy of the focus manager’s existing development history (up to 5
 If the renderer links inspector elements to scene nodes, pass an `HTMLElement` to `findSceneNode`. It returns the closest linked node or `null`, so a nested event target also works:
 
 ```ts
-import { findSceneNode, snapshotScene } from 'svelte-tv/devtools';
+import { findSceneNode, snapshotScene } from 'sveltetv/devtools';
 
 function inspectEvent(event: MouseEvent) {
   if (!(event.target instanceof HTMLElement)) return;

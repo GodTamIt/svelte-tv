@@ -8,8 +8,8 @@
 
 <script lang="ts">
   import { untrack } from "svelte";
-  import { Column, Row, View } from "svelte-tv";
-  import type { RouteProps } from "svelte-tv/primitives/router";
+  import { Column, Row, View } from "sveltetv";
+  import type { RouteProps } from "sveltetv/primitives/router";
 
   let { location }: RouteProps = $props();
   const path = untrack(() => location.pathname);

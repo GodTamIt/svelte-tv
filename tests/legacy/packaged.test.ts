@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 
 import { afterEach, expect, it, vi } from "vitest";
-import { PackagedWebPlatform } from "svelte-tv/packaged";
+import { PackagedWebPlatform } from "sveltetv/packaged";
 
 afterEach(() => vi.unstubAllGlobals());
 

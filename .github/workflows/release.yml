@@ -1,0 +1,71 @@
+# SPDX-License-Identifier: BSD-2-Clause
+#
+# Publishes sveltetv to npm when `just release` pushes a `v*` tag. It runs the
+# gates again on the tagged commit, since a tag can land on a commit CI
+# failed, then publishes dist/npm through npm's trusted publishing, which
+# needs no token and attaches provenance. A version with a prerelease part,
+# such as 0.3.0-next.1, goes out under the `next` dist-tag. See
+# docs/releasing.md for the one-time setup.
+
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Compare the tag with package.json
+        run: |
+          version=$(nix develop --command node -p 'require("./package.json").version')
+          echo "tag $GITHUB_REF_NAME, package.json $version"
+          test "$GITHUB_REF_NAME" = "v$version"
+      - run: nix develop --command just install
+      - run: nix develop --command just check
+      - run: nix develop --command just build-all
+      - run: BROWSER_BIN=$(command -v google-chrome) nix develop --command just smoke browser dom tizen webos android firebolt
+      - run: nix develop --command just package
+
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: cachix/install-nix-action@v32
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      - run: nix develop --command just install
+      - run: nix develop --command npm run package
+      - name: Publish to npm
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          tag=latest
+          case "$version" in *-*) tag=next ;; esac
+          nix develop --command npm publish dist/npm --access public --provenance --tag "$tag"
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          previous=$(git describe --tags --abbrev=0 --match 'v*' "$GITHUB_REF_NAME^" 2>/dev/null || true)
+          {
+            echo "Install with \`npm install ${GITHUB_REF_NAME/#v/sveltetv@}\`."
+            echo
+            git log --no-merges --format='- %s' ${previous:+"$previous.."}"$GITHUB_REF_NAME" | { grep -v '^- release: ' || true; }
+          } > notes.md
+          prerelease=()
+          case "$GITHUB_REF_NAME" in *-*) prerelease=(--prerelease) ;; esac
+          gh release create "$GITHUB_REF_NAME" --title "sveltetv ${GITHUB_REF_NAME#v}" --notes-file notes.md "${prerelease[@]}"

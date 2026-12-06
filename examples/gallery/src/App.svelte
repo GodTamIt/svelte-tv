@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: BSD-2-Clause -->
 
 <script lang="ts">
-  import { View, Text, Row, Column } from "svelte-tv";
-  import { fade } from "svelte-tv/transition";
+  import { View, Text, Row, Column } from "sveltetv";
+  import { fade } from "sveltetv/transition";
   import { plates, type Plate } from "./plates.js";
 
   const bg = 0x07080bff, surface = 0x171a1eff, ink = 0xf4f5f1ff;

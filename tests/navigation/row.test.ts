@@ -2,7 +2,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { activeElement, Config, createRenderer, focusPath, type ElementNode, type NavigableElement, type OnSelectedChanged } from "svelte-tv";
+import { activeElement, Config, createRenderer, focusPath, type ElementNode, type NavigableElement, type OnSelectedChanged } from "sveltetv";
 import RowScene from "./RowScene.svelte";
 
 vi.mock("../../src/core/env.js", async (importOriginal) => ({

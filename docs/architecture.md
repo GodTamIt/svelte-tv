@@ -1,6 +1,6 @@
 # Scene architecture
 
-Svelte TV compiles a Svelte component tree for `svelte-tv/renderer`. The Svelte runtime reconciles fragments, anchors and keyed blocks directly against scene nodes. `View` and `Text` forward values on that path: numbers, style objects and callbacks are not serialized to HTML attributes. The WebGL path uses a canvas, not a shadow DOM tree. The HTML backend is a separate fallback for hosts without usable WebGL.
+Svelte TV compiles a Svelte component tree for `sveltetv/renderer`. The Svelte runtime reconciles fragments, anchors and keyed blocks directly against scene nodes. `View` and `Text` forward values on that path: numbers, style objects and callbacks are not serialized to HTML attributes. The WebGL path uses a canvas, not a shadow DOM tree. The HTML backend is a separate fallback for hosts without usable WebGL.
 
 ## Work ownership
 

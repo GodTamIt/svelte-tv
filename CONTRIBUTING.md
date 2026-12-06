@@ -1,6 +1,6 @@
 # Contributing
 
-How changes land in svelte-tv. Read [`AGENTS.md`](AGENTS.md) for repository conventions and [Git worktrees](docs/GIT_WORKTREES.md) for the local checkout layout.
+How changes land in sveltetv. Read [`AGENTS.md`](AGENTS.md) for repository conventions and [Git worktrees](docs/GIT_WORKTREES.md) for the local checkout layout.
 
 ## Set up
 
@@ -21,6 +21,7 @@ just install
 - Run `just install`, `just check` and `just build-all` before submitting a change. `just smoke` exercises the resulting gallery builds in Chromium.
 - Use `just test` to run just the Vitest suite. `just check` already runs it after the Svelte type-check.
 - Commit `package-lock.json` changes alongside changes to dependencies in `package.json`.
+- [Releasing](docs/releasing.md) covers publishing a version to npm with `just release`.
 
 ## Licensing
 

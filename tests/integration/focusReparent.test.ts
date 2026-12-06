@@ -2,7 +2,7 @@
 // @vitest-environment jsdom
 
 import { expect, it, vi } from "vitest";
-import { activeElement, Config, createRenderer, focusPath, useFocusManager } from "svelte-tv";
+import { activeElement, Config, createRenderer, focusPath, useFocusManager } from "sveltetv";
 import FocusReparentScene from "./focusReparentScene.svelte";
 
 vi.mock("../../src/core/env.js", async (importOriginal) => ({
