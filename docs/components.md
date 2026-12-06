@@ -8,7 +8,7 @@ Use `View` and `Text` when passing scene `style` objects or spreading node props
 
 | API | Behavior |
 | --- | --- |
-| `Portal({ mount?, children })` | Mounts a snippet under a scene `ElementNode` or a node found by ID. Omit `mount` to use the scene root; an ID not found at lookup also falls back to the root. The content keeps the source component's Svelte context. It is not a DOM portal and does not track the appearance of a missing target. |
+| `Portal({ mount?, children })` | Mounts a snippet under a scene `ElementNode` or a node found by ID. Omit `mount` to use the scene root; an ID not found at lookup also falls back to the root. The content keeps the source component's Svelte context. It is not a DOM portal and does not track the appearance of a missing target. The content hides while a `KeepAlive`, `Visible` or `Suspense` around the portal hides its own; `useShown()` gives other components that render elsewhere the same signal. |
 | `KeepAlive({ id, active?, shouldDispose?, onAliveChange?, children, ...viewProps })` | Retains the subtree across deactivation or removal. Use unique IDs and `removeKeepAlive(id)` or `clearKeepAlive()` to dispose retained components when done. `shouldDispose(id)` can discard an existing entry on reactivation. |
 | `Visible({ when, keyed?, children })` | By default, mounts on the first truthy `when`, then hides the retained subtree when false. With `keyed`, false removes the subtree and a change of truthy key recreates it. |
 | `Preserve` | A `View` with scene `preserve` enabled and hide/show defaults for `onRemove`/`onRender`. It does not keep Svelte state alive after the component unmounts; use `KeepAlive` for that. |

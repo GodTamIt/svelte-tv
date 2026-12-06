@@ -1281,45 +1281,47 @@ function getElSize(node: DOMNode): Size {
   need to have their height or width calculated.
   And then cause the flex layout to be recalculated.
 */
-function updateDOMTextSize(node: DOMText, emitLoaded = true): void {
-  let size: Size;
+function resizeDOMText(node: DOMText, size: Size | undefined): boolean {
+  if (!size) return false;
   let dimensionsChanged = false;
-  switch (node.contain) {
-    case "width":
-      size = getElSize(node);
-      if (node.props.w !== size.width) {
-        node.w = size.width;
-        dimensionsChanged = true;
-      }
-      if (node.props.h !== size.height) {
-        node.h = size.height;
-        dimensionsChanged = true;
-      }
-      break;
-    case "none":
-      size = getElSize(node);
-      if (node.props.h !== size.height || node.props.w !== size.width) {
-        node.w = size.width;
-        node.h = size.height;
-        dimensionsChanged = true;
-      }
-      break;
+  if (node.contain === "width") {
+    if (node.props.w !== size.width) {
+      node.w = size.width;
+      dimensionsChanged = true;
+    }
+    if (node.props.h !== size.height) {
+      node.h = size.height;
+      dimensionsChanged = true;
+    }
+  } else if (node.props.h !== size.height || node.props.w !== size.width) {
+    node.w = size.width;
+    node.h = size.height;
+    dimensionsChanged = true;
   }
+  return dimensionsChanged;
+}
 
-  if (emitLoaded && (!node.loaded || dimensionsChanged)) {
+const measuresContent = (node: DOMText) => node.contain === "width" || node.contain === "none";
+
+/**
+ * Measures a batch of text in phases, reading every size before writing
+ * any: a read after a write forces the browser to lay out again, once per
+ * node when interleaved.
+ */
+function updateDOMTextSizes(nodes: DOMText[]): void {
+  const sizes = nodes.map((node) => (measuresContent(node) ? getElSize(node) : undefined));
+  const changed = nodes.map((node, i) => resizeDOMText(node, sizes[i]));
+  const truncated = nodes.map(({ div }) => div.scrollWidth > div.clientWidth || div.scrollHeight > div.clientHeight);
+  nodes.forEach((node, i) => {
+    if (node.loaded && !changed[i]) return;
     const payload: lng.NodeTextLoadedPayload = {
       type: "text",
-      dimensions: {
-        w: node.w,
-        h: node.h,
-      },
-      truncated:
-        node.div.scrollWidth > node.div.clientWidth ||
-        node.div.scrollHeight > node.div.clientHeight,
+      dimensions: { w: node.w, h: node.h },
+      truncated: truncated[i]!,
     };
     node.emit("loaded", payload);
     node.loaded = true;
-  }
+  });
 }
 
 function invalidateTextMeasurement() {
@@ -1331,13 +1333,23 @@ function invalidateTextMeasurement() {
 
 function updateDOMTextMeasurements() {
   invalidateTextMeasurement();
-  textNodesToMeasure.forEach((node) => updateDOMTextSize(node));
+  const nodes = Array.from(textNodesToMeasure);
   textNodesToMeasure.clear();
+  updateDOMTextSizes(nodes);
 }
 
 function requestTextMeasurement(delay?: number) {
   if (textMeasurementTimer !== undefined) clearTimeout(textMeasurementTimer);
-  textMeasurementTimer = setTimeout(updateDOMTextMeasurements, delay);
+  textMeasurementTimer = undefined;
+  if (delay !== undefined) {
+    textMeasurementTimer = setTimeout(updateDOMTextMeasurements, delay);
+    return;
+  }
+  // After the rest of this change has created its text, and before it paints.
+  const generation = textMeasurementGeneration;
+  queueMicrotask(() => {
+    if (generation === textMeasurementGeneration) updateDOMTextMeasurements();
+  });
 }
 
 function releaseIdleTextResources() {
@@ -2100,7 +2112,6 @@ class DOMText extends DOMNode {
     super(stage, props);
     this.div.innerText = props.text;
     updateNodeStyles(this);
-    updateDOMTextSize(this, false);
     syncContainTextNodeTracking(this);
     scheduleUpdateDOMTextMeasurement(this);
   }

@@ -31,7 +31,7 @@ export function removeCustomStateFromElement(element: RenderableNode, state: Cus
 }
 
 export function hasCustomState(element: RenderableNode, state: CustomState): boolean {
-  return (element as ElementNode).states?.has(state) ?? false;
+  return (element as ElementNode)._states?.has(state) ?? false;
 }
 
 let cursorVisible = false;

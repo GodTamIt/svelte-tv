@@ -8,6 +8,7 @@
   import type { ViewProps } from "../elements.js";
   import SceneContent from "./SceneContent.svelte";
   import { mountScene } from "./sceneMount.js";
+  import { provideShown } from "./shown.js";
   import { keepAliveElements, keepAliveRouteElements, removeKeepAlive, removeKeepAliveRouteEntry, storeSceneKeepAlive } from "./keepAlive.js";
 
   interface Props extends ViewProps {
@@ -20,7 +21,8 @@
   }
 
   let { id, shouldDispose, route, routeId, active = true, onAliveChange, onRender, onRemove, transition, children, ref, ...props }: Props = $props();
-  const context = getAllContexts();
+  const context = new Map(getAllContexts());
+  provideShown(() => active, context);
   let host = $state.raw<ElementNode>();
 
   function contains(node: ElementNode, child: ElementNode | undefined) {

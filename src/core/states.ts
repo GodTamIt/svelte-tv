@@ -11,8 +11,11 @@ export type NodeStates =
 export default class States extends Array<DollarString> {
   private onChange: () => void;
 
-  constructor(callback: () => void, initialState: NodeStates = {}) {
-    if (isArray(initialState)) {
+  constructor(callback: () => void, initialState?: NodeStates) {
+    if (initialState === undefined) {
+      // Every node that takes focus starts here.
+      super();
+    } else if (isArray(initialState)) {
       // By index: a spread runs the iterator protocol (an iterator and an
       // argument list per call).
       super();

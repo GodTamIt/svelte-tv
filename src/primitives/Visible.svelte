@@ -3,6 +3,7 @@
 <script lang="ts" generics="T">
   import type { Snippet } from "svelte";
   import { untrack } from "svelte";
+  import { provideShown } from "./shown.js";
 
   let { when, keyed = false, children }: {
     when: T | undefined | null | false;
@@ -10,6 +11,7 @@
     children: Snippet;
   } = $props();
   let mounted = $state.raw(untrack(() => !!when));
+  provideShown(() => !!when);
 
   $effect.pre(() => {
     if (when) mounted = true;

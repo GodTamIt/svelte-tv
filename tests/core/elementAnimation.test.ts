@@ -116,3 +116,17 @@ it("does not report a transition stopped after its node is destroyed", async () 
 
   expect(stopped).not.toHaveBeenCalled();
 });
+
+it("starts no transition for a prop set to the value it already has", () => {
+  const node = renderedNode();
+  const animating = vi.fn();
+  node.onAnimation = { animating };
+  node.transition = { x: { duration: 100 } };
+  node.x = 100;
+  vi.advanceTimersByTime(200);
+  expect(animating).toHaveBeenCalledOnce();
+
+  node.x = 100;
+  expect(animating).toHaveBeenCalledOnce();
+  expect(vi.getTimerCount()).toBe(0);
+});

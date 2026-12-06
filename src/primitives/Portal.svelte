@@ -6,9 +6,11 @@
   import renderer from "../renderer.js";
   import SceneContent from "./SceneContent.svelte";
   import { mountScene } from "./sceneMount.js";
+  import { useShown } from "./shown.js";
 
   let { mount, children }: { mount?: string | ElementNode; children: Snippet } = $props();
   const context = getAllContexts();
+  const shown = useShown();
   const start = renderer.createComment("portal");
   const end = renderer.createComment("/portal");
   let anchor = $state.raw<ElementNode>();
@@ -55,6 +57,33 @@
       }
     }
     if (range[range.length - 1] === end) for (const node of range) renderer.insert(target, node, null);
+  });
+
+  // The content renders outside the component, so it hides along with
+  // whatever hides the portal itself, such as a kept-alive page leaving.
+  const concealed = new Map<ElementNode, Pick<ElementNode, "hidden" | "skipFocus">>();
+  $effect(() => {
+    if (!mounted) return;
+    const hide = !shown();
+    untrack(() => {
+      if (!hide) {
+        for (const [node, own] of concealed) {
+          node.hidden = own.hidden;
+          node.skipFocus = own.skipFocus;
+          node._suspendAutofocus = false;
+        }
+        concealed.clear();
+        return;
+      }
+      type SceneChild = Parameters<typeof renderer.getNextSibling>[0];
+      for (let node = renderer.getNextSibling(start) as SceneChild | null; node && node !== end; node = renderer.getNextSibling(node) as SceneChild | null) {
+        if (!(node instanceof ElementNode) || concealed.has(node)) continue;
+        concealed.set(node, { hidden: node.hidden, skipFocus: node.skipFocus });
+        node.hidden = true;
+        node.skipFocus = true;
+        node._suspendAutofocus = true;
+      }
+    });
   });
 </script>
 

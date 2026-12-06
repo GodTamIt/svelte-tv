@@ -2,10 +2,12 @@
 <!-- Modified for Svelte TV. -->
 <script lang="ts">
   import { setContext, untrack, type Snippet } from "svelte";
+  import { provideShown } from "./shown.js";
   import { suspenseContext } from "./suspenseContext.js";
 
   let { fallback, children }: { fallback?: Snippet; children: Snippet } = $props();
   let pendingCount = $state.raw(0);
+  provideShown(() => pendingCount === 0);
 
   setContext(suspenseContext, () => {
     untrack(() => { pendingCount++; });

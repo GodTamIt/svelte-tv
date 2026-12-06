@@ -115,6 +115,8 @@ export function enqueueDelete(node: ElementNode, n: number): void {
   }
 }
 
+const defaultTransitionSettings: AnimationSettings = {};
+
 /** Reports an error from a callback without abandoning the work around it. */
 function rethrow(error: unknown) {
   setTimeout(() => { throw error; });
@@ -554,6 +556,8 @@ export interface ElementNode extends RendererNode, FocusNode {
   _animationCurrent?: IAnimationController;
   /** The latest transition of each prop, for its stopped event. */
   _animationStopped?: Record<string, object>;
+  /** The value each prop last transitioned to. */
+  _animationTargets?: Record<string, number>;
   _animationSettings?: AnimationSettings;
   _autofocus?: any;
   _containsFlexGrow?: boolean | null;
@@ -1057,6 +1061,7 @@ export class ElementNode {
     this._animationGeneration = undefined;
     this._animationCurrent = undefined;
     this._animationStopped = undefined;
+    this._animationTargets = undefined;
     this._animationSettings = undefined;
     this._autofocus = undefined;
     this._calcWidth = undefined;
@@ -1289,10 +1294,8 @@ export class ElementNode {
     node.parent = this;
 
     if (beforeNode) {
-      // SolidJS can move nodes around in the children array.
-      // We need to insert following DOM insertBefore which moves elements.
+      // Like DOM insertBefore. The node has already left `children` above.
       const children = this.children;
-      removeItem(children, node as ElementNode);
       const index = children.indexOf(beforeNode as ElementNode);
       if (index > -1) {
         // In front of beforeNode, the rest moved up one: splice(index, 0,
@@ -1360,10 +1363,17 @@ export class ElementNode {
               | undefined
               | AnimationSettings);
 
+      // Flex writes every child's position on each pass, and an unchanged
+      // value would still run an animation for the transition's duration.
+      const targets = (this._animationTargets ??= {});
+      if (targets[name] === value && (this.lng as INode)[name as keyof INode] === value) return;
+      targets[name] = value;
       const result = (this.lng as INode).animateProp(
         name,
         value,
-        animationSettings || this.animationSettings || {},
+        // The renderer retargets a running transition only for the settings
+        // object that started it.
+        animationSettings || this.animationSettings || defaultTransitionSettings,
       );
       this._fireAnimationEvents(name, value, result);
       return result;

@@ -3,6 +3,7 @@
 
 import { type ElementNode } from "./elementNode.js";
 import { isTextNode, isElementText } from "./utils.js";
+import { scratch } from "./layoutScratch.js";
 
 function getArrayValue(
   val: number | number[] | undefined,
@@ -138,13 +139,13 @@ export default function (node: ElementNode): boolean {
   let containerUpdated = false;
 
   // Resolve sizes matching old processed calculation
-  const childMainSizes = new Float32Array(numProcessedChildren);
-  const childMarginStarts = new Float32Array(numProcessedChildren);
-  const childMarginEnds = new Float32Array(numProcessedChildren);
-  const childTotalMainSizes = new Float32Array(numProcessedChildren);
-  const childCrossSizes = new Float32Array(numProcessedChildren);
-  const childMarginCrossStarts = new Float32Array(numProcessedChildren);
-  const childMarginCrossEnds = new Float32Array(numProcessedChildren);
+  const childMainSizes = scratch(0, numProcessedChildren);
+  const childMarginStarts = scratch(1, numProcessedChildren);
+  const childMarginEnds = scratch(2, numProcessedChildren);
+  const childTotalMainSizes = scratch(3, numProcessedChildren);
+  const childCrossSizes = scratch(4, numProcessedChildren);
+  const childMarginCrossStarts = scratch(5, numProcessedChildren);
+  const childMarginCrossEnds = scratch(6, numProcessedChildren);
 
   let sumOfFlexBaseSizesWithMargins = 0;
 
@@ -307,10 +308,10 @@ export default function (node: ElementNode): boolean {
   if (isWrapping) {
     const crossGap = (isRow ? node.rowGap : node.columnGap) ?? node.gap ?? 0;
     const innerSize = containerSize - nodePaddingTotal;
-    const lineEnds = new Uint32Array(numProcessedChildren);
-    const lineCrossSizes = new Float32Array(numProcessedChildren);
+    const lineEnds = scratch(7, numProcessedChildren);
+    const lineCrossSizes = scratch(8, numProcessedChildren);
     const lineMainSizes =
-      justify === "flexStart" ? undefined : new Float64Array(numProcessedChildren);
+      justify === "flexStart" ? undefined : scratch(9, numProcessedChildren);
     let line = 0;
     let lineStart = 0;
     let lineMainSize = 0;

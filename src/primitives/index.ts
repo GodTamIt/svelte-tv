@@ -17,6 +17,7 @@ export { default as LazyColumn } from "./LazyColumn.svelte";
 export type { LazyProps } from "./lazyTypes.js";
 export { default as Idle } from "./Idle.svelte";
 export { default as Suspense } from "./Suspense.svelte";
+export { useShown } from "./shown.js";
 export { lazy } from "./lazy.js";
 export * from "./router.js";
 export * from "./announcer.js";

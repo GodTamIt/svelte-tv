@@ -220,6 +220,7 @@ export function getElementScreenRect(
  * ({@link ElementNode.states} contains the {@link Config.focusStateKey} focus state)
  */
 export function isFocused(el: ElementNode | ElementText): boolean {
-  return el?.states?.has(Config.focusStateKey);
+  // `_states`: reading `states` would allocate on every node never focused.
+  return el?._states?.has(Config.focusStateKey) ?? false;
 }
 export const hasFocus = isFocused;
