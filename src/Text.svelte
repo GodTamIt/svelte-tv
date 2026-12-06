@@ -2,8 +2,11 @@
 <script lang="ts">
   import type { ElementNode } from './core/elementNode.js';
   import type { TextComponentProps } from './elements.js';
+  import { createScenePropsForwarder } from './sceneProps.js';
 
   let { children, ref = $bindable(), ...props }: TextComponentProps = $props();
+  const forward = createScenePropsForwarder();
+  const forwarded = $derived(forward(props));
   let node: ElementNode | null = null;
 
   function setRef(value: ElementNode | null) {
@@ -13,7 +16,7 @@
   }
 </script>
 
-<text _sceneProps={{ ...props }} bind:this={() => node, setRef}>
+<text _sceneProps={forwarded.scene} {...forwarded.attachments} bind:this={() => node, setRef}>
   {#if typeof children === 'function'}
     {@render children()}
   {:else if children !== undefined}

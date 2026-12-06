@@ -10,7 +10,7 @@ import {
   type KeyEventLike,
   type KeyEventTarget,
 } from '../../src/core/focusManager.js';
-import { navigableForwardFocus } from '../../src/navigation/utils/handleNavigation.js';
+import { navigableForwardFocus, navigableHandleNavigation, spatialHandleNavigation } from '../../src/navigation/utils/handleNavigation.js';
 
 type Phase = 'keydown' | 'keyup';
 type Listener = (event: KeyEventLike) => void;
@@ -127,7 +127,7 @@ it('captures and bubbles native keys, cancelling only handled events and disposi
   root.onCaptureEnter = () => { order.push('root capture'); };
   leaf.onCaptureEnter = () => { order.push('leaf capture'); };
   leaf.onEnter = vi.fn(() => { order.push('leaf bubble'); });
-  root.onEnter = () => { order.push('root bubble'); return true; };
+  root.onEnter = vi.fn(() => { order.push('root bubble'); return true; });
   leaf.onEnterRelease = vi.fn();
   Config.preventDefaultOnHandledKeys = true;
   const target = new NativeTarget();
@@ -139,8 +139,9 @@ it('captures and bubbles native keys, cancelling only handled events and disposi
   target.dispatch('keyup', released);
 
   expect(order).toEqual(['root capture', 'leaf capture', 'leaf bubble', 'root bubble']);
-  expect(leaf.onEnter).toHaveBeenCalledWith(pressed, leaf, leaf);
-  expect(leaf.onEnterRelease).toHaveBeenCalledWith(released, leaf, leaf);
+  expect(leaf.onEnter).toHaveBeenCalledWith(pressed, leaf, leaf, 'Enter');
+  expect(root.onEnter).toHaveBeenCalledWith(pressed, root, leaf, 'Enter');
+  expect(leaf.onEnterRelease).toHaveBeenCalledWith(released, leaf, leaf, 'Enter');
   expect(pressed.preventDefault).toHaveBeenCalledTimes(1);
   expect(released.preventDefault).not.toHaveBeenCalled();
 
@@ -171,6 +172,45 @@ it('starts a new binding with defaults after disposing custom key aliases', () =
   target.dispatch('keydown', alias);
   expect(leaf.onEnter).toHaveBeenCalledTimes(1);
   expect(leaf.onBack).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+  ['linear', navigableHandleNavigation],
+  ['spatial', spatialHandleNavigation],
+] as const)('uses mapped actions before raw arrows for %s navigation', async (_kind, navigate) => {
+  const row = new ElementNode('view');
+  const first = new ElementNode('view');
+  const second = new ElementNode('view');
+  row.insertChild(first);
+  row.insertChild(second);
+  row.rendered = first.rendered = second.rendered = true;
+  row.selected = 1;
+  row.onLeft = row.onEnter = navigate;
+  row.onKeyPress = function (event, mappedEvent, target, leaf) {
+    if (mappedEvent === undefined) return navigate.call(this, event, target, leaf);
+  };
+  setActiveElementCore(second);
+  const target = new NativeTarget();
+  dispose = useFocusManager({ Left: ['RemoteLeft', 412], Right: null, Enter: 'ArrowLeft' }, target);
+
+  target.dispatch('keydown', { key: 'RemoteLeft', keyCode: 0, repeat: false });
+  await Promise.resolve();
+  expect(activeElement()).toBe(first);
+
+  target.dispatch('keydown', { key: 'ArrowRight', keyCode: 39, repeat: false });
+  await Promise.resolve();
+  expect(activeElement()).toBe(second);
+
+  Config.preventDefaultOnHandledKeys = true;
+  const preventDefault = vi.fn();
+  target.dispatch('keydown', { key: 'ArrowLeft', keyCode: 37, repeat: false, preventDefault });
+  await Promise.resolve();
+  expect(activeElement()).toBe(second);
+  expect(preventDefault).not.toHaveBeenCalled();
+
+  target.dispatch('keydown', { key: 'Unidentified', keyCode: 412, repeat: false });
+  await Promise.resolve();
+  expect(activeElement()).toBe(first);
 });
 
 it.each(['global', 'element'])('does not let a release change the key used for %s throttling', (scope) => {
@@ -225,7 +265,7 @@ it('drops inferred repeats from immutable native events until key-up matches the
   }
 
   expect(onRelease).toHaveBeenCalledTimes(1);
-  expect(destination.onBackRelease).toHaveBeenCalledWith(up, destination, destination);
+  expect(destination.onBackRelease).toHaveBeenCalledWith(up, destination, destination, 'Back');
   expect(destination.onBack).toHaveBeenCalledTimes(1);
 });
 

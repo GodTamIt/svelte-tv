@@ -11,6 +11,39 @@ import { build } from 'vite';
 
 const legacyChunk = /-legacy[.-]/;
 
+// Rolldown can turn Unicode regexp literals into constructors. Babel only
+// lowers literals, so restore them before either legacy Babel pass.
+async function restoreUnicodeRegex(code, sourceType, sourceMaps = false) {
+  let changed = false;
+  const result = await transformAsync(code, {
+    babelrc: false,
+    configFile: false,
+    sourceType,
+    sourceMaps,
+    plugins: [() => ({
+      visitor: {
+        NewExpression(path) {
+          const { callee, arguments: args } = path.node;
+          if (!types.isIdentifier(callee, { name: 'RegExp' }) || path.scope.getBinding('RegExp')) return;
+          const [pattern, flags] = args;
+          if (args.length !== 2 || !types.isStringLiteral(pattern) || !types.isStringLiteral(flags) || !flags.value.includes('u')) return;
+          let regex;
+          try {
+            regex = new RegExp(pattern.value, flags.value);
+          } catch {
+            return;
+          }
+          path.replaceWith(types.regExpLiteral(regex.source, regex.flags));
+          changed = true;
+        },
+      },
+    })],
+  });
+  if (changed && result?.code) {
+    return { code: result.code, map: result.map ? JSON.stringify(result.map) : undefined };
+  }
+}
+
 // Target ES5 syntax independently of the TV's built-ins (supplied by core-js).
 async function asES5(source, preserveTypeof = false) {
   const result = await transformAsync(source, {
@@ -108,7 +141,8 @@ export function classicPage({ index, entry, fileName }) {
         rolldownOptions: { output: { codeSplitting: false } },
       },
     }),
-    async generateBundle(_, bundle) {
+    async generateBundle(output, bundle) {
+      if (output.sourcemap) this.error('classicPage does not support sourcemaps');
       this.addWatchFile(index);
       const files = Object.values(bundle).filter((file) => file.type === 'chunk');
       const script = files[0];
@@ -117,8 +151,9 @@ export function classicPage({ index, entry, fileName }) {
       }
 
       const html = await classicHTML(await readFile(index, 'utf8'), index, entry, fileName);
+      const app = await restoreUnicodeRegex(script.code, 'script');
       const polyfills = await classicPolyfills();
-      script.code = `${polyfills}\n${await asES5(script.code)}`;
+      script.code = `${polyfills}\n${await asES5(app?.code ?? script.code)}`;
       this.emitFile({ type: 'asset', fileName: 'index.html', source: html });
     },
   };
@@ -134,36 +169,7 @@ export function legacyES5() {
       async handler(code, chunk) {
         if (!legacyChunk.test(chunk.fileName)) return;
 
-        // Rolldown can emit Unicode regex literals as constructors. Restore
-        // literals before Vite's legacy Babel pass, which only lowers literals.
-        let changed = false;
-        const result = await transformAsync(code, {
-          babelrc: false,
-          configFile: false,
-          sourceType: 'module',
-          sourceMaps: !!this.environment.config.build.sourcemap,
-          plugins: [() => ({
-            visitor: {
-              NewExpression(path) {
-                const { callee, arguments: args } = path.node;
-                if (!types.isIdentifier(callee, { name: 'RegExp' }) || path.scope.getBinding('RegExp')) return;
-                const [pattern, flags] = args;
-                if (args.length !== 2 || !types.isStringLiteral(pattern) || !types.isStringLiteral(flags) || !flags.value.includes('u')) return;
-                let regex;
-                try {
-                  regex = new RegExp(pattern.value, flags.value);
-                } catch {
-                  return;
-                }
-                path.replaceWith(types.regExpLiteral(regex.source, regex.flags));
-                changed = true;
-              },
-            },
-          })],
-        });
-        if (changed && result?.code) {
-          return { code: result.code, map: result.map ? JSON.stringify(result.map) : undefined };
-        }
+        return restoreUnicodeRegex(code, 'module', !!this.environment.config.build.sourcemap);
       },
     },
     async generateBundle(_, bundle) {

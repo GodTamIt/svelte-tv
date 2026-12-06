@@ -4,8 +4,9 @@ import { mount, unmount, type Component, type MountOptions } from 'svelte';
 import { Config } from './core/config.js';
 import type { ElementNode } from './core/elementNode.js';
 import { destroyLightningRenderer, startLightningRenderer } from './core/lightningInit.js';
+import { beginSceneKeepAliveDisposal, disposeSceneKeepAlive } from './primitives/keepAlive.js';
 import sceneRenderer from './renderer.js';
-import { bindTasks } from './tasks.js';
+import { bindTasks, clearTasks } from './tasks.js';
 
 type RendererOptions = Parameters<typeof startLightningRenderer>[0];
 type Backend = ReturnType<typeof startLightningRenderer>;
@@ -57,11 +58,20 @@ export function createRenderer(options?: RendererOptions, target?: string | HTML
     return disposal ??= Promise.resolve().then(async () => {
       try {
         stopTasks();
+        // Route outlets can remove their entries while Svelte unmounts the app.
+        beginSceneKeepAliveDisposal(rootNode);
         const results = await Promise.allSettled(apps.splice(0).map(async (app) => unmount(app)));
+        results.push(...await Promise.allSettled([disposeSceneKeepAlive(rootNode)]));
         for (const result of results) if (result.status === 'rejected') throw result.reason;
       } finally {
         rootNode.rendered = false;
-        try { destroyLightningRenderer(renderer); } finally { liveRoot = undefined; }
+        try {
+          destroyLightningRenderer(renderer);
+        } finally {
+          // Unmount hooks can enqueue work even after the task queue is paused.
+          clearTasks();
+          liveRoot = undefined;
+        }
       }
     });
   }

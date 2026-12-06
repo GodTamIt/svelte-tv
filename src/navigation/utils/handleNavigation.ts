@@ -73,8 +73,23 @@ export function handleNavigation(direction: keyof typeof directions): KeyHandler
   };
 }
 
-export const navigableHandleNavigation: KeyHandler = function (event) {
-  return moveSelection(this as NavigableElement, event.key === 'ArrowUp' || event.key === 'ArrowLeft' ? -1 : 1);
+export function getNavigationDirection(event: KeyboardEvent, mappedEvent?: string) {
+  if (mappedEvent !== undefined) {
+    if (mappedEvent === 'Left' || mappedEvent === 'Right' || mappedEvent === 'Up' || mappedEvent === 'Down') return mappedEvent;
+    return undefined;
+  }
+  switch (event.key) {
+    case 'ArrowLeft': return 'Left';
+    case 'ArrowRight': return 'Right';
+    case 'ArrowUp': return 'Up';
+    case 'ArrowDown': return 'Down';
+  }
+}
+
+export const navigableHandleNavigation: KeyHandler = function (event, _target, _handler, mappedEvent) {
+  const direction = getNavigationDirection(event, mappedEvent);
+  if (!direction) return false;
+  return moveSelection(this as NavigableElement, direction === 'Up' || direction === 'Left' ? -1 : 1);
 };
 
 export function moveSelection(element: NavigableElement, delta: number): boolean {
@@ -123,16 +138,15 @@ export const spatialForwardFocus: ForwardFocusHandler = function () {
   return selectChild(element, findFocusable(element));
 };
 
-export const spatialHandleNavigation: KeyHandler = function (event) {
+export const spatialHandleNavigation: KeyHandler = function (event, _target, _handler, mappedEvent) {
+  const direction = getNavigationDirection(event, mappedEvent);
+  if (!direction) return false;
   const element = this as NavigableElement;
   const { children, selected } = element;
   const previous = children[selected];
   if (!previous) return selectChild(element, findFocusable(element));
-  const direction = event.key;
-  const axis = direction === 'ArrowLeft' || direction === 'ArrowRight' ? 'x'
-    : direction === 'ArrowUp' || direction === 'ArrowDown' ? 'y' : undefined;
-  if (!axis) return false;
-  const delta = direction === 'ArrowLeft' || direction === 'ArrowUp' ? -1 : 1;
+  const axis = direction === 'Left' || direction === 'Right' ? 'x' : 'y';
+  const delta = direction === 'Left' || direction === 'Up' ? -1 : 1;
   const flex = this.flexDirection === 'column' ? 'y' : 'x';
   const cross = flex === 'x' ? 'y' : 'x';
   let closest = -1;

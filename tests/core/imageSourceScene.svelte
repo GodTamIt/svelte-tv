@@ -9,7 +9,9 @@
   }
 </script>
 
-<view id="native" {src} width={100} height={100} />
+<view id="native-group">
+  <view id="native" {src} width={100} height={100} />
+</view>
 <View
   id="forwarded"
   {...(src === undefined ? {} : { src })}

@@ -4,8 +4,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { activeElement, Config, createRenderer, setActiveElement, View } from 'svelte-tv';
 import { SpeechEngine } from 'svelte-tv/primitives/announcer';
-import { clearKeepAlive, createMemoryRouter, removeKeepAlive, type Router } from 'svelte-tv/primitives/router';
+import { clearKeepAlive, createMemoryRouter, keepAliveElements, keepAliveRouteElements, removeKeepAlive, storeKeepAlive, type Router } from 'svelte-tv/primitives/router';
+import { ElementNode } from '../../src/core/elementNode.js';
 import { focusPath, setFocusPath } from '../../src/core/focusManager.js';
+import { scheduleTask } from '../../src/tasks.js';
 import AsyncScene from './AsyncScene.svelte';
 import KeepAliveScene from './KeepAliveScene.svelte';
 import PortalScene from './PortalScene.svelte';
@@ -116,6 +118,80 @@ describe('scene composition', () => {
     expect(find('overlay-content')).toBeUndefined();
     expect(content?.destroyed).toBe(true);
     expect(dispose).toHaveBeenCalledOnce();
+  });
+
+  it.each(['active', 'disabled', 'unmounted'])('disposes %s KeepAlive content before releasing the scene backend', async (state) => {
+    const root = scene.rootNode;
+    const dispose = vi.fn(() => root.destroyed);
+    const app = scene.render(KeepAliveScene, { dispose });
+    await flush();
+    const first = find('overlay-content');
+    expect(first).toBeDefined();
+
+    if (state === 'disabled') app.setActive(false);
+    if (state === 'unmounted') app.show(false);
+    await flush();
+    expect(keepAliveElements.has('standalone')).toBe(true);
+    expect(first?.destroyed).toBe(false);
+    if (state !== 'active') expect(first?.parent?.parent).toBe(root);
+    expect(dispose).not.toHaveBeenCalled();
+
+    await scene.destroy();
+    expect(dispose).toHaveBeenCalledOnce();
+    expect(dispose).toHaveReturnedWith(false);
+    expect(keepAliveElements.has('standalone')).toBe(false);
+    expect(first?.destroyed).toBe(true);
+
+    scene = createRenderer({}, container);
+    const disposeNext = vi.fn();
+    scene.render(KeepAliveScene, { dispose: disposeNext });
+    await flush();
+    const next = find('overlay-content');
+    expect(next).toBeDefined();
+    expect(next).not.toBe(first);
+    expect(next?.destroyed).toBe(false);
+    expect(container.contains((next?.lng as { div: HTMLElement }).div)).toBe(true);
+    expect(dispose).toHaveBeenCalledOnce();
+    expect(disposeNext).not.toHaveBeenCalled();
+  });
+
+  it('disposes an adopted cache entry without clearing entries the scene never used', async () => {
+    const node = new ElementNode('view');
+    const dispose = vi.fn(() => node.destroy());
+    const unused = vi.fn();
+    storeKeepAlive({ id: 'standalone', node, dispose });
+    storeKeepAlive({ id: 'unused', dispose: unused });
+    scene.render(KeepAliveScene, { dispose: vi.fn() });
+    await flush();
+    expect(node.parent?.parent).toBe(find('cache-origin'));
+
+    await scene.destroy();
+    expect(dispose).toHaveBeenCalledOnce();
+    expect(keepAliveElements.has('standalone')).toBe(false);
+    expect(keepAliveElements.has('unused')).toBe(true);
+    expect(unused).not.toHaveBeenCalled();
+  });
+
+  it('does not run tasks queued during teardown in the next scene', async () => {
+    const stale = vi.fn();
+    const dispose = vi.fn(() => { scheduleTask(stale); });
+    scene.render(PortalScene, { dispose });
+    await flush();
+
+    vi.useFakeTimers();
+    try {
+      await scene.destroy();
+      expect(dispose).toHaveBeenCalledOnce();
+
+      scene = createRenderer({}, container);
+      const current = vi.fn();
+      scheduleTask(current);
+      await vi.advanceTimersByTimeAsync(2 * (Config.taskDelay ?? 50));
+      expect(current).toHaveBeenCalledOnce();
+      expect(stale).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('leaves suspense after a pending child is removed and ignores its late result', async () => {
@@ -233,6 +309,36 @@ describe('route lifecycle', () => {
     expect(activeElement()?.id).toBeUndefined();
     expect(focusPath()).toHaveLength(0);
     expect(scene.rootNode.states.has(Config.focusStateKey)).toBe(false);
+  });
+
+  it('waits for a route cache removed by its outlet and reports a disposal rejection', async () => {
+    const root = scene.rootNode;
+    scene.render(RouteScene, { router: createMemoryRouter('/titles/first'), keys });
+    await flush();
+
+    const entry = [...keepAliveRouteElements.values()].find(({ routeId }) => routeId === '/titles/:item');
+    if (!entry?.dispose) throw new Error('Expected a retained title route');
+    const dispose = entry.dispose;
+    const finish = deferred<void>();
+    const error = new Error('route disposal failed');
+    entry.dispose = async () => {
+      await dispose();
+      await finish.promise;
+      throw error;
+    };
+
+    const result = scene.destroy().then(() => undefined, (reason: unknown) => reason);
+    try {
+      await flush();
+      expect(keepAliveRouteElements.has(entry.id)).toBe(false);
+      expect(root.destroyed).toBe(false);
+    } finally {
+      finish.resolve();
+      await result;
+      scene = createRenderer({}, container);
+    }
+    expect(await result).toBe(error);
+    expect(root.destroyed).toBe(true);
   });
 
   it('removes route guards and hash listeners when the router unmounts, and keyboard listeners when the app unmounts', async () => {

@@ -12,5 +12,5 @@
     "skipLibCheck": true,
     "types": ["svelte", "vite/client", "node"]
   },
-  "include": ["src/**/*", "tests/**/*", "examples/gallery/**/*.ts", "examples/gallery/**/*.svelte", "vitest.config.ts"]
+  "include": ["src/**/*", "tests/**/*", "examples/**/*.ts", "examples/**/*.svelte", "vitest.config.ts"]
 }

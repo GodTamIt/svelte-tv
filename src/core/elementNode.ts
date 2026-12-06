@@ -68,20 +68,19 @@ import type {
   IRendererTextNodeProps,
 } from './dom-renderer/domRendererTypes.js';
 
-// Unified post-mutation scheduler.
-//
-// Three phases run in one microtask (or one renderer-tick callback):
-//   1. delete-flush — destroy nodes that were removed and not re-inserted
-//   2. layout       — recompute flex layout for any dirty subtree
-//   3. focus        — resolve forwardFocus on deferred elements, then apply
-//
-// Order matters: layout reads the rendered tree (so destroyed nodes must be
-// gone), and focus reads the laid-out tree.
+// Layout reads the tree after deletions, and focus reads the laid-out tree.
 let postMutationQueued = false;
+let postMutationPending = false;
+let drainingPostMutation = false;
+let ancestryChanged = false;
+let lateLayoutStage: typeof renderer.stage | undefined;
+let lateLayoutCallback: (() => void) | undefined;
 let nextActiveElement: ElementNode | null = null;
 const deferredAutofocus = new Set<ElementNode>();
 const suspendedAutofocus = new WeakMap<ElementNode, ElementNode | undefined>();
 const layoutQueue = new Set<ElementNode>();
+const layoutBatch: Array<ElementNode | undefined> = [];
+let layoutBatchLength = 0;
 const elementDeleteQueue: ElementNode[] = [];
 
 export function enqueueDelete(node: ElementNode, n: number): void {
@@ -96,18 +95,60 @@ export function enqueueDelete(node: ElementNode, n: number): void {
 }
 
 function schedulePostMutation() {
+  if (drainingPostMutation) return;
+  postMutationPending = true;
   if (postMutationQueued) return;
   postMutationQueued = true;
-  const stage = renderer?.stage;
-  if (stage && 'reprocessUpdates' in stage) {
-    stage.reprocessUpdates?.(runPostMutation);
-  }
-  queueMicrotask(runPostMutation);
+  queueMicrotask(flushPostMutationMicrotask);
+}
+
+function flushPostMutationMicrotask() {
+  postMutationQueued = false;
+  if (postMutationPending) runPostMutation();
+}
+
+function scheduleLateTextLayout(stage: typeof renderer.stage) {
+  if (drainingPostMutation || lateLayoutStage === stage) return;
+  if (!('reprocessUpdates' in stage) || !stage.reprocessUpdates) return;
+
+  // WebGL delivers text measurements between scene walks. The ordinary
+  // microtask is too late to include this layout in that frame.
+  const flush = () => {
+    if (
+      lateLayoutCallback !== flush ||
+      renderer?.stage !== stage ||
+      (stage.root as INode).destroyed
+    ) return;
+    runPostMutation();
+  };
+  lateLayoutStage = stage;
+  lateLayoutCallback = flush;
+  stage.reprocessUpdates(flush);
 }
 
 function runPostMutation() {
-  postMutationQueued = false;
+  postMutationPending = false;
+  lateLayoutStage = lateLayoutCallback = undefined;
+  drainingPostMutation = true;
+  try {
+    drainPostMutation();
+  } finally {
+    drainingPostMutation = false;
+    while (layoutBatchLength > 0) layoutBatch[--layoutBatchLength] = undefined;
+  }
+  // Focus handlers can enqueue work for a phase that has already finished.
+  if (
+    elementDeleteQueue.length ||
+    layoutQueue.size ||
+    deferredAutofocus.size ||
+    nextActiveElement !== null ||
+    ancestryChanged
+  ) {
+    schedulePostMutation();
+  }
+}
 
+function drainPostMutation() {
   // Phase 1: delete-flush
   if (elementDeleteQueue.length > 0) {
     for (const el of elementDeleteQueue) {
@@ -121,11 +162,12 @@ function runPostMutation() {
 
   // Phase 2: layout
   while (layoutQueue.size > 0) {
-    const queue = [...layoutQueue];
+    for (const node of layoutQueue) layoutBatch[layoutBatchLength++] = node;
     layoutQueue.clear();
-    for (let i = queue.length - 1; i >= 0; i--) {
-      const node = queue[i] as ElementNode;
-      node.updateLayout();
+    while (layoutBatchLength > 0) {
+      const node = layoutBatch[--layoutBatchLength]!;
+      layoutBatch[layoutBatchLength] = undefined;
+      if (!isDestroyedFocusTarget(node)) node.updateLayout();
     }
   }
 
@@ -146,6 +188,7 @@ function runPostMutation() {
     nextActiveElement = null;
     setActiveElementCore(element);
   }
+  ancestryChanged = false;
   clearDestroyedFocus();
 }
 
@@ -546,10 +589,7 @@ export interface ElementNode extends RendererNode, FocusNode {
     | IRendererNode
     | Partial<ElementNode>
     | (IRendererTextNode & { shader?: any });
-  /**
-   * A reference to the `ElementNode` instance. Can be an object or a callback function.
-   */
-  ref?: ElementNode | ((node: ElementNode) => void) | undefined;
+  _ref?: ElementNode | ((node: ElementNode) => void);
   /**
    * A boolean indicating whether the node has been rendered.
    */
@@ -1027,14 +1067,30 @@ export class ElementNode {
     return this._id;
   }
 
+  /** Callback refs receive the attached node. Use `bind:this` for cleanup. */
+  get ref() {
+    return this._ref;
+  }
+
+  set ref(ref) {
+    if (ref === this._ref) return;
+    this._ref = ref;
+    if (this.rendered && this.parent && typeof ref === 'function') ref(this);
+  }
+
   get parent() {
     return this._parent;
   }
 
   set parent(p) {
+    const previous = this._parent;
     this._parent = p;
-    if (this.rendered && p?.rendered) {
-      this.lng.parent = (p.lng as IRendererNode) ?? null;
+    if (this.rendered) {
+      if (p?.rendered) this.lng.parent = (p.lng as IRendererNode) ?? null;
+      if (previous !== p) {
+        ancestryChanged = true;
+        schedulePostMutation();
+      }
     }
   }
 
@@ -1321,9 +1377,21 @@ export class ElementNode {
   }
 
   _layoutOnLoad() {
-    (this.lng as IRendererNode).on('loaded', () => {
-      schedulePostMutation();
-      this.parent!.updateLayout();
+    const handle = this.lng as IRendererNode;
+    handle.on('loaded', () => {
+      const parent = this.parent;
+      if (
+        !parent ||
+        this.lng !== handle ||
+        isDestroyedFocusTarget(this) ||
+        isDestroyedFocusTarget(parent)
+      ) return;
+
+      addToLayoutQueue(parent);
+      const stage = renderer?.stage;
+      if (stage && handle.stage === stage && isElementText(this)) {
+        scheduleLateTextLayout(stage);
+      }
     });
   }
 
@@ -1716,7 +1784,7 @@ export class ElementNode {
     }
 
     if (parent.requiresLayout()) {
-      layoutQueue.add(parent);
+      addToLayoutQueue(parent);
     }
 
     if (this.rendered) {
@@ -1922,6 +1990,8 @@ export class ElementNode {
       node._layoutOnLoad();
     }
 
+    const ref = this._ref;
+    if (typeof ref === 'function') ref(this);
     this.onCreate?.(this);
     this.onRender?.(this);
 

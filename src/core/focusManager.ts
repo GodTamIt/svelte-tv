@@ -269,8 +269,18 @@ export function clearDestroyedFocus(): void {
         else node._states?.remove(Config.focusStateKey);
       }
       setFocusPath([]);
-    } else if (leaf && path.some(isDestroyedFocusTarget)) {
-      updateFocusPath(leaf, leaf);
+    } else if (leaf) {
+      // A retained leaf can have new ancestors without any node being destroyed.
+      for (let i = 0; i < path.length; i++) {
+        const node = path[i]!;
+        if (
+          node.parent !== path[i + 1] ||
+          (i > 0 && isDestroyedFocusTarget(node))
+        ) {
+          updateFocusPath(leaf, leaf);
+          break;
+        }
+      }
     }
     const current = activeElement();
     if (current && isDestroyedFocusTarget(current)) setActiveElement(undefined);
@@ -462,7 +472,8 @@ const propagateKeyPress = (
       const eventHandler = elm[eventHandlerKey];
       if (isFunction(eventHandler)) {
         lastHandlerSeen = elm;
-        handled = eventHandler.call(elm, e, elm, finalFocusElm) === true;
+        handled =
+          eventHandler.call(elm, e, elm, finalFocusElm, mappedEvent) === true;
       }
     }
     if (!handled && !isUp) {

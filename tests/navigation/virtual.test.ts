@@ -2,7 +2,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { activeElement, Config, createRenderer, type ElementNode, type NavigableElement, type OnSelectedChanged } from 'svelte-tv';
+import { activeElement, Config, createRenderer, useFocusManager, type ElementNode, type NavigableElement, type OnSelectedChanged } from 'svelte-tv';
 import VirtualScene from './VirtualScene.svelte';
 
 vi.mock('../../src/core/env.js', async (importOriginal) => ({
@@ -114,6 +114,21 @@ describe('virtual navigation', () => {
     expect([id(), node.selected, node.cursor, node.y]).toEqual(['cell-17', 5, 17, -60]);
     await press('ArrowUp');
     expect([id(), node.selected, node.cursor]).toEqual(['cell-14', 5, 14]);
+  });
+
+  it('moves left for a custom horizontal grid alias', async () => {
+    await mount('grid', { initial: 14 });
+    const remote = document.createElement('div');
+    const stop = useFocusManager({ Left: 'RemoteLeft' }, remote);
+    try {
+      remote.dispatchEvent(new KeyboardEvent('keydown', { key: 'RemoteLeft' }));
+      await flush();
+      expect([id(), node.cursor]).toEqual(['cell-13', 13]);
+      await press('ArrowRight');
+      expect([id(), node.cursor]).toEqual(['cell-14', 14]);
+    } finally {
+      stop();
+    }
   });
 
   it('keeps grid focus on available items while a selection is pending', async () => {

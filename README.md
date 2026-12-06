@@ -65,6 +65,7 @@ scene.render(App);
 - [`src/renderer.ts`](src/renderer.ts) — Svelte fragments, scene elements, text and anchors. `{#if}`, keyed `{#each}`, snippets and runes are Svelte's own.
 - [`src/navigation/`](src/navigation/) — rows, columns, grids, lists and remote input.
 - [Component guide](docs/components.md) — scene composition, accessibility and routing with [`svelte-tv/primitives`](src/primitives.ts).
+- [Svelte compatibility](docs/svelte.md) and [scene architecture](docs/architecture.md) — writing scene components and understanding which layer owns frame work.
 - [Platforms](docs/platforms.md) — build formats and compatibility limits; [host recipes](hosts/README.md) cover packaging and installation.
 - [Tests](docs/testing.md) and [scene inspection](docs/inspection.md) — how to verify the scene beyond a successful compilation.
 - [Contributing](CONTRIBUTING.md) — development shell, worktrees and checks.

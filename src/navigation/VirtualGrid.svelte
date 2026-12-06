@@ -7,7 +7,7 @@
   import { ElementNode, hasFocus, type KeyHandler, type NodeStyles } from '../core/index.js';
   import type { NavigableElement, OnSelectedChanged, VirtualGridProps } from './types.js';
   import { chainFunctions } from './utils/chainFunctions.js';
-  import { clamp, navigableForwardFocus, navigableHandleNavigation } from './utils/handleNavigation.js';
+  import { clamp, getNavigationDirection, moveSelection, navigableForwardFocus } from './utils/handleNavigation.js';
   import { scrollColumn } from './utils/withScrolling.js';
 
   let {
@@ -127,13 +127,17 @@
     };
   }
 
-  const horizontal: KeyHandler = function (event, active, handler, mappedEvent) {
-    const index = cursor + (event.key === 'ArrowLeft' ? -1 : 1);
+  const horizontal: KeyHandler = function (event, _target, _handler, mappedEvent) {
+    const direction = getNavigationDirection(event, mappedEvent);
+    if (direction !== 'Left' && direction !== 'Right') return false;
+    const element = this as NavigableElement;
+    const delta = direction === 'Left' ? -1 : 1;
+    const index = cursor + delta;
     if (index >= 0 && index < items.length && (index < start || index >= end)) {
-      jump(this as NavigableElement, index, true, true);
+      jump(element, index, true, true);
       return true;
     }
-    return navigableHandleNavigation.call(this, event, active, handler, mappedEvent);
+    return moveSelection(element, delta);
   };
 
   const up = vertical(-1);

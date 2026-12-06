@@ -6,14 +6,16 @@
 
   let { dispose }: { dispose: () => void } = $props();
   let open = $state(true);
+  let active = $state(true);
   setContent(() => 200);
 
   export function show(value: boolean) { open = value; }
+  export function setActive(value: boolean) { active = value; }
 </script>
 
 {#if open}
   <View id="cache-origin">
-    <KeepAlive id="standalone">
+    <KeepAlive id="standalone" {active}>
       <PortalContent {dispose} />
     </KeepAlive>
   </View>

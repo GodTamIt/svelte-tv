@@ -8,7 +8,7 @@
   import type { ViewProps } from '../elements.js';
   import SceneContent from './SceneContent.svelte';
   import { mountScene } from './sceneMount.js';
-  import { keepAliveElements, keepAliveRouteElements, removeKeepAlive, removeKeepAliveRouteEntry } from './keepAlive.js';
+  import { keepAliveElements, keepAliveRouteElements, removeKeepAlive, removeKeepAliveRouteEntry, storeSceneKeepAlive } from './keepAlive.js';
 
   interface Props extends ViewProps {
     id: string;
@@ -52,12 +52,20 @@
         node.onRemove = () => { setAlive(false); };
         const instance = children ? mountScene(SceneContent, node, { children }, context) : undefined;
         entry = { id: key, routeId, node, isAlive, dispose() {
-          if (instance) void unmount(instance);
-          node.parent?.removeChild(node);
-          node.destroy();
+          const removed = instance && unmount(instance);
+          try {
+            node.parent?.removeChild(node);
+            node.destroy();
+          } catch (error) {
+            // Keep the synchronous failure without leaking a second rejection from Svelte.
+            void removed?.catch(() => {});
+            throw error;
+          }
+          return removed;
         } };
-        map.set(key, entry);
+        storeSceneKeepAlive(map, root, entry);
       } else {
+        storeSceneKeepAlive(map, root, entry);
         parent.insertChild(entry.node);
         entry.node.render();
       }

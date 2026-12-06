@@ -360,6 +360,18 @@ function applyLegacyObjectFit(
   );
 }
 
+function removeNodeImage(node: DOMNode) {
+  node.lazyImagePendingSrc = null;
+  node.lazyImageSubTextureProps = null;
+  node.imageLoading = false;
+  const img = node.imgEl;
+  if (!img) return;
+  // A result for this image may already be queued.
+  node.imgEl = undefined;
+  img.removeAttribute('src');
+  img.remove();
+}
+
 function updateNodeStyles(node: DOMNode | DOMText) {
   const { props } = node;
 
@@ -865,51 +877,45 @@ function updateNodeStyles(node: DOMNode | DOMText) {
 
       if (rawImgSrc) {
         if (!node.imgEl) {
-          node.imgEl = document.createElement('img');
-          node.imgEl.alt = '';
-          node.imgEl.setAttribute('aria-hidden', 'true');
-          node.imgEl.setAttribute('loading', 'lazy');
-          node.imgEl.removeAttribute('src');
+          const img = document.createElement('img');
+          node.imgEl = img;
+          img.alt = '';
+          img.setAttribute('aria-hidden', 'true');
+          img.setAttribute('loading', 'lazy');
 
-          node.imgEl.addEventListener('load', () => {
+          img.addEventListener('load', () => {
+            if (node.destroyed || node.imgEl !== img) return;
             const payload: lng.NodeTextureLoadedPayload = {
               type: 'texture',
               dimensions: {
-                w: node.imgEl!.naturalWidth,
-                h: node.imgEl!.naturalHeight,
+                w: img.naturalWidth,
+                h: img.naturalHeight,
               },
             };
-            node.imgEl!.style.display = '';
-            applySubTextureScaling(
-              node,
-              node.imgEl!,
-              node.lazyImageSubTextureProps,
-            );
+            img.style.display = '';
+            applySubTextureScaling(node, img, node.lazyImageSubTextureProps);
 
             if (!node.lazyImageSubTextureProps) {
-              applyLegacyObjectFit(node, node.imgEl!, null);
+              applyLegacyObjectFit(node, img, null);
             }
 
             // Reveal only after final fit/positioning is applied
-            if (node.imgEl) {
-              node.imageLoading = false;
-              node.imgEl.style.opacity = '1';
-            }
+            node.imageLoading = false;
+            img.style.opacity = '1';
             node.showBackgroundLayer();
             node.emit('loaded', payload);
           });
 
-          node.imgEl.addEventListener('error', () => {
+          img.addEventListener('error', () => {
+            if (node.destroyed || node.imgEl !== img) return;
             node.imageLoading = false;
             node.showBackgroundLayer();
-            if (node.imgEl) {
-              node.imgEl.removeAttribute('src');
-              node.imgEl.style.display = 'none';
-              node.imgEl.removeAttribute('data-rawSrc');
-            }
+            img.removeAttribute('src');
+            img.style.display = 'none';
+            img.removeAttribute('data-rawSrc');
 
             const failedSrc =
-              node.imgEl?.dataset.pendingSrc || node.lazyImagePendingSrc || '';
+              img.dataset.pendingSrc || node.lazyImagePendingSrc || '';
 
             const payload: lng.NodeTextureFailedPayload = {
               type: 'texture',
@@ -960,12 +966,7 @@ function updateNodeStyles(node: DOMNode | DOMText) {
           applyLegacyObjectFit(node, node.imgEl, srcPos);
         }
       } else {
-        node.lazyImagePendingSrc = null;
-        node.lazyImageSubTextureProps = null;
-        if (node.imgEl) {
-          node.imgEl.remove();
-          node.imgEl = undefined;
-        }
+        removeNodeImage(node);
       }
     } else if (rawImgSrc) {
       // Image directly in node.div (without divBg) when there is no tint/gradient
@@ -986,48 +987,42 @@ function updateNodeStyles(node: DOMNode | DOMText) {
       }
 
       if (!node.imgEl) {
-        node.imgEl = document.createElement('img');
-        node.imgEl.alt = '';
-        node.imgEl.setAttribute('aria-hidden', 'true');
-        node.imgEl.setAttribute('loading', 'lazy');
-        node.imgEl.removeAttribute('src');
+        const img = document.createElement('img');
+        node.imgEl = img;
+        img.alt = '';
+        img.setAttribute('aria-hidden', 'true');
+        img.setAttribute('loading', 'lazy');
 
-        node.imgEl.addEventListener('load', () => {
+        img.addEventListener('load', () => {
+          if (node.destroyed || node.imgEl !== img) return;
           const payload: lng.NodeTextureLoadedPayload = {
             type: 'texture',
             dimensions: {
-              w: node.imgEl!.naturalWidth,
-              h: node.imgEl!.naturalHeight,
+              w: img.naturalWidth,
+              h: img.naturalHeight,
             },
           };
-          node.imgEl!.style.display = '';
-          applySubTextureScaling(
-            node,
-            node.imgEl!,
-            node.lazyImageSubTextureProps,
-          );
+          img.style.display = '';
+          applySubTextureScaling(node, img, node.lazyImageSubTextureProps);
 
           if (!node.lazyImageSubTextureProps) {
-            applyLegacyObjectFit(node, node.imgEl!, null);
+            applyLegacyObjectFit(node, img, null);
           }
 
-          if (node.imgEl) {
-            node.imageLoading = false;
-            node.imgEl.style.opacity = '1';
-          }
+          node.imageLoading = false;
+          img.style.opacity = '1';
           node.emit('loaded', payload);
         });
 
-        node.imgEl.addEventListener('error', () => {
+        img.addEventListener('error', () => {
+          if (node.destroyed || node.imgEl !== img) return;
           node.imageLoading = false;
-          if (node.imgEl) {
-            node.imgEl.removeAttribute('src');
-            node.imgEl.style.display = 'none';
-            node.imgEl.removeAttribute('data-rawSrc');
-          }
+          img.removeAttribute('src');
+          img.style.display = 'none';
+          img.removeAttribute('data-rawSrc');
 
           const failedSrc =
-            node.imgEl?.dataset.pendingSrc || node.lazyImagePendingSrc || '';
+            img.dataset.pendingSrc || node.lazyImagePendingSrc || '';
 
           const payload: lng.NodeTextureFailedPayload = {
             type: 'texture',
@@ -1073,12 +1068,7 @@ function updateNodeStyles(node: DOMNode | DOMText) {
         applyLegacyObjectFit(node, node.imgEl, srcPos);
       }
     } else {
-      node.lazyImagePendingSrc = null;
-      node.lazyImageSubTextureProps = null;
-      if (node.imgEl) {
-        node.imgEl.remove();
-        node.imgEl = undefined;
-      }
+      removeNodeImage(node);
       if (node.divBg) {
         node.divBg.remove();
         node.divBg = undefined;
@@ -1467,6 +1457,7 @@ export class DOMNode extends EventEmitter implements IRendererNode {
   // Like CoreNode, destroying a node marks its whole subtree destroyed.
   private markDestroyed() {
     this.destroyed = true;
+    removeNodeImage(this);
     this.removeAllListeners();
     nodeAnimationTasks.get(this)?.forEach((task) => task.stop());
     if (this instanceof DOMText) {

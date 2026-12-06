@@ -52,6 +52,8 @@ export default defineConfig({
 
 Run `npx vite build` and open `dist/index.html` directly from disk. Deploy `dist/` with the TV host's packaging metadata. The plugin sets up a single IIFE entry, lowers it to ES5, and prepends separately lowered `core-js` polyfills. It replaces the one matching module script with `<script defer src="./app.js"></script>` and preserves the rest of the page as written. The `entry` path is relative to `index` and must match the parsed `src` exactly. The bootstrap must have no inline code, no other script may reuse that entry, and no other module script is allowed. The rest of the HTML is not processed by Vite; use local asset URLs and put files referenced directly from HTML in `public/` so Vite copies them.
 
+`classicPage()` does not support sourcemaps: the final script is lowered and prepended with polyfills after Vite generates the bundle.
+
 ## Hosted apps (HTTP(S))
 
 Install `@vitejs/plugin-legacy` alongside the build tools above, and use this config instead with the same HTML and app entry:
