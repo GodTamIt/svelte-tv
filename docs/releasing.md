@@ -43,7 +43,7 @@ Do these once:
    ```sh
    npm login
    just package
-   npm publish dist/npm --access public
+   npm publish ./dist/npm --access public
    ```
 
 3. On npmjs.com, open the package's settings and add a trusted publisher:
