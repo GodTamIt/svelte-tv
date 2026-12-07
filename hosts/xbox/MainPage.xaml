@@ -1,0 +1,16 @@
+<!-- SPDX-License-Identifier: BSD-2-Clause -->
+<Page x:Class="Gallery.MainPage"
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:muxc="using:Microsoft.UI.Xaml.Controls"
+  PreviewKeyDown="OnPreviewKeyDown" PreviewKeyUp="OnPreviewKeyUp">
+  <Grid Background="#07080b">
+    <muxc:WebView2 x:Name="GalleryView" Background="#07080b"
+      IsTabStop="False" IsHitTestVisible="False" />
+    <!-- A focused WebView2 takes keys before XAML sees them, so focus stays here and the page forwards them. -->
+    <Button x:Name="InputSink" IsTabStop="True" Width="1" Height="1"
+      Opacity="0" UseSystemFocusVisuals="False" />
+    <TextBlock x:Name="ErrorMessage" Visibility="Collapsed" Foreground="White"
+      Margin="48" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" />
+  </Grid>
+</Page>

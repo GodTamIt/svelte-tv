@@ -55,6 +55,9 @@ if (__GALLERY_TARGET__ === "tizen") registerTizenMediaKeys();
 
 startGallery({ backend: __GALLERY_TARGET__ === "dom" ? "dom" : "webgl" }).then(({ renderer }) => {
   status?.remove();
+  // The WebGL backend never restores a lost context, so the scene would stay frozen after a GPU
+  // reset or a WebView's GPU process exiting.
+  if (__GALLERY_TARGET__ !== "dom") renderer.on("contextLost", () => location.reload());
   if (__GALLERY_TARGET__ === "firebolt" && "pause" in renderer && "resume" in renderer) {
     void import("../../../hosts/firebolt/lifecycle.js").then(({ readyFirebolt }) => readyFirebolt(renderer)).catch((error: unknown) => {
       console.warn("Firebolt startup failed", error);

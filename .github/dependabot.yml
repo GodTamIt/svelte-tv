@@ -42,3 +42,12 @@ updates:
     groups:
       gradle:
         patterns: ["*"]
+
+  - package-ecosystem: nuget
+    directory: /hosts/xbox
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    groups:
+      nuget:
+        patterns: ["*"]

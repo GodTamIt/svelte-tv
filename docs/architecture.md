@@ -19,6 +19,10 @@ The WebGL backend prioritizes visible textures ahead of its bounds margin. The m
 
 On a constrained target, tune `boundsMargin`, `imageDecodeConcurrency`, and `textureProcessingTimeLimit` together in `createRenderer` options. A smaller margin, fewer simultaneous decodes and a shorter upload budget reduce contention but can delay artwork. One large upload can exceed the time budget by itself, so prefer assets close to their displayed resolution. During tweens the backend limits uploads to one per frame and defers large ones temporarily.
 
+## Context loss
+
+The WebGL backend does not restore a lost context. A GPU reset, a driver update or a WebView's GPU process exiting stops drawing for good, and `scene.renderer` emits `contextLost`. Listen for it and reload the page, or destroy and rebuild the scene; the [gallery's browser entry](../examples/gallery/src/browser.ts) reloads. The HTML backend has no context to lose.
+
 ## Measuring changes
 
 Use the [testing guide](testing.md) for painted smoke and performance workloads. Check idle frame activity separately from key repeat and scrolling. A desktop browser can expose redundant walks, unbounded windows, or unexpected offscreen requests; it does not establish GPU timing, heap behavior, or input-to-paint latency on a particular TV. A comparison against another framework needs the same backend, content, renderer settings, key cadence, and hardware.

@@ -150,7 +150,7 @@ async function paintedColors(page, stage, expected, checkErrors) {
   throw new Error(`${stage}: expected ${JSON.stringify(expected)}, painted ${actual ? JSON.stringify(actual) : "no frame captured"}`);
 }
 
-async function smoke(browser, url, packaged) {
+async function smoke(browser, url, packaged, webgl) {
   const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
   const errors = new Set();
   page.on("pageerror", error => errors.add(`page error: ${error.stack ?? error.message}`));
@@ -181,6 +181,18 @@ async function smoke(browser, url, packaged) {
     await paintedColors(page, "Enter opens Sea bath field notes", {
       print: "b8d5cf", secondCard: "f4f5f1", notesMarker: "07080b",
     }, checkErrors);
+    if (webgl) {
+      const reloaded = page.waitForEvent("load", { timeout });
+      await page.evaluate(() => {
+        const canvas = document.querySelector("canvas");
+        const gl = canvas.getContext("webgl2") ?? canvas.getContext("webgl") ?? canvas.getContext("experimental-webgl");
+        gl.getExtension("WEBGL_lose_context").loseContext();
+      });
+      await reloaded;
+      await paintedColors(page, "lost WebGL context reloads the gallery", {
+        print: "e9ae87", firstCard: "f4f5f1", secondCard: "171a1e",
+      }, checkErrors);
+    }
     checkErrors();
   } catch (error) {
     checkErrors();
@@ -200,7 +212,7 @@ async function main() {
       for (const [name, { entry, packaged }] of targets) {
         const url = packaged ? pathToFileURL(entry).href : `http://127.0.0.1:${server.address().port}/${name}/index.html`;
         try {
-          await smoke(browser, url, packaged);
+          await smoke(browser, url, packaged, name !== "dom");
           console.log(`PASS ${name} (${packaged ? "file://, no Proxy" : "localhost"})`);
         } catch (error) {
           console.error(`FAIL ${name} (${url}): ${error.message}`);
