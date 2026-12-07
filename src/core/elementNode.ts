@@ -586,6 +586,7 @@ export interface ElementNode extends RendererNode, FocusNode {
   /** @internal Null while parked without a pending autofocus target. */
   _parkedAutofocus?: ElementNode | null;
   _effects?: Record<string, any>;
+  _rawShader?: { key: keyof StyleEffects; shader: IRendererShader };
   /** The props of a shader convertToShader made, kept to swap its type. */
   _shaderProps?: Record<string, unknown>;
   /** That shader's ROUNDED_SHADER_TYPES index: border 1, shadow 2. */
@@ -1089,6 +1090,7 @@ export class ElementNode {
     this._flexSize = undefined;
     this._parkedAutofocus = undefined;
     this._effects = undefined;
+    this._rawShader = undefined;
     this._shaderProps = undefined;
     this._shaderFeatures = undefined;
     this._fontFamily = undefined;
@@ -1358,6 +1360,7 @@ export class ElementNode {
   set shader(
     shaderProps: IRendererShader | [kind: string, props: IRendererShaderProps],
   ) {
+    this._rawShader = undefined;
     this._shaderProps = undefined;
     this.lng.shader = isArray(shaderProps)
       ? renderer.createShader(...shaderProps)
@@ -2249,8 +2252,19 @@ for (const key of LightningRendererNonAnimatingProps) {
 
 export function createRawShaderAccessor<T>(key: keyof StyleEffects) {
   return {
-    set(this: ElementNode, value: T) {
+    set(this: ElementNode, value: T | undefined) {
+      if (value == null) {
+        const raw = this._rawShader;
+        if (raw?.key === key) {
+          this._rawShader = undefined;
+          // An explicit shader can replace this one without changing its type.
+          if (this.lng.shader === raw.shader) this.lng.shader = null;
+        }
+        return;
+      }
       this.shader = [key, value as unknown as IRendererShaderProps];
+      const shader = this.lng.shader;
+      if (shader) this._rawShader = { key, shader };
     },
 
     get(this: ElementNode) {

@@ -24,6 +24,7 @@ vi.mock("@solidtv/renderer", () => {
     };
     on() {}
     off() {}
+    registerShaderType() {}
     destroy() {}
   }
   return { RendererMain, prefetchFont };

@@ -61,6 +61,13 @@ scene.render(App);
 // When leaving the host: scene.destroy();
 ```
 
+WebGL scenes register the built-in shaders before mounting. Add custom shader
+names with `scene.renderer.registerShaderType()` before `scene.render(App)`.
+To replace a built-in name, pass `{ defaultShaders: false }` to `createRenderer()`
+and register your replacements and any other built-ins you need (using the
+individual registration helpers from `sveltetv/shaders`) before rendering.
+The option does not enable shaders on the DOM backend or in shader-disabled builds.
+
 ## Where to look
 
 - [`src/core/`](src/core/) — scene graph, styles, flex layout, focus, shaders, text and the DOM backend.

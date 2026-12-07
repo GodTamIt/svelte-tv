@@ -63,7 +63,10 @@ export interface Config {
    * are honored depends on the active renderer (WebGL vs DOM), and every
    * field is optional.
    */
-  rendererOptions?: Partial<RendererMainSettings> & DomRendererMainSettings;
+  rendererOptions?: Partial<RendererMainSettings> & DomRendererMainSettings & {
+    /** Register the framework's built-in WebGL shaders (default: true). */
+    defaultShaders?: boolean;
+  };
   /**
    * Hook the focus manager calls to publish the active element. Defaults to
    * writing the active-element signal directly. A custom focus manager can

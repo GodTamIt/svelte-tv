@@ -2,11 +2,13 @@
 
 import { flushSync } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { activeElement } from "../../src/core/activeElement.js";
 import { ElementNode } from "../../src/core/elementNode.js";
 import type { KeyHandler } from "../../src/core/focusKeyTypes.js";
 import { createRenderer, getRootNode } from "../../src/mount.js";
 import renderer from "sveltetv/renderer";
 import Scene from "./Scene.svelte";
+import SceneBooleans from "./SceneBooleans.svelte";
 
 vi.mock("@solidtv/renderer", async (importOriginal) => {
   const original = await importOriginal<typeof import("@solidtv/renderer")>();
@@ -45,6 +47,7 @@ vi.mock("@solidtv/renderer", async (importOriginal) => {
     stage = {};
     on() {}
     off() {}
+    registerShaderType() {}
     createNode(props: { parent?: SceneNode }) { return new SceneNode(props); }
     createTextNode(props: { parent?: SceneNode }) { return new SceneNode(props); }
     destroy() { this.root.destroy(); }
@@ -119,6 +122,23 @@ describe("Svelte scene renderer", () => {
     expect(getRootNode()).toBeUndefined();
     expect(scene.rootNode.children).toEqual([]);
     expect(app.ref()).toBeUndefined();
+  });
+
+  it("uses intrinsic scene boolean shorthands for focus and layout", async () => {
+    scene = createRenderer({});
+    scene.render(SceneBooleans);
+    flushSync();
+    await Promise.resolve();
+
+    const [parent] = scene.rootNode.children;
+    const [panel, caption, target, spread] = parent!.children as ElementNode[];
+    expect(activeElement()?.id).toBe("target");
+    expect(caption.skipFocus).toBe(true);
+    expect(target.skipFocus).toBe(false);
+    expect(spread.skipFocus).toBe(false);
+    expect(panel.lng.clipping).toBe(true);
+    expect(target.lng.clipping).toEqual([1, 2, 3, 4]);
+    expect([panel.x, panel.y, panel.mountX, panel.mountY]).toEqual([100, 50, 0.5, 0.5]);
   });
 
   it("moves a same-tick reattachment to the end of the draw order without recreating it", async () => {

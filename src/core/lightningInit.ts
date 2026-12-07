@@ -5,11 +5,11 @@
 import * as lng from "@solidtv/renderer";
 import { prefetchFont } from "@solidtv/renderer";
 import { initClickInspector } from "./clickInspector.js";
-import { Config, DOM_RENDERING } from "./config.js";
+import { Config, DOM_RENDERING, SHADERS_ENABLED } from "./config.js";
 import { DOMRendererMain, loadFontToDom } from "./dom-renderer/domRenderer.js";
-import type { DomRendererMainSettings } from "./dom-renderer/domRendererTypes.js";
 import { disposeParkedRoots } from "./elementNode.js";
 import type { FontLoadOptions } from "./intrinsicTypes.js";
+import { registerDefaultShaders } from "./shaders.js";
 
 export type SdfFontType = "ssdf" | "msdf";
 // Global renderer instance: can be either the Lightning or DOM implementation
@@ -32,11 +32,10 @@ function warnOnce(message: string) {
 }
 
 /**
- * `options` without the settings 2.0 removed, each warned about once. The
- * app's own object is not touched: the same object is returned when it has
- * none of them, a copy when it does.
+ * The backend doesn't consume framework options or the settings 2.0 removed.
+ * Copy only when there's something to strip so the app's object stays intact.
  */
-function withoutRemovedSettings<T extends object>(options: T): T {
+function backendSettings<T extends object>(options: T): T {
   const source = options as { [name: string]: unknown };
   let found = false;
   for (let i = 0; i < REMOVED_SETTINGS.length; i++) {
@@ -50,7 +49,7 @@ function withoutRemovedSettings<T extends object>(options: T): T {
       );
     }
   }
-  if (found === false) {
+  if (found === false && !("defaultShaders" in options)) {
     return options;
   }
 
@@ -58,7 +57,7 @@ function withoutRemovedSettings<T extends object>(options: T): T {
   const keys = Object.keys(source);
   for (let i = 0; i < keys.length; i++) {
     const key = keys[i]!;
-    if (REMOVED_SETTINGS.indexOf(key) === -1) {
+    if (key !== "defaultShaders" && REMOVED_SETTINGS.indexOf(key) === -1) {
       copy[key] = source[key];
     }
   }
@@ -83,13 +82,13 @@ function aliasShManager(rendererMain: lng.RendererMain) {
 }
 
 export function startLightningRenderer(
-  options: Partial<lng.RendererMainSettings> | DomRendererMainSettings,
+  options: NonNullable<Config["rendererOptions"]>,
   rootId: string | HTMLElement = "app",
 ) {
   // Inlined (not isDomRendererActive()) so bundlers can fold DOM_RENDERING to
   // false and drop the DOMRendererMain branch + import in WebGL builds.
   const enableDomRenderer = DOM_RENDERING && Config.domRendererEnabled;
-  const settings = withoutRemovedSettings(options);
+  const settings = backendSettings(options);
 
   if (enableDomRenderer) {
     // Its stage has its own (inert) shManager.
@@ -99,6 +98,9 @@ export function startLightningRenderer(
       settings,
       rootId,
     );
+    if (SHADERS_ENABLED && options.defaultShaders !== false) {
+      registerDefaultShaders(rendererMain);
+    }
     aliasShManager(rendererMain);
     renderer = rendererMain;
   }

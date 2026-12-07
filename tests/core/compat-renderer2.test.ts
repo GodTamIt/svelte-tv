@@ -131,10 +131,22 @@ describe("renderer 2.0 compatibility (5.6)", () => {
     });
   });
 
+  it("does not register defaults in a shader-disabled build", async () => {
+    vi.stubGlobal("SOLIDTV_DISABLE_SHADERS", true);
+    try {
+      const init = await freshInit();
+      const renderer = init.startLightningRenderer({ defaultShaders: true }, target());
+      expect((renderer as unknown as { registered: unknown[] }).registered).toEqual([]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   describe("renderer.stage.shManager", () => {
     it("registers a shader type on the renderer", async () => {
       const init = await freshInit();
-      const renderer = init.startLightningRenderer({}, target());
+      const renderer = init.startLightningRenderer({ defaultShaders: false }, target());
+      expect(h.constructed[0]).toEqual({});
       const type = { props: {} };
 
       (renderer.stage as unknown as Stage).shManager.registerShaderType(

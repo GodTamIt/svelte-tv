@@ -5,6 +5,10 @@ import { parse } from "svelte/compiler";
 /** Must match `SCENE_PREFIX` in `src/renderer.ts`. */
 const PREFIX = "scene-";
 const SCENE_TAGS = new Set(["view", "text", "node"]);
+const BOOLEAN_SHORTHANDS = new Set([
+  "autosize", "center", "centerX", "centerY", "clipping", "debug", "flexItem",
+  "forwardStates", "hidden", "ignoreParentAlpha", "preserve", "skipFocus",
+]);
 const HANDLER = /^on[A-Z]/;
 const SKIP = new Set(["parent", "metadata", "instance", "module", "css", "options"]);
 
@@ -18,6 +22,8 @@ const SKIP = new Set(["parent", "metadata", "instance", "module", "css", "option
  *   attributes on scene tags are renamed for the renderer to assign as
  *   properties. Spread props can't be seen here; `View` and `Text` forward
  *   those.
+ * - It emits empty strings for bare attributes outside its own list of HTML
+ *   boolean attributes. Scene shorthands need to pass `true` instead.
  * - It rejects `transition:`, `in:` and `out:` under a custom renderer. They
  *   become attributes the renderer hands to Svelte's transition machinery;
  *   see `src/transition/runtime.ts`. Like Svelte, they belong on elements,
@@ -28,7 +34,7 @@ const SKIP = new Set(["parent", "metadata", "instance", "module", "css", "option
  * @returns {string | undefined}
  */
 export function rewriteSceneMarkup(code, filename) {
-  if (!code.includes("on") && !code.includes("in:") && !code.includes("out:") && !code.includes("transition:")) {
+  if (!/<(?:view|text|node)[\s/>]/.test(code)) {
     return undefined;
   }
   let ast;
@@ -50,6 +56,8 @@ export function rewriteSceneMarkup(code, filename) {
         edits.push(shorthand
           ? { start: attribute.start, end: attribute.end, text: `${PREFIX}${attribute.name}={${attribute.name}}` }
           : { start: attribute.start, end: attribute.start, text: PREFIX });
+      } else if (attribute.type === "Attribute" && attribute.value === true && BOOLEAN_SHORTHANDS.has(attribute.name)) {
+        edits.push({ start: attribute.end, end: attribute.end, text: "={true}" });
       } else if (attribute.type === "TransitionDirective") {
         const label = attribute.intro && attribute.outro ? "transition" : attribute.intro ? "in" : "out";
         if ((attribute.intro && intro) || (attribute.outro && outro)) {
