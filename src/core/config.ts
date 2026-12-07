@@ -2,7 +2,7 @@
 // Modified for Svelte TV.
 // Ported from SolidTV; adapted for Svelte focus publication.
 
-import type { RendererMainSettings } from "@solidtv/renderer";
+import type { RendererMainSettings } from "../engine/index.js";
 import type {
   TextProps,
   AnimationSettings,
@@ -18,12 +18,6 @@ import type {
   DomRendererMainSettings,
   IRendererShader,
 } from "./dom-renderer/domRendererTypes.js";
-
-/**
-  STATIC LIGHTNING CONFIGURATION \
-  Replace the values below with in your build system, \
-  or set them in the global scope before importing lightning-core.
-*/
 
 export { isDev, DOM_RENDERING, SHADERS_ENABLED } from "./env.js";
 import { DOM_RENDERING } from "./env.js";
@@ -43,11 +37,6 @@ import { DOM_RENDERING } from "./env.js";
 export const isDomRendererActive = () =>
   DOM_RENDERING && Config.domRendererEnabled;
 
-/**
-  RUNTIME LIGHTNING CONFIGURATION \
-  This configuration can be set at runtime, but it is recommended to set it
-  before running any Lightning modules to ensure consistent behavior across the application.
-*/
 export interface Config {
   debug: boolean;
   focusDebug: boolean;

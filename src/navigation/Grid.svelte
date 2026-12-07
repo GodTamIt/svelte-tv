@@ -4,7 +4,8 @@
 <script lang="ts" generics="T">
   import { untrack } from "svelte";
   import View from "../View.svelte";
-  import { ElementNode, hasFocus, type INode } from "../core/index.js";
+  import { ElementNode, hasFocus } from "../core/index.js";
+  import type { INode } from "../engine/index.js";
   import type { GridProps } from "./types.js";
   import { chainFunctions } from "./utils/chainFunctions.js";
   import { clamp } from "./utils/handleNavigation.js";

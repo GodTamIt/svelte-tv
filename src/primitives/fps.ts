@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Modified for Svelte TV.
 
-import type { RendererMain } from "@solidtv/renderer";
+import type { RendererMain } from "../engine/index.js";
 import { writable } from "svelte/store";
 
 const initial = { fps: 0, average: 0, min: 0, max: 0, quads: 0, draws: 0 };

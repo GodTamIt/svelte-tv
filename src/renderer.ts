@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { createRenderer } from "svelte/renderer";
-import type { INode } from "@solidtv/renderer";
+import type { INode } from "./engine/index.js";
 import { ElementNode, enqueueDelete } from "./core/elementNode.js";
 import { TextNode } from "./core/nodeTypes.js";
 import { isElementText } from "./core/utils.js";

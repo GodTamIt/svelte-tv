@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
-import { WebPlatform, type FetchResponseType } from "@solidtv/renderer/platform";
+import { WebPlatform, type FetchResponseType } from "./engine/platform.js";
 
 /** Read bundled data URLs without XHR; Chrome 38 rejects data: requests from file: pages. */
 export class PackagedWebPlatform extends WebPlatform {

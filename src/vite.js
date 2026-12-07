@@ -15,7 +15,7 @@ export function svelteTV({ preprocess = [] } = {}) {
     {
       name: "sveltetv:scene",
       config: () => ({
-        resolve: { dedupe: ["svelte", "@solidtv/renderer", "sveltetv"] },
+        resolve: { dedupe: ["svelte", "sveltetv"] },
         optimizeDeps: { exclude: ["sveltetv"] },
       }),
     },

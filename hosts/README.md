@@ -94,7 +94,7 @@ Upload the contents of `dist/firebolt/` to your web host. Register the HTTPS URL
 
 ## tvOS and iOS
 
-Use a Mac with Xcode 26.4 and the iOS/tvOS platforms (and simulator runtimes for emulator runs), Node 24 and the Ruby `xcodeproj` gem. Use a UTF-8 locale. The separate NativeScript package pins the matching canvas alpha and tvOS-capable CLI/runtime; its npm config skips the unused Solid peer dependency. SVG images are not supported by this host.
+Use a Mac with Xcode 26.4, the iOS/tvOS platforms and any matching simulator runtimes you need, Node 24 and the Ruby `xcodeproj` gem. Use a UTF-8 locale. The NativeScript host pins the matching canvas alpha and tvOS-capable CLI/runtime. SVG images are not supported by this host.
 
 ```sh
 npm ci
@@ -104,4 +104,4 @@ LC_ALL=en_US.UTF-8 npm run run:tvos    # or run:ios
 LC_ALL=en_US.UTF-8 npm run build:tvos  # or build:ios
 ```
 
-The scripts build the Vite scene first; NativeScript's webpack then bundles it and copies the font files. On iOS, swipe for arrows, tap for OK, and long-press for Back. For device builds, change the bundle ID if necessary, add your `DEVELOPMENT_TEAM` to both `App_Resources/*/build.xcconfig` files, then use `npm run scene` and `npx ns run tvos --device <id> --no-hmr` (or `ios`). App Store distribution also requires platform store assets and provisioning; the sample does not include layered Apple TV icons or Top Shelf artwork.
+Vite builds `dist/native/gallery.cjs` with the scene and the WebGL engine from `src/engine/`. NativeScript's webpack includes that bundle and copies the font files. Host-local adapters bind the canvas before loading the scene and bridge remote input and app lifecycle events. On iOS, swipe for arrows, tap for OK, and long-press for Back. See the [native testing checklist](../docs/testing.md#native-gallery) for simulator and device checks. For device builds, change the bundle ID if necessary, add your `DEVELOPMENT_TEAM` to both `App_Resources/*/build.xcconfig` files, then use `npm run scene` and `npx ns run tvos --device <id> --no-hmr` (or `ios`). App Store distribution also requires platform store assets and provisioning; the sample does not include layered Apple TV icons or Top Shelf artwork.

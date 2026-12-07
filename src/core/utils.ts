@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Modified for Svelte TV.
 
-import { type INode } from "@solidtv/renderer";
+import { type INode } from "../engine/index.js";
 import { Config, isDev } from "./config.js";
 import type { Styles, ElementText } from "./intrinsicTypes.js";
 import { ElementNode } from "./elementNode.js";

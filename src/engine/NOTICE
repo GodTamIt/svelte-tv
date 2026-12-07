@@ -1,0 +1,20 @@
+This component contains software that is Copyright (c) 2026 Chris Lorenzo.
+The component is licensed to you under the Apache License, Version 2.0 (the "License").
+You may not use the component except in compliance with the License.
+
+This component contains software that is Copyright 2023 Comcast Cable Communications Management, LLC.
+The component is licensed to you under the Apache License, Version 2.0 (the "License").
+You may not use the component except in compliance with the License.
+
+Imported from the published npm artifact @solidtv/renderer@2.0.11
+(https://github.com/solid-tv/renderer, npm gitHead 6d39aa9):
+https://registry.npmjs.org/@solidtv/renderer/-/renderer-2.0.11.tgz
+
+Modified for Svelte TV: the artifact's src/ TypeScript tree is maintained here
+with Apache-2.0 SPDX headers. The utils, platform, and webgl-shaders barrels
+are adapted from the artifact's exports/ directory for internal imports.
+References to upstream package subpaths and brand names in warnings were
+removed or updated. Unused WebGL inspector and frame audit code was omitted.
+Type-only declarations preserve the absence of phantom
+texture prop fields and of an error code on message-only TextureErrors.
+See the accompanying LICENSE for the Apache License, Version 2.0.

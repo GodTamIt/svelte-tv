@@ -28,15 +28,15 @@ export default defineConfig(({ mode }) => {
         atlasUrl: `data:image/png;base64,${readFileSync(gallery("public/fonts/Inter-400.msdf.png")).toString("base64")}`,
         atlasDataUrl: `data:application/json;base64,${readFileSync(gallery("public/fonts/Inter-400.msdf.json")).toString("base64")}`,
       }) : "undefined",
-      SOLIDTV_DOM_RENDERING: target === "dom",
-      SOLIDTV_DISABLE_SHADERS: target === "dom",
+      SVELTETV_DOM_RENDERING: target === "dom",
+      SVELTETV_DISABLE_SHADERS: target === "dom",
     },
     plugins: [
       legacyProps(),
       svelteTV(),
-      hostAssets(new URL("../../", import.meta.url), ["LICENSE", "NOTICE", "LICENSES/Apache-2.0.txt"], "notices"),
-      // The renderer does not export its package.json.
-      hostAssets(new URL("../../node_modules/@solidtv/renderer/", import.meta.url), ["LICENSE", "NOTICE"], "notices/@solidtv/renderer"),
+      hostAssets(new URL("../../", import.meta.url), ["LICENSE", "NOTICE", "LICENSES/Apache-2.0.txt", "LICENSES/Svelte-MIT.txt"], "notices"),
+      hostAssets(new URL("../../src/engine/", import.meta.url), ["NOTICE"], "notices/engine"),
+      native && hostAssets(new URL("../../hosts/nativescript/app/", import.meta.url), ["NativeScript-NOTICE.txt"], "notices"),
       hostAssets(new URL(".", import.meta.resolve("svelte/package.json")), ["LICENSE.md"], "notices/svelte"),
       !native && hostAssets(new URL(".", import.meta.resolve("core-js/package.json")), ["LICENSE"], "notices/core-js"),
       target === "tizen" && hostAssets(new URL("../../hosts/tizen/", import.meta.url), ["config.xml", "icon.png"]),
@@ -64,8 +64,6 @@ export default defineConfig(({ mode }) => {
           fileName: () => "gallery.cjs",
         },
         rolldownOptions: {
-          // bindCanvas and the scene must share the renderer's default platform registry.
-          external: [/^@solidtv\/renderer(?:\/|$)/],
           output: { codeSplitting: false },
         },
       } as const : classic ? {} : { minify: "terser" }),

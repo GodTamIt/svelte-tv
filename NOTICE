@@ -7,6 +7,14 @@ implementations and tests of @solidtv/solid 1.7.4 (solid-tv/solid, b79a89c). The
 component bindings, reactivity and host integration differ for Svelte 5.
 The adapted material retains its Apache-2.0 terms; see LICENSES/Apache-2.0.txt.
 
+The WebGL engine is adapted from @solidtv/renderer 2.0.11. Its upstream
+notice is retained in src/engine/NOTICE in the repository and engine/NOTICE
+in the distributed package.
+
+The Apple host adapters in hosts/nativescript/ are adapted from the pinned
+@solidtv/nativescript 0.2.0 release and retain their Apache-2.0 terms; see
+LICENSES/Apache-2.0.txt.
+
 The guards in src/legacy/svelte-no-proxy.mjs and lifecycle mechanics in
 src/transition/runtime.ts contain portions derived from Svelte 5.60.2. Those
 portions retain their upstream MIT terms; see LICENSES/Svelte-MIT.txt.

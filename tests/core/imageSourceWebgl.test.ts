@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
-import { RendererCore } from "@solidtv/renderer";
+import { RendererCore } from "../../src/engine/index.js";
 import { expect, it } from "vitest";
 import { ElementNode } from "../../src/core/elementNode.js";
 

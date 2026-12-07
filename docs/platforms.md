@@ -12,7 +12,7 @@ Run `npm run build -- --mode <target>` from the worktree. Output goes to `dist/<
 | `webos` | LG webOS TVs, targeting webOS 3 (2016) onward | Package `dist/webos/` with `ares-package dist/webos --no-minify`. Install the IPK on a TV with Developer Mode enabled. |
 | `android` | Android TV, Google TV and Fire TV | Build `dist/android/`, then `gradle -p hosts/android :app:assembleDebug` with JDK 17 and Android SDK 35. The host serves the assets inside a hardware-accelerated WebView. |
 | `firebolt` | Hosted apps on RDK/Firebolt devices such as Comcast, Sky and Xumo | Serve `dist/firebolt/` over HTTPS. Register the URL with the operator's launcher; a desktop browser has no Firebolt lifecycle service. |
-| `native` | tvOS and iOS via NativeScript | `dist/native/gallery.cjs` is the scene, **not** an installable Apple app. In `hosts/nativescript/`, run `npm ci`, then `npm run run:tvos` or `npm run run:ios` on a Mac with Xcode and the matching simulator. Devices need signing. |
+| `native` | tvOS and iOS via NativeScript | Vite bundles the scene and WebGL engine into `dist/native/gallery.cjs`, **not** an installable Apple app. In `hosts/nativescript/`, run `npm ci`, then `npm run run:tvos` or `npm run run:ios` on a Mac with Xcode and the matching simulator. Devices need signing. |
 
 ## Legacy engines
 
@@ -20,7 +20,7 @@ Run `npm run build -- --mode <target>` from the worktree. Output goes to `dist/<
 - ES5 syntax and runtime support are separate gates. Acorn checks the emitted classic scripts. `core-js` provides built-ins; [the version-locked Svelte adapter](../src/legacy/README.md) handles stable-shape props on engines without `Proxy`. Use `$state.raw` with reassignment for reactive objects and arrays on these devices.
 - Use `svelteTV()` and `legacyProps()` together for a TV app that covers the oldest engines. Use the [classic build recipe](legacy-build.md) for an external app, or the [gallery build config](../examples/gallery/vite.config.ts) for a complete working example. Applying the prop adapter alone does not produce ES5.
 - webOS 3 and Tizen 3 report no `KeyboardEvent.key`. The default map covers numeric arrows, Enter, Back, Escape and Samsung media transport codes. Media actions such as `onMediaPlayPause` and `onMediaPlayPauseRelease` also accept standard key names. Map extra keys by name and code in `useFocusManager`.
-- The WebGL backend is `@solidtv/renderer` 2.x. It does not have the former Canvas2D backend. Do not select `dom` on Apple TV: native WebGL is available there, but HTML is not.
+- The bundled WebGL engine in [`src/engine/`](../src/engine/) does not provide a Canvas2D backend. Use `native`, not `dom`, on Apple TV: the host provides a native WebGL canvas, not HTML.
 
 ## Device acceptance
 

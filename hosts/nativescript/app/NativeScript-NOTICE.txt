@@ -1,0 +1,10 @@
+Svelte TV NativeScript gallery host
+
+The local key, lifecycle, remote, Canvas platform and browser shim adapters
+include modified portions of @solidtv/nativescript 0.2.0
+(https://github.com/solid-tv/nativescript; author Chris Lorenzo):
+  src/KeyBridge.ts, src/lifecycle.ts, src/remote.ts,
+  src/TvPlatform.ts, src/hostShims.ts, and src/shims.ts.
+
+The adapted material remains licensed under Apache-2.0; see
+LICENSES/Apache-2.0.txt in the accompanying notices directory.

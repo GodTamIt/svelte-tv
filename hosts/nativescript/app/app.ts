@@ -1,16 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import "@nativescript/canvas-polyfill";
-import "@solidtv/nativescript/shims";
-import { Application, Color, GridLayout, Label, Screen, SwipeDirection, type SwipeGestureEventData } from "@nativescript/core";
+import "./shims";
+import { Application, Color, GridLayout, Label, Screen, SwipeDirection, type EventData, type SwipeGestureEventData } from "@nativescript/core";
 import { isTvOS } from "@nativescript/core/platform";
 import { Canvas } from "@nativescript/canvas";
-import { bindCanvas, bindLifecycle, bindRemote, KeyBridge, type KeyBridgeTarget, type PausableRenderer, type RemoteBinding } from "@solidtv/nativescript";
+import type { KeyBridge, KeyBridgeTarget } from "./KeyBridge";
+import { bindRemote } from "./remote";
+import { startNativeGallery } from "./startup";
 
-declare function require(id: "gallery-scene"): {
-  getRenderer(): PausableRenderer | undefined;
-  startGallery(options: { backend: "webgl"; assets: string; width: number; height: number }): Promise<unknown>;
-};
+declare function require(id: "gallery-scene"): ReturnType<Parameters<typeof startNativeGallery>[0]["loadScene"]>;
 
 function bindTouch(canvas: Canvas, keys: KeyBridge) {
   const arrows: Partial<Record<SwipeDirection, string>> = {
@@ -19,36 +18,38 @@ function bindTouch(canvas: Canvas, keys: KeyBridge) {
     [SwipeDirection.up]: "ArrowUp",
     [SwipeDirection.down]: "ArrowDown",
   };
-  canvas.on("swipe", (event) => {
+  const swipe = (event: EventData) => {
     const key = arrows[(event as SwipeGestureEventData).direction];
     if (key) keys.tap(key);
-  });
-  canvas.on("tap", () => keys.tap("Enter"));
-  canvas.on("longPress", () => keys.tap("Backspace"));
-}
-
-async function start(canvas: Canvas) {
-  bindCanvas(canvas);
-  // Requiring the scene here initializes Svelte after the shims and the native surface exist.
-  const { getRenderer, startGallery } = require("gallery-scene");
-  const keys = new KeyBridge({ target: document as unknown as KeyBridgeTarget });
-  const lifecycle = bindLifecycle(getRenderer, keys, Application);
-  let remote: RemoteBinding | undefined;
+  };
+  const tap = () => keys.tap("Enter");
+  const longPress = () => keys.tap("Backspace");
+  const stop = () => {
+    canvas.off("swipe", swipe);
+    canvas.off("tap", tap);
+    canvas.off("longPress", longPress);
+  };
   try {
-    if (isTvOS) remote = bindRemote(keys, Application.ios.window);
-    else bindTouch(canvas, keys);
-    const { widthDIPs, heightDIPs } = Screen.mainScreen;
-    const { width, height } = canvas.getActualSize();
-    await startGallery({
-      backend: "webgl", assets: "file:///app/",
-      width: width || Math.max(widthDIPs, heightDIPs),
-      height: height || Math.min(widthDIPs, heightDIPs),
-    });
+    canvas.on("swipe", swipe);
+    canvas.on("tap", tap);
+    canvas.on("longPress", longPress);
   } catch (error) {
-    remote?.unbind();
-    lifecycle.unbind();
+    stop();
     throw error;
   }
+  return stop;
+}
+
+function start(canvas: Canvas) {
+  return startNativeGallery({
+    canvas,
+    screen: Screen.mainScreen,
+    // The engine reads the file origin on import, after the polyfill and shims have run.
+    loadScene: () => require("gallery-scene"),
+    application: Application,
+    keyTarget: document as unknown as KeyBridgeTarget,
+    bindInput: (keys) => isTvOS ? bindRemote(keys, Application.ios.window) : bindTouch(canvas, keys),
+  });
 }
 
 Application.run({

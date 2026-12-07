@@ -4,7 +4,8 @@
 <script lang="ts" generics="T">
   import { tick, untrack } from "svelte";
   import View from "../View.svelte";
-  import { Config, ElementNode, hasFocus, type IAnimationController } from "../core/index.js";
+  import { Config, ElementNode, hasFocus } from "../core/index.js";
+  import type { IAnimationController } from "../engine/index.js";
   import type { NavigableElement, OnSelectedChanged, VirtualProps } from "./types.js";
   import { columnStyles, rowStyles } from "./utils/axis.js";
   import { chainFunctions } from "./utils/chainFunctions.js";

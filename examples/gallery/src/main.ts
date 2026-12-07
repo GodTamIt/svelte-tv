@@ -2,6 +2,7 @@
 
 import { Config, createRenderer, loadFonts, useFocusManager } from "sveltetv";
 import { PackagedWebPlatform } from "sveltetv/packaged";
+import type { PlatformConstructor } from "../../../src/engine/platform.js";
 import App from "./App.svelte";
 
 declare const __GALLERY_PACKAGED_FONT__: { atlasUrl: string; atlasDataUrl: string } | undefined;
@@ -12,9 +13,10 @@ interface GalleryOptions {
   assets?: string;
   width?: number;
   height?: number;
+  canvas?: HTMLCanvasElement;
+  platform?: PlatformConstructor;
 }
 
-/** Native hosts call this after binding their canvas and installing key events. */
 export async function startGallery(options: GalleryOptions = {}) {
   const width = options.width ?? ((typeof innerWidth === "number" && innerWidth) || 1920);
   const height = options.height ?? ((typeof innerHeight === "number" && innerHeight) || 1080);
@@ -29,16 +31,18 @@ export async function startGallery(options: GalleryOptions = {}) {
     devicePhysicalPixelRatio: typeof devicePixelRatio === "number" ? Math.min(devicePixelRatio, 2) : 1,
     clearColor: 0x07080bff,
     numImageWorkers: 0,
-    ...(typeof __GALLERY_PACKAGED_FONT__ === "undefined" ? {} : { platform: PackagedWebPlatform }),
+    canvas: options.canvas,
+    platform: options.platform ?? (typeof __GALLERY_PACKAGED_FONT__ === "undefined" ? undefined : PackagedWebPlatform),
   }, options.target ?? "app");
-  // The defaults cover arrow, Enter and Back names and codes; add the older spellings.
-  const stopKeys = useFocusManager({
-    Enter: "Select",
-    Left: "Left",
-    Right: "Right",
-    Back: ["Escape", "Back"],
-  });
+  let stopKeys: (() => void) | undefined;
   try {
+    // The defaults cover arrow, Enter and Back names and codes; add the older spellings.
+    stopKeys = useFocusManager({
+      Enter: "Select",
+      Left: "Left",
+      Right: "Right",
+      Back: ["Escape", "Back"],
+    });
     if (!Config.domRendererEnabled) {
       const base = options.assets ?? "./";
       // A packaged page has an opaque file origin: even its own atlas can't be read by XHR.
@@ -53,9 +57,9 @@ export async function startGallery(options: GalleryOptions = {}) {
     }
     scene.render(App);
   } catch (error) {
-    stopKeys();
-    await scene.destroy();
+    try { stopKeys?.(); } finally { await scene.destroy(); }
     throw error;
   }
-  return { renderer: scene.renderer, destroy() { stopKeys(); return scene.destroy(); } };
+  const releaseKeys = stopKeys;
+  return { renderer: scene.renderer, destroy() { releaseKeys(); return scene.destroy(); } };
 }

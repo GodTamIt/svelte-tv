@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Modified for Svelte TV.
 
-import * as lng from "@solidtv/renderer";
-import { EventEmitter } from "@solidtv/renderer/utils";
+import * as lng from "../../engine/index.js";
+import { EventEmitter } from "../../engine/utils.js";
 import {
   ShaderBorderPrefixedProps,
   ShaderHolePunchProps,
@@ -25,7 +25,6 @@ export interface IRendererFontManager {
 export interface IRendererStage {
   root: IRendererNode;
   renderer: IRendererCoreRenderer;
-  shManager: IRendererShaderManager;
   animationManager: {
     registerAnimation: (anim: any) => void;
     unregisterAnimation: (anim: any) => void;

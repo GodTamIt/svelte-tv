@@ -2,7 +2,7 @@
 // Modified for Svelte TV.
 // Ported from SolidTV; adapted for Svelte reactivity and listener cleanup.
 
-import type { INode } from "@solidtv/renderer";
+import type { INode } from "../engine/index.js";
 import { getAllContexts, onMount, untrack } from "svelte";
 import { Config, isDev } from "./config.js";
 import type {

@@ -57,7 +57,7 @@ function handleClick(event: MouseEvent) {
   const label = el.componentName || el._type;
   const loc = el.componentLocation ? ` @ ${el.componentLocation}` : "";
   console.log(
-    `%c[SolidTV Inspector] %c${label}${loc}`,
+    `%c[Svelte TV Inspector] %c${label}${loc}`,
     "color: magenta; font-weight: bold;",
     "color: inherit; font-weight: normal;",
     {

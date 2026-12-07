@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
-import { RendererCore } from "@solidtv/renderer";
+import { RendererCore } from "../../src/engine/index.js";
 import { afterEach, expect, it, vi } from "vitest";
 import type { ElementNode } from "../../src/core/elementNode.js";
 import { clearDestroyedFocus } from "../../src/core/focusManager.js";
 import { createRenderer } from "../../src/mount.js";
 import adapter from "../../src/renderer.js";
 
-vi.mock("@solidtv/renderer", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@solidtv/renderer")>();
+vi.mock("../../src/engine/index.js", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../../src/engine/index.js")>();
   class HeadlessRenderer extends original.RendererCore {
     destroy() {
       this.root.destroy();

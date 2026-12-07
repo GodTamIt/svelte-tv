@@ -10,8 +10,8 @@ import renderer from "sveltetv/renderer";
 import Scene from "./Scene.svelte";
 import SceneBooleans from "./SceneBooleans.svelte";
 
-vi.mock("@solidtv/renderer", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@solidtv/renderer")>();
+vi.mock("../../src/engine/index.js", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../../src/engine/index.js")>();
 
   class SceneNode {
     children: SceneNode[] = [];

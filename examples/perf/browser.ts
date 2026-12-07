@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
-import type { FpsUpdatePayload } from "@solidtv/renderer";
+import type { FpsUpdatePayload } from "../../src/engine/index.js";
 import { tick } from "svelte";
 import { activeElement, Config, createRenderer, useFocusManager, type ElementNode, type NavigableElement } from "sveltetv";
 import App from "./App.svelte";

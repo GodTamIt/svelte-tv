@@ -9,7 +9,7 @@
 
 // @ts-expect-error Svelte publishes no types for its internals.
 import { active_effect } from "svelte/internal/client";
-import type { INode } from "@solidtv/renderer";
+import type { INode } from "../engine/index.js";
 import { Config } from "../core/config.js";
 import { afterLayout, type ElementNode } from "../core/elementNode.js";
 import type { SceneTransition, SceneTransitionConfig, TransitionDirection, TransitionProps } from "./index.js";

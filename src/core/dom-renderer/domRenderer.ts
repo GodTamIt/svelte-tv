@@ -2,9 +2,9 @@
 // Modified for Svelte TV.
 // Ported from SolidTV's experimental DOM renderer; browser probes are lazy.
 
-import * as lng from "@solidtv/renderer";
+import * as lng from "../../engine/index.js";
 
-import { EventEmitter } from "@solidtv/renderer/utils";
+import { EventEmitter } from "../../engine/utils.js";
 import { Config } from "../config.js";
 import { clearFocusForStage } from "../focusManager.js";
 import type { FontLoadOptions } from "../intrinsicTypes.js";
@@ -2340,9 +2340,6 @@ export class DOMRendererMain implements IRendererMain {
       renderer: {
         mode: "canvas",
         boundsMargin: settings.boundsMargin,
-      },
-      shManager: {
-        registerShaderType() {},
       },
       animationManager: {
         registerAnimation(anim) {

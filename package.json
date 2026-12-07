@@ -7,8 +7,6 @@
     "svelte",
     "tv",
     "smart-tv",
-    "lightning",
-    "solidtv",
     "webgl",
     "remote",
     "focus"
@@ -94,7 +92,6 @@
     }
   },
   "dependencies": {
-    "@solidtv/renderer": "2.0.11",
     "esm-env": "^1.2.2"
   },
   "devDependencies": {

@@ -3,23 +3,13 @@
 
 import { describe, it, expect, beforeEach, afterAll, vi } from "vitest";
 
-// `loadFonts()` may be called either side of `createRenderer()`. Calling it
-// first is the point of the prefetch: the download overlaps renderer boot
-// instead of queueing behind it. Calling it after must keep behaving exactly
-// as it always did.
-//
-// Both paths hinge on the module-level `renderer` in lightningInit being unset,
-// so each case re-imports the module against a mocked renderer package.
-
 const prefetchFont = vi.fn();
 const loadFont = vi.fn(() => Promise.resolve());
 
-vi.mock("@solidtv/renderer", () => {
+vi.mock("../../src/engine/index.js", () => {
   class RendererMain {
     root = {};
     stage = {
-      renderer: { mode: "webgl" },
-      textRenderers: { sdf: {} },
       loadFont,
     };
     on() {}
@@ -70,7 +60,7 @@ describe("loadFonts", () => {
     await flush();
     expect(settled).toBe(false);
 
-    init.startLightningRenderer({});
+    init.startRenderer({});
 
     await pending;
     expect(loadFont).toHaveBeenCalledWith("sdf", sdfFont);
@@ -78,7 +68,7 @@ describe("loadFonts", () => {
 
   it("attaches immediately when the renderer already exists", async () => {
     const init = await freshInit();
-    init.startLightningRenderer({});
+    init.startRenderer({});
 
     await init.loadFonts([sdfFont]);
 
@@ -114,7 +104,7 @@ describe("loadFonts", () => {
     loadFont.mockImplementationOnce(() => Promise.reject(new Error("boom")));
 
     const pending = init.loadFonts([sdfFont]);
-    init.startLightningRenderer({});
+    init.startRenderer({});
 
     await expect(pending).rejects.toThrow("boom");
   });
@@ -126,7 +116,7 @@ describe("loadFonts", () => {
     const pending = init.loadFonts([aliased]);
     expect(prefetchFont).toHaveBeenCalledWith(aliased);
 
-    init.startLightningRenderer({});
+    init.startRenderer({});
     await pending;
 
     // One descriptor, one load — the renderer registers every name from it.

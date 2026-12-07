@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import "svelte/internal/flags/async";
-import type { INode, RendererCore } from "@solidtv/renderer";
+import type { INode, RendererCore } from "../../src/engine/index.js";
 import { flushSync, fork } from "svelte";
 import { afterEach, expect, it, vi } from "vitest";
 import { activeElement } from "../../src/core/activeElement.js";
@@ -11,8 +11,8 @@ import { createRenderer } from "../../src/mount.js";
 import renderer from "sveltetv/renderer";
 import ParkedBranch from "./ParkedBranch.svelte";
 
-vi.mock("@solidtv/renderer", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@solidtv/renderer")>();
+vi.mock("../../src/engine/index.js", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../../src/engine/index.js")>();
   class HeadlessRenderer extends original.RendererCore {
     destroy() { this.root.destroy(); }
   }

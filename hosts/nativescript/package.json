@@ -18,9 +18,7 @@
     "@nativescript/canvas-media": "3.0.0-alpha.10",
     "@nativescript/canvas-polyfill": "3.0.0-alpha.10",
     "@nativescript/canvas-svg": "file:./stubs/canvas-svg",
-    "@nativescript/core": "9.2.0-tvos.0",
-    "@solidtv/nativescript": "0.2.0",
-    "@solidtv/renderer": "2.0.11"
+    "@nativescript/core": "9.2.0-tvos.0"
   },
   "devDependencies": {
     "@nativescript/ios": "9.1.0",

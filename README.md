@@ -1,8 +1,8 @@
 # Svelte TV
 
-Svelte TV builds remote-controlled interfaces with Svelte 5. A `<view>` in a Svelte component is a scene node, not an HTML element. Svelte updates that node directly; [the SolidTV renderer](https://github.com/solid-tv/renderer) handles textures, SDF text, shaders and drawing. No SolidJS runtime or browser DOM is required by the component tree.
+Svelte TV builds remote-controlled interfaces with Svelte 5. A `<view>` in a Svelte component is a scene node, not an HTML element. Svelte updates that node directly; the bundled WebGL engine in [`src/engine`](src/engine/) handles textures, SDF text, shaders and drawing. The engine is not a separate npm dependency. The component tree needs neither SolidJS nor a browser DOM.
 
-This is a port of [`@solidtv/solid` 1.7.4](https://github.com/solid-tv/solid/tree/b79a89c863576640393af39e915ac20494e2d8e1) to Svelte 5, with its own transitions, focus handling and fixes. The [gallery](examples/gallery/src/App.svelte) is an app built with the public API: move left or right to browse the prints, then press OK to read the field notes.
+The [gallery](examples/gallery/src/App.svelte) is an app built with the public API: move left or right to browse the prints, then press OK to read the field notes.
 
 `sveltetv` is not associated in any way with the `svelte-tv` package on npm.
 

@@ -4,9 +4,9 @@
 import type {
   ElementNode,
   ElementText,
-  INode,
   Styles,
 } from "../../core/index.js";
+import type { INode } from "../../engine/index.js";
 
 export type Scroller = (
   selected: number | ElementNode,

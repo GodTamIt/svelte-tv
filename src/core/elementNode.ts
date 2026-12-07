@@ -46,8 +46,8 @@ import type {
   ShadowProps,
   ITextNodeProps,
   INodeProps,
-} from "@solidtv/renderer";
-import { assertTruthy } from "@solidtv/renderer/utils";
+} from "../engine/index.js";
+import { assertTruthy } from "../engine/utils.js";
 import { NodeType, TextNode } from "./nodeTypes.js";
 import {
   clearDestroyedFocus,
@@ -679,9 +679,6 @@ export interface ElementNode extends RendererNode, FocusNode {
    * @see https://solid-tv.github.io/solid/#/essentials/states?id=forwardstates
    */
   forwardStates?: boolean;
-  /**
-   * The underlying Lightning Renderer node object. This is where the properties are ultimately set for rendering.
-   */
   lng:
     | INode
     | IRendererNode
@@ -1172,9 +1169,6 @@ export class ElementNode {
 
   set id(id: string) {
     this._id = id;
-    if (Config.rendererOptions?.inspector) {
-      this.data = { ...this.data, testId: id };
-    }
   }
 
   get id(): string | undefined {
@@ -1600,10 +1594,7 @@ export class ElementNode {
 
   set style(style: Styles | undefined) {
     if (isDev && this._style) {
-      // Avoid processing style changes again
-      console.warn(
-        "Style already set: https://solid-tv.github.io/solid/#/essentials/styling?id=style-patterns-to-avoid",
-      );
+      console.warn("Style already set; update node properties directly instead.");
     }
 
     if (Config.lockStyles && this._style) {
@@ -2197,7 +2188,6 @@ export class ElementNode {
       }
     }
 
-    // L3 Inspector adds div to the lng object
     const div: HTMLElement | undefined = (node.lng as IRendererNode)?.div;
     if (isDev && div) {
       div.element = node;

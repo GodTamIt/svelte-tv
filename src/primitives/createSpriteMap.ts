@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Modified for Svelte TV.
 
-import type { TextureMap } from "@solidtv/renderer";
+import type { TextureMap } from "../engine/index.js";
 import { renderer } from "../core/lightningInit.js";
 
 export interface SpriteDef {

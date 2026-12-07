@@ -14,11 +14,6 @@ module.exports = (env) => {
   webpack.Utils.addCopyRule({ from: resolve(dist, "notices"), to: "notices" });
   webpack.chainWebpack((config) => {
     config.resolve.alias.set("gallery-scene$", scene);
-    // The Vite output lives outside this package and would otherwise load the web copy.
-    for (const suffix of ["", "/platform", "/utils", "/webgl/shaders", "/shaders", "/inspector"]) {
-      const name = `@solidtv/renderer${suffix}`;
-      config.resolve.alias.set(`${name}$`, require.resolve(name));
-    }
   });
   return webpack.resolveConfig();
 };

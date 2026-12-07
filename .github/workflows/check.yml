@@ -55,4 +55,7 @@ jobs:
             for font in Inter-400.msdf.png Inter-400.msdf.json Inter.txt; do
               cmp "../../dist/native/fonts/$font" "$output/$platform/fonts/$font"
             done
+            for notice in LICENSE NOTICE LICENSES/Apache-2.0.txt LICENSES/Svelte-MIT.txt engine/NOTICE NativeScript-NOTICE.txt; do
+              cmp "../../dist/native/notices/$notice" "$output/$platform/notices/$notice"
+            done
           done

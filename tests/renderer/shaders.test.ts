@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
-import { type INode, RendererCore } from "@solidtv/renderer";
-import { LinearGradient, RadialGradient, Rounded } from "@solidtv/renderer/webgl/shaders";
+import { type INode, RendererCore } from "../../src/engine/index.js";
+import { LinearGradient, RadialGradient, Rounded } from "../../src/engine/webgl-shaders.js";
 import { flushSync } from "svelte";
 import { afterEach, expect, it, vi } from "vitest";
 import { createRenderer } from "../../src/mount.js";
 import renderer from "../../src/renderer.js";
 import ShaderScene from "./ShaderScene.svelte";
 
-vi.mock("@solidtv/renderer", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@solidtv/renderer")>();
+vi.mock("../../src/engine/index.js", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../../src/engine/index.js")>();
   class HeadlessRenderer extends original.RendererCore {
     destroy() { this.root.destroy(); }
   }
@@ -92,4 +92,23 @@ it("preserves an explicit shader or another active raw effect when removing a gr
   flushSync(() => app.setOpen(true));
   expect(explicit.shader).toBe(custom);
   expect(radial.shader).toBe(radialShader);
+});
+
+it("does not register defaults in a shader-disabled build", async () => {
+  vi.resetModules();
+  vi.stubGlobal("SVELTETV_DISABLE_SHADERS", true);
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  try {
+    const { startRenderer, destroyRenderer } = await import("../../src/core/lightningInit.js");
+    const backend = startRenderer({ defaultShaders: true });
+    try {
+      expect(backend.createShader("rounded")).toBeNull();
+    } finally {
+      destroyRenderer(backend);
+    }
+  } finally {
+    warn.mockRestore();
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  }
 });

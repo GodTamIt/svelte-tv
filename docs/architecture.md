@@ -9,7 +9,9 @@ Svelte TV compiles a Svelte component tree for `sveltetv/renderer`. The Svelte r
 | `src/renderer.ts` | Svelte fragments, comment anchors, prop writes and keyed node identity. Comment anchors never participate in focus or flex layout. |
 | `src/core/elementNode.ts` | Logical tree, authored props, deferred removals, TV flex layout and focus requests. Changes that affect layout must settle before focus and draw. |
 | `src/core/focusManager.ts` and `src/navigation/` | Tree-scoped remote dispatch, selection, focus stacks and scroll anchoring. The virtual row, column and grid mount windows, not the whole data set. |
-| `@solidtv/renderer` | The flat WebGL node store, dirty-bit propagation, animation, traversal/culling, pooled draw ops, SDF glyph batches, and texture decode/upload scheduling. |
+| `src/engine/` | The flat WebGL node store, dirty-bit propagation, animation, traversal/culling, pooled draw ops, SDF glyph batches, and texture decode/upload scheduling. |
+
+The engine builds from source with the scene, not from a separate npm dependency. On iOS and tvOS, Vite bundles it into `dist/native/gallery.cjs`. The [NativeScript host](../hosts/nativescript/) binds the native canvas before loading that bundle. Host-local adapters connect canvas, input and app lifecycle events to the scene.
 
 Ordinary transform and color props write to CPU-side renderer state. The backend combines dirty writes into its next draw; they do not each issue a GPU upload. Text measured during the WebGL walk can invalidate layout before the draw, so that frame may require another walk. Static scenes do not need animation frames, though the renderer can still wake for maintenance or texture work.
 

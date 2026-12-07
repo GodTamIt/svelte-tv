@@ -2,8 +2,12 @@
 // Modified for Svelte TV.
 // Ported from SolidTV; browser inspection starts with the renderer.
 
-import * as lng from "@solidtv/renderer";
-import { prefetchFont } from "@solidtv/renderer";
+import {
+  prefetchFont,
+  RendererMain,
+  type FontLoadOptions as SdfFontLoadOptions,
+  type FontPrefetchOptions,
+} from "../engine/index.js";
 import { initClickInspector } from "./clickInspector.js";
 import { Config, DOM_RENDERING, SHADERS_ENABLED } from "./config.js";
 import { DOMRendererMain, loadFontToDom } from "./dom-renderer/domRenderer.js";
@@ -12,76 +16,19 @@ import type { FontLoadOptions } from "./intrinsicTypes.js";
 import { registerDefaultShaders } from "./shaders.js";
 
 export type SdfFontType = "ssdf" | "msdf";
-// Global renderer instance: can be either the Lightning or DOM implementation
-export let renderer: lng.RendererMain | DOMRendererMain;
+export let renderer: RendererMain | DOMRendererMain;
 
 export const getRenderer = () => renderer;
 
-// @solidtv/renderer 2.0 has one engine (WebGL) and one text engine (SDF), so
-// these settings are gone; apps written for 1.x still pass them.
-const REMOVED_SETTINGS = ["renderEngine", "fontEngines"];
-
-const warned: { [message: string]: true | undefined } = {};
-
-/** `console.warn`, once per page, in every build (not only in dev). */
-function warnOnce(message: string) {
-  if (warned[message] !== true) {
-    warned[message] = true;
-    console.warn(message);
-  }
-}
-
-/**
- * The backend doesn't consume framework options or the settings 2.0 removed.
- * Copy only when there's something to strip so the app's object stays intact.
- */
-function backendSettings<T extends object>(options: T): T {
-  const source = options as { [name: string]: unknown };
-  let found = false;
-  for (let i = 0; i < REMOVED_SETTINGS.length; i++) {
-    const name = REMOVED_SETTINGS[i]!;
-    if (source[name] !== undefined) {
-      found = true;
-      warnOnce(
-        "[solid] Config.rendererOptions." +
-          name +
-          " was removed in @solidtv/renderer 2.0 and is ignored",
-      );
-    }
-  }
-  if (found === false && !("defaultShaders" in options)) {
+function backendSettings(options: NonNullable<Config["rendererOptions"]>) {
+  if (!("defaultShaders" in options)) {
     return options;
   }
-
-  const copy: { [name: string]: unknown } = {};
-  const keys = Object.keys(source);
-  for (let i = 0; i < keys.length; i++) {
-    const key = keys[i]!;
-    if (key !== "defaultShaders" && REMOVED_SETTINGS.indexOf(key) === -1) {
-      copy[key] = source[key];
-    }
-  }
-  return copy as T;
+  const { defaultShaders, ...settings } = options;
+  return settings;
 }
 
-/**
- * 1.10's `renderer.stage.shManager.registerShaderType(...)`: in 2.0 the stage
- * is the renderer and `registerShaderType` is on it. Defined once, here, as an
- * alias of the renderer; it warns the first time an app reads it.
- */
-function aliasShManager(rendererMain: lng.RendererMain) {
-  Object.defineProperty(rendererMain, "shManager", {
-    configurable: true,
-    get() {
-      warnOnce(
-        "[solid] renderer.stage.shManager was removed in @solidtv/renderer 2.0: use renderer.registerShaderType",
-      );
-      return rendererMain;
-    },
-  });
-}
-
-export function startLightningRenderer(
+export function startRenderer(
   options: NonNullable<Config["rendererOptions"]>,
   rootId: string | HTMLElement = "app",
 ) {
@@ -91,17 +38,12 @@ export function startLightningRenderer(
   const settings = backendSettings(options);
 
   if (enableDomRenderer) {
-    // Its stage has its own (inert) shManager.
     renderer = new DOMRendererMain(settings, rootId);
   } else {
-    const rendererMain = new lng.RendererMain(
-      settings,
-      rootId,
-    );
+    const rendererMain = new RendererMain(settings, rootId);
     if (SHADERS_ENABLED && options.defaultShaders !== false) {
       registerDefaultShaders(rendererMain);
     }
-    aliasShManager(rendererMain);
     renderer = rendererMain;
   }
 
@@ -114,7 +56,7 @@ export function startLightningRenderer(
 }
 
 /** @internal */
-export function destroyLightningRenderer(backend: typeof renderer) {
+export function destroyRenderer(backend: typeof renderer) {
   try {
     try {
       disposeParkedRoots(backend);
@@ -146,15 +88,13 @@ async function attachFonts(fonts: FontLoadOptions[]) {
   const enableDomRenderer = DOM_RENDERING && renderer instanceof DOMRendererMain;
   return Promise.all(
     fonts.map((font) => {
-      // WebGL — SDF (renderer 2.x renders SDF text only)
       if (
         !enableDomRenderer &&
         "type" in font &&
         (font.type === "msdf" || font.type === "ssdf")
       ) {
-        return renderer.stage.loadFont("sdf", font as lng.FontLoadOptions);
+        return renderer.stage.loadFont("sdf", font as SdfFontLoadOptions);
       }
-      // DOM — Web
       if ("fontUrl" in font && enableDomRenderer) {
         loadFontToDom(font);
       }
@@ -210,7 +150,7 @@ export async function loadFonts(fonts: FontLoadOptions[]) {
 
     // Starts the download now; the stage-dependent half is owed until
     // `createRenderer()` runs and `flushPendingFonts()` attaches it.
-    prefetchFont(font as lng.FontPrefetchOptions);
+    prefetchFont(font as FontPrefetchOptions);
     deferred.push(font);
   }
 

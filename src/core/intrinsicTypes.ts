@@ -2,7 +2,7 @@
 // Modified for Svelte TV.
 // Ported from SolidTV; adapted for Svelte snippets.
 
-import type * as lngr from "@solidtv/renderer";
+import type * as lngr from "../engine/index.js";
 import type { Snippet } from "svelte";
 import type { ElementNode, RendererNode } from "./elementNode.js";
 import type { TextNode } from "./nodeTypes.js";

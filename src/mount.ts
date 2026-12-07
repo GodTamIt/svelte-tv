@@ -3,13 +3,13 @@
 import { mount, unmount, type Component, type MountOptions } from "svelte";
 import { Config } from "./core/config.js";
 import type { ElementNode } from "./core/elementNode.js";
-import { destroyLightningRenderer, startLightningRenderer } from "./core/lightningInit.js";
+import { destroyRenderer, startRenderer } from "./core/lightningInit.js";
 import { beginSceneKeepAliveDisposal, disposeSceneKeepAlive } from "./primitives/keepAlive.js";
 import sceneRenderer from "./renderer.js";
 import { bindTasks, clearTasks } from "./tasks.js";
 
-type RendererOptions = Parameters<typeof startLightningRenderer>[0];
-type Backend = ReturnType<typeof startLightningRenderer>;
+type RendererOptions = Parameters<typeof startRenderer>[0];
+type Backend = ReturnType<typeof startRenderer>;
 
 let liveRoot: ElementNode | undefined;
 let starting = false;
@@ -26,14 +26,14 @@ export function createRenderer(options?: RendererOptions, target?: string | HTML
   let stopTasks: () => void;
   const rootNode = sceneRenderer.createElement("App");
   try {
-    renderer = startLightningRenderer(options ?? Config.rendererOptions ?? {}, target);
+    renderer = startRenderer(options ?? Config.rendererOptions ?? {}, target);
     rootNode.lng = renderer.root;
     rootNode.rendered = true;
     liveRoot = rootNode;
     try {
       stopTasks = bindTasks(renderer);
     } catch (error) {
-      try { destroyLightningRenderer(renderer); } finally { liveRoot = undefined; }
+      try { destroyRenderer(renderer); } finally { liveRoot = undefined; }
       throw error;
     }
   } finally {
@@ -66,7 +66,7 @@ export function createRenderer(options?: RendererOptions, target?: string | HTML
       } finally {
         rootNode.rendered = false;
         try {
-          destroyLightningRenderer(renderer);
+          destroyRenderer(renderer);
         } finally {
           // Unmount hooks can enqueue work even after the task queue is paused.
           clearTasks();

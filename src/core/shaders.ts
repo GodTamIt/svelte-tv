@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Modified for Svelte TV.
 
-import * as lngr from "@solidtv/renderer";
-import * as lngr_shaders from "@solidtv/renderer/webgl/shaders";
+import * as lngr from "../engine/index.js";
+import * as lngr_shaders from "../engine/webgl-shaders.js";
 
 import type {
   HolePunchProps as ShaderHolePunchProps,
@@ -10,8 +10,8 @@ import type {
   RadialGradientProps as ShaderRadialGradientProps,
   RoundedProps as ShaderRoundedProps,
   ShadowProps as ShaderShadowProps,
-} from "@solidtv/renderer";
-import { type WebGlShaderType as WebGlShader } from "@solidtv/renderer";
+} from "../engine/index.js";
+import { type WebGlShaderType as WebGlShader } from "../engine/index.js";
 export {
   ShaderHolePunchProps,
   ShaderLinearGradientProps,
