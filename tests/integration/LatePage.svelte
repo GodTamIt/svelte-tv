@@ -1,4 +1,4 @@
-<!-- SPDX-License-Identifier: BSD-2-Clause -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
 <script module lang="ts">
   const reveals: Record<string, () => void> = {};
   export function reveal(path: string) { reveals[path]?.(); }

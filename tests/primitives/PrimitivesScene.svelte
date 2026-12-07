@@ -1,4 +1,4 @@
-<!-- SPDX-License-Identifier: BSD-2-Clause -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
 <script lang="ts">
   import { Idle, KeepAlive, MemoryRouter, Portal, Suspense, Visible, type Router } from "sveltetv/primitives";
   import type { Component } from "svelte";

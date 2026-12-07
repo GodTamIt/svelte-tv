@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 
 interface Renderer {
   pause(options?: { immediate?: boolean }): void;

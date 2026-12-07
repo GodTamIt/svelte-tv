@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 
 import { activeElement } from "../core/activeElement.js";
 import type { ElementNode } from "../core/elementNode.js";

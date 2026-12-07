@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause AND Apache-2.0
+// SPDX-License-Identifier: Apache-2.0
 // Modified for Svelte TV.
 
 import { getContext, onDestroy, setContext } from "svelte";

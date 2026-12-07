@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 
 import { mount, unmount, type Component, type MountOptions } from "svelte";
 import { Config } from "./core/config.js";

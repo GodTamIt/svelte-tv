@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 
 import "svelte/internal/flags/async";
 import type { INode, RendererCore } from "@solidtv/renderer";

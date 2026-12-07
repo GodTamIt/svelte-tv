@@ -1,4 +1,4 @@
-<!-- SPDX-License-Identifier: BSD-2-Clause -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
 <script lang="ts">
   import { flushSync, untrack } from "svelte";
   import View from "../../src/View.svelte";

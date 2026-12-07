@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { scenePreprocess } from "./build/sceneMarkup.js";

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 
 // Layout runs one container at a time and never re-enters itself, so both
 // flex engines reuse these working arrays across passes instead of

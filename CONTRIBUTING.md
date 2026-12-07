@@ -25,7 +25,7 @@ just install
 
 ## Licensing
 
-Contributions are licensed under [BSD-2-Clause](LICENSE). Code adapted from SolidTV also carries [Apache-2.0 terms](LICENSES/Apache-2.0.txt).
+Contributions are licensed under [Apache-2.0](LICENSE). Code and tests adapted from SolidTV retain their [Apache-2.0 terms](LICENSES/Apache-2.0.txt).
 
-- Start new source files with `SPDX-License-Identifier: BSD-2-Clause`, using the file type's comment syntax. Keep the upstream license on adaptations.
+- Start new source files with `SPDX-License-Identifier: Apache-2.0`, using the file type's comment syntax. Keep the upstream license on adaptations.
 - Preserve third-party copyright and license notices and update [`NOTICE`](NOTICE) where required.

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 
 import type { PluginOption } from "vite";
 import type { PreprocessorGroup } from "svelte/compiler";

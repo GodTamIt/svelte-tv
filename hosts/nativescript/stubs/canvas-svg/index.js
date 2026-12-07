@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 
 // The polyfill imports SVG eagerly, but the native SVG package has no tvOS slice.
 class UnsupportedSvg {

@@ -1,4 +1,4 @@
-<!-- SPDX-License-Identifier: BSD-2-Clause -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
 <script lang="ts">
   import type { ElementNode } from "./core/elementNode.js";
   import type { TextComponentProps } from "./elements.js";

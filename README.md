@@ -81,4 +81,4 @@ The option does not enable shaders on the DOM backend or in shader-disabled buil
 
 ## License
 
-Svelte TV contributions are [BSD-2-Clause](LICENSE). Code adapted from SolidTV retains its [Apache-2.0 terms](LICENSES/Apache-2.0.txt); see [NOTICE](NOTICE). The example ships [Inter under the SIL Open Font License](examples/gallery/public/fonts/Inter.txt).
+Svelte TV is licensed under [Apache-2.0](LICENSE). Code and tests adapted from [`@solidtv/solid` 1.7.4](https://github.com/solid-tv/solid/tree/b79a89c863576640393af39e915ac20494e2d8e1), `@solidtv/renderer` and `@solidtv/nativescript` retain their [Apache-2.0 terms](LICENSES/Apache-2.0.txt). Portions adapted from Svelte retain their [MIT terms](LICENSES/Svelte-MIT.txt). See [NOTICE](NOTICE) for upstream attribution. The example ships [Inter under the SIL Open Font License](examples/gallery/public/fonts/Inter.txt).

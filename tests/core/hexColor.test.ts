@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 
 import { expect, it } from "vitest";
 import { hexColor } from "../../src/utils.js";

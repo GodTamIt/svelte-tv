@@ -1,4 +1,4 @@
-<!-- SPDX-License-Identifier: BSD-2-Clause -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
 <script lang="ts">
   import { View } from "sveltetv";
   import { KeepAlive } from "sveltetv/primitives/router";

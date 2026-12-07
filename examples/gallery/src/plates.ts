@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 
 // Each print is cut from flat shapes on the same 1000 × 500 sheet.
 type Cut = readonly [x: number, y: number, width: number, height: number, color: number];

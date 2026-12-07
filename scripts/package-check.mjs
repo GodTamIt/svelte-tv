@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //
 // Installs the package staged in dist/npm into a throwaway app outside the
 // repository, then type-checks and builds that app as a consumer would. It

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 
 // The compiler rejects `transition:`, `in:` and `out:` under a custom
 // renderer, so `scenePreprocess()` rewrites them into attributes and this module

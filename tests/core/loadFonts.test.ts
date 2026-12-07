@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 // Adapted from SolidTV's font-loading tests.
 
 import { describe, it, expect, beforeEach, afterAll, vi } from "vitest";

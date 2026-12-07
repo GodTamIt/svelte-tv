@@ -13,7 +13,7 @@
     "remote",
     "focus"
   ],
-  "license": "BSD-2-Clause AND Apache-2.0",
+  "license": "Apache-2.0",
   "type": "module",
   "engines": {
     "node": "^22.22.2 || ^24.15.0 || >=26"

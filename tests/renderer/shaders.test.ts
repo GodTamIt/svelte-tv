@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 
 import { type INode, RendererCore } from "@solidtv/renderer";
 import { LinearGradient, RadialGradient, Rounded } from "@solidtv/renderer/webgl/shaders";

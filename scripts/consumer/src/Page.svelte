@@ -1,4 +1,4 @@
-<!-- SPDX-License-Identifier: BSD-2-Clause -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
 <script lang="ts">
   import { Text } from "sveltetv";
   import type { RouteProps } from "sveltetv/primitives/router";

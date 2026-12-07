@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-License-Identifier: Apache-2.0
 
 {
   description = "sveltetv - Svelte 5 scene and focus primitives for television apps";

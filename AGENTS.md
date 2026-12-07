@@ -30,7 +30,7 @@ Before changing anything, read the `AGENTS.md` in each directory on the path to 
 - Enter the Nix dev shell with `nix develop` or direnv. It provides Node.js 24 and `just` on Linux and macOS.
 - Use `just` for common tasks: `just` lists the recipes; `just install` runs `npm ci` in the current worktree.
 - Keep application-specific behavior in the gallery or in consuming apps, not in the framework.
-- License project contributions under [BSD-2-Clause](LICENSE). Start new source files with `SPDX-License-Identifier: BSD-2-Clause` in the file type's comment syntax. Preserve upstream licenses and notices on adaptations.
+- License project contributions under [Apache-2.0](LICENSE). Start new source files with `SPDX-License-Identifier: Apache-2.0` in the file type's comment syntax. Preserve upstream licenses and notices on adaptations.
 - Match the surrounding code: double-quoted strings, two-space indents.
 - No back-compat shims for hypothetical callers. Pre-1.0, breaking changes land cleanly.
 - Test behavior that can break in a way that matters, and see a new test fail without the fix. Never test trivial or framework behavior.

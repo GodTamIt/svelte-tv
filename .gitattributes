@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-License-Identifier: Apache-2.0
 #
 # Scripts run in bash on every platform, Git Bash on Windows included, whose
 # checkout would otherwise turn their line endings into CRLF.

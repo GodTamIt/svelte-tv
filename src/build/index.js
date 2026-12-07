@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";

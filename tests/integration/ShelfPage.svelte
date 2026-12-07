@@ -1,4 +1,4 @@
-<!-- SPDX-License-Identifier: BSD-2-Clause -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
 <script module lang="ts">
   const loaders: Record<string, () => void> = {};
   /** Delivers the shelves of the page at `path`, as a fetch would. */

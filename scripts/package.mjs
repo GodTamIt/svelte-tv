@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 //
 // Stages the npm package in dist/npm: svelte-package compiles src/ to
 // JavaScript with declarations and keeps the components as .svelte, and the

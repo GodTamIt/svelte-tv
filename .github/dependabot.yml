@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-License-Identifier: Apache-2.0
 
 # Monthly, one grouped pull request per ecosystem. Svelte is pinned to one
 # version for the experimental renderer protocol, so its updates arrive here

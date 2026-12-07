@@ -1,4 +1,4 @@
-<!-- SPDX-License-Identifier: BSD-2-Clause -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
 <svg xmlns="http://www.w3.org/2000/svg" width="130" height="130" viewBox="0 0 130 130">
   <rect width="130" height="130" fill="#07080b"/>
   <path d="M28 28H102V102H28Z" fill="#f3e8cf"/>

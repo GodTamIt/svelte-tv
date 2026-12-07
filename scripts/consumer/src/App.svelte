@@ -1,4 +1,4 @@
-<!-- SPDX-License-Identifier: BSD-2-Clause -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
 <script lang="ts">
   import { Row, View, useFocusManager, type ElementNode } from "sveltetv";
   import { MemoryRouter, type RouteDefinition } from "sveltetv/primitives/router";

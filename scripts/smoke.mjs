@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// SPDX-License-Identifier: BSD-2-Clause
+// SPDX-License-Identifier: Apache-2.0
 
 import { accessSync, constants } from "node:fs";
 import { readFile, stat } from "node:fs/promises";

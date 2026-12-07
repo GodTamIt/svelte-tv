@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-2-Clause AND Apache-2.0
+// SPDX-License-Identifier: Apache-2.0
 // Modified for Svelte TV.
 
 export { default as Border } from "./Border.svelte";
