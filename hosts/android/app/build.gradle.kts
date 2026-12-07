@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 plugins {
-    id("com.android.application") version "8.9.3"
+    id("com.android.application") version "9.5.3"
 }
 
 android {
