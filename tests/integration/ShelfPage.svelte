@@ -3,7 +3,11 @@
   const loaders: Record<string, () => void> = {};
   /** Delivers the shelves of the page at `path`, as a fetch would. */
   export function load(path: string) { loaders[path]?.(); }
-  export const settings = { eager: true };
+  export const settings = {
+    eager: true,
+    rows: Array.from({ length: 8 }, (_, row) => row),
+    cards: Array.from({ length: 12 }, (_, card) => card),
+  };
 </script>
 
 <script lang="ts">
@@ -13,9 +17,9 @@
 
   let { location }: RouteProps = $props();
   const path = untrack(() => location.pathname);
-  let rows = $state.raw<number[]>(settings.eager ? Array.from({ length: 8 }, (_, row) => row) : []);
-  loaders[path] = () => { rows = Array.from({ length: 8 }, (_, row) => row); };
-  const cards = Array.from({ length: 12 }, (_, card) => card);
+  let rows = $state.raw(settings.eager ? settings.rows : []);
+  loaders[path] = () => { rows = settings.rows; };
+  const cards = settings.cards;
 </script>
 
 <Column id={`${path}:shelves`} autofocus width={1920} height={1080} scroll="auto">

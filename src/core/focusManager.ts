@@ -10,7 +10,7 @@ import type {
   IRendererStage,
 } from "./dom-renderer/domRendererTypes.js";
 export type * from "./focusKeyTypes.js";
-import { hasParkedRoots, type ElementNode } from "./elementNode.js";
+import { hasParkedRoots, schedulePostMutation, type ElementNode } from "./elementNode.js";
 import type { KeyNameOrKeyCode, KeyMap } from "./focusKeyTypes.js";
 import { isFunction } from "./utils.js";
 import { activeElement, setActiveElement } from "./activeElement.js";
@@ -251,6 +251,8 @@ export const printFocusHistory = (count: number): void => {
 
 // ---------------------------------------------------------------------------
 
+let applyingFocus: ElementNode | undefined;
+
 /**
  * Built-in "apply focus" routine: diffs the focus path, fires
  * `onFocus`/`onBlur`/`onFocusChanged`, records history, then publishes the
@@ -264,15 +266,25 @@ export const printFocusHistory = (count: number): void => {
  */
 export const setActiveElementCore = (elm: ElementNode) => {
   if (isDestroyedFocusTarget(elm) || isParkedFocusTarget(elm)) return;
+  const scope = activeScope();
+  if (scope && !isScopeTarget(elm, scope)) return;
   untrack(() => {
     const prev = activeElement();
-    if (elm === prev) return;
-    updateFocusPath(elm, prev);
-    recordFocusHistory(elm, prev);
-    // Reset key attribution so programmatic focus changes show '—' for key fields
-    _pendingHistoryKey.keyPressed = undefined;
-    _pendingHistoryKey.mappedKey = undefined;
-    Config.setActiveElement(elm);
+    if (elm === prev && (!scope || focusPath()[0] === elm)) return;
+    const previousApplyingFocus = applyingFocus;
+    applyingFocus = elm;
+    try {
+      updateFocusPath(elm, prev);
+      const currentScope = activeScope();
+      if (currentScope && !isScopeTarget(elm, currentScope)) return;
+      recordFocusHistory(elm, prev);
+      // Reset key attribution so programmatic focus changes show '—' for key fields
+      _pendingHistoryKey.keyPressed = undefined;
+      _pendingHistoryKey.mappedKey = undefined;
+      Config.setActiveElement(elm);
+    } finally {
+      applyingFocus = previousApplyingFocus;
+    }
   });
 };
 
@@ -291,6 +303,153 @@ export function isParkedFocusTarget(node: ElementNode): boolean {
     if (current._parkedAutofocus !== undefined) return true;
   }
   return false;
+}
+
+interface FocusScopeOptions {
+  onDismiss?: () => void;
+  initialFocus?: () => ElementNode | undefined;
+  fallbackFocus?: () => ElementNode | undefined;
+}
+
+interface FocusScopeEntry {
+  id: number;
+  root: ElementNode;
+  scene: ElementNode;
+  options: FocusScopeOptions;
+  opener: ElementNode | undefined;
+  entering: boolean;
+  closed: boolean;
+}
+
+const focusScopes: FocusScopeEntry[] = [];
+let nextScopeId = 0;
+let settledScope: FocusScopeEntry | undefined;
+let scopeChangesPending = false;
+
+/** @internal */
+export const hasPendingScopeChanges = () => scopeChangesPending;
+
+function containsFocus(root: ElementNode, node: ElementNode): boolean {
+  for (let parent: ElementNode | undefined = node; parent; parent = parent.parent) {
+    if (parent === root) return true;
+  }
+  return false;
+}
+
+function activeScope(): FocusScopeEntry | undefined {
+  for (let i = focusScopes.length - 1; i >= 0; i--) {
+    const scope = focusScopes[i]!;
+    if (!scope.closed && !isDestroyedFocusTarget(scope.root) &&
+      containsFocus(scope.scene, scope.root)) return scope;
+  }
+  return undefined;
+}
+
+/** @internal */
+export function getActiveFocusScope(): ElementNode | undefined {
+  return activeScope()?.root;
+}
+
+/** @internal Scope admission only; target eligibility is checked separately. */
+export function isFocusAllowed(node: ElementNode): boolean {
+  const root = getActiveFocusScope();
+  return !root || containsFocus(root, node);
+}
+
+function isScopeTarget(node: ElementNode, scope: FocusScopeEntry): boolean {
+  let inside = false;
+  for (let parent: ElementNode | undefined = node; parent; parent = parent.parent) {
+    if (!parent.rendered || parent._suspendAutofocus || parent._parkedAutofocus !== undefined ||
+      isDestroyedFocusTarget(parent)) return false;
+    if (parent === scope.root) inside = true;
+    if (parent === scope.scene) return inside;
+  }
+  return false;
+}
+
+/** @internal */
+export function openFocusScope(root: ElementNode, options: FocusScopeOptions): () => void {
+  let scene = root;
+  while (scene.parent) scene = scene.parent;
+  // Focus callbacks can open a scope before the new leaf is published.
+  const scope: FocusScopeEntry = {
+    id: ++nextScopeId, root, scene, options,
+    opener: applyingFocus ?? untrack(activeElement), entering: true, closed: false,
+  };
+  focusScopes.push(scope);
+  scopeChangesPending = true;
+  schedulePostMutation();
+  return () => {
+    scope.closed = true;
+    scopeChangesPending = true;
+    schedulePostMutation();
+  };
+}
+
+function canRestoreFocus(node: ElementNode, scene: ElementNode, remaining: number): boolean {
+  if (node.skipFocus) return false;
+  for (let parent: ElementNode | undefined = node; parent; parent = parent.parent) {
+    if (!parent.rendered || parent.alpha === 0 || parent._suspendAutofocus ||
+      parent._parkedAutofocus !== undefined || isDestroyedFocusTarget(parent)) return false;
+    for (let i = remaining + 1; i < focusScopes.length; i++) {
+      if (parent === focusScopes[i]!.root) return false;
+    }
+    if (parent === scene) return scene !== node;
+  }
+  return false;
+}
+
+/** @internal Run after layout and autofocus, but before publishing the next leaf. */
+export function resolveScopeFocus(
+  pending: ElementNode | undefined,
+  forward: (node: ElementNode) => ElementNode | undefined,
+): ElementNode | undefined {
+  scopeChangesPending = false;
+  if (!focusScopes.length) return pending;
+  const scope = activeScope();
+  const previous = settledScope;
+  settledScope = scope;
+  const remaining = scope ? focusScopes.indexOf(scope) : -1;
+  let restore: ElementNode | undefined;
+  if (previous && previous !== scope) {
+    const departed = focusScopes.indexOf(previous);
+    if (departed > remaining) {
+      previous.entering = true;
+      // A covered scope can leave first, including when the two roots are in
+      // different portal trees. Keep its opener until the covering scope leaves.
+      for (let i = departed; i > remaining && !restore; i--) {
+        const entry = focusScopes[i]!;
+        const accepts = (node: ElementNode | undefined): node is ElementNode =>
+          !!node && (!scope || containsFocus(scope.root, node)) && canRestoreFocus(node, entry.scene, remaining);
+        const opener = entry.opener;
+        if (accepts(opener)) restore = opener;
+        else {
+          const fallback = entry.options.fallbackFocus?.();
+          if (accepts(fallback)) {
+            const target = forward(fallback);
+            restore = accepts(target) ? target : fallback;
+          }
+        }
+      }
+    }
+  }
+  while (focusScopes.length) {
+    const last = focusScopes[focusScopes.length - 1]!;
+    if (!last.closed && !isDestroyedFocusTarget(last.root)) break;
+    focusScopes.pop();
+  }
+  if (!scope) return restore ?? pending;
+  if (pending && !isScopeTarget(pending, scope)) pending = undefined;
+  if (scope.entering && isScopeTarget(scope.root, scope)) {
+    scope.entering = false;
+    const initial = scope.options.initialFocus?.();
+    if (initial && isScopeTarget(initial, scope)) {
+      const target = forward(initial);
+      return target && isScopeTarget(target, scope) ? target : initial;
+    }
+    return restore ?? pending ?? scope.root;
+  }
+  return restore ?? pending;
 }
 
 function isBlockedFocusPath(path: ElementNode[]): boolean {
@@ -345,12 +504,22 @@ export function clearDestroyedFocus(): void {
     const leaf = path[0];
     const parked = leaf !== undefined && isParkedFocusTarget(leaf);
     const hidden = hiddenAncestor(path);
-    if (leaf && (parked || hidden !== -1 || isDestroyedFocusTarget(leaf) || isRemoved(path))) {
+    const scope = activeScope();
+    if (leaf && (parked || hidden !== -1 || isDestroyedFocusTarget(leaf) ||
+      isRemoved(path) || (scope && !isScopeTarget(leaf, scope)))) {
       // Hand focus to the nearest ancestor still in the scene and shown, whose
       // forwardFocus can pick a surviving child without leaving the remote with
       // an empty path. A removed node can stay alive while its onDestroy runs.
-      const keep = hidden !== -1 ? hidden + 1 : firstAttached(path);
-      const survivor = path[keep];
+      let keep = hidden !== -1 ? hidden + 1 : firstAttached(path);
+      let survivor: ElementNode | undefined = path[keep];
+      if (scope && (!survivor || !isScopeTarget(survivor, scope))) {
+        if (isScopeTarget(scope.root, scope)) {
+          setActiveElementCore(scope.root);
+          return;
+        }
+        keep = path.length;
+        survivor = undefined;
+      }
       if (parked && survivor) {
         updateFocusPath(survivor, leaf);
       } else {
@@ -378,8 +547,9 @@ export function clearDestroyedFocus(): void {
       }
     }
     const current = activeElement();
-    if (current && (isDestroyedFocusTarget(current) || isParkedFocusTarget(current))) {
-      setActiveElement(undefined);
+    if (current && (isDestroyedFocusTarget(current) || isParkedFocusTarget(current) ||
+      (scope && !isScopeTarget(current, scope)))) {
+      setActiveElement(scope ? leaf : undefined);
     } else if (current) {
       followMovedFocus(current);
     }
@@ -388,6 +558,11 @@ export function clearDestroyedFocus(): void {
 
 export function clearFocusForStage(stage: IRendererStage): void {
   untrack(() => {
+    for (let i = focusScopes.length - 1; i >= 0; i--) {
+      if ((focusScopes[i]!.scene.lng as IRendererNode).stage !== stage) continue;
+      if (settledScope === focusScopes[i]) settledScope = undefined;
+      focusScopes.splice(i, 1);
+    }
     const path = focusPath();
     const retained = path.filter((node) => {
       if ((node.lng as IRendererNode).stage !== stage) return true;
@@ -537,8 +712,10 @@ const isElementThrottled = (
 
 const propagateKeyPress = (
   e: KeyboardEvent,
-  mappedEvent?: string,
-  isUp: boolean = false,
+  mappedEvent: string | undefined,
+  isUp: boolean,
+  scope: FocusScopeEntry | undefined,
+  repeat = false,
 ): boolean => {
   const currentTime = nowMs();
   let sameKey = false;
@@ -576,8 +753,21 @@ const propagateKeyPress = (
     _pendingHistoryKey.mappedKey = mappedEvent;
   }
 
-  const fp = focusPath();
-  if (fp.length === 0 || isBlockedFocusPath(fp)) return false;
+  let fp = focusPath();
+  let end = scope ? fp.indexOf(scope.root) : fp.length - 1;
+  if (scope) {
+    for (let i = 0; i < end; i++) {
+      if (fp[i]!.parent !== fp[i + 1]) {
+        end = -1;
+        break;
+      }
+    }
+    if (end < 0 || !isScopeTarget(fp[0]!, scope)) {
+      if (!isScopeTarget(scope.root, scope)) return true;
+      fp = [scope.root];
+      end = 0;
+    }
+  } else if (end < 0 || isBlockedFocusPath(fp)) return false;
 
   // The handler prop names for this key, built at its first event. This and
   // the two walks below are written out here rather than in helpers: a
@@ -604,8 +794,10 @@ const propagateKeyPress = (
     : handlerNames.onCapture;
   const captureKey = isUp ? "onCaptureKeyRelease" : "onCaptureKey";
 
-  for (let i = fp.length - 1; i >= 0; i--) {
+  for (let i = end; i >= 0; i--) {
     const elm = fp[i]!;
+    if ((scope || focusScopes.length) &&
+      (activeScope() !== scope || (scope && !containsFocus(scope.root, elm)))) return true;
     if (!isUp && isElementThrottled(elm, sameKey, currentTime)) return true;
 
     const captureHandler = elm[captureEvent] || elm[captureKey];
@@ -625,8 +817,10 @@ const propagateKeyPress = (
   const eventHandlerKey = isUp ? handlerNames.onRelease : handlerNames.on;
   let lastHandlerSeen: ElementNode | undefined;
 
-  for (let i = 0; i < fp.length; i++) {
+  for (let i = 0; i <= end; i++) {
     const elm = fp[i]!;
+    if ((scope || focusScopes.length) &&
+      (activeScope() !== scope || (scope && !containsFocus(scope.root, elm)))) return true;
     if (!isUp && isElementThrottled(elm, sameKey, currentTime)) return true;
 
     let handled = false;
@@ -639,6 +833,7 @@ const propagateKeyPress = (
       }
     }
     if (!handled && !isUp) {
+      if (activeScope() !== scope) return true;
       const fallbackHandler = elm.onKeyPress;
       if (isFunction(fallbackHandler)) {
         lastHandlerSeen = elm;
@@ -652,6 +847,15 @@ const propagateKeyPress = (
       if (!isUp) elm._lastAnyKeyPressTime = currentTime;
       return true;
     }
+  }
+
+  if (scope) {
+    if (!isUp && !repeat && activeScope() === scope &&
+      (mappedEvent === "Back" || mappedEvent === "Escape")) {
+      suppressKey(e, undefined, true);
+      scope.options.onDismiss?.();
+    }
+    return true;
   }
 
   if (isDev && Config.keyDebug && !isUp) {
@@ -709,6 +913,7 @@ const keyIdentities = (
 type Suppression = {
   ids: KeyNameOrKeyCode[];
   onRelease?: () => void;
+  consumeRelease: boolean;
 };
 
 // Indexed under every identity of the suppressed key, so a key-up naming the
@@ -802,12 +1007,18 @@ const liftSuppression = (found: Suppression | undefined): void => {
 export const suppressKeyUntilRelease = (
   keyOrEvent: KeyboardEvent | KeyNameOrKeyCode,
   onRelease?: () => void,
-): void => {
+): void => suppressKey(keyOrEvent, onRelease, false);
+
+function suppressKey(
+  keyOrEvent: KeyboardEvent | KeyNameOrKeyCode,
+  onRelease: (() => void) | undefined,
+  consumeRelease: boolean,
+): void {
   const ids = keyIdentities(keyOrEvent);
   if (ids.length === 0) return;
-  const suppression: Suppression = { ids, onRelease };
+  const suppression: Suppression = { ids, onRelease, consumeRelease };
   for (const id of ids) suppressedKeys.set(id, suppression);
-};
+}
 
 /**
  * Lift suppression added by {@link suppressKeyUntilRelease} early, running its
@@ -823,37 +1034,59 @@ export const releaseKeySuppression = (
   );
 };
 
-// What each held key's key-down mapped to, under each of its identities.
-const downMappings: Partial<Record<KeyNameOrKeyCode, string>> =
-  Object.create(null);
+// A press keeps its key mapping and scope owner even when focus moves before
+// the release, or when the release reports only one of the original aliases.
+type DownKey = {
+  name: KeyNameOrKeyCode | undefined;
+  code: KeyNameOrKeyCode | undefined;
+  mapped: string | undefined;
+  scopeId: number | undefined;
+};
+const downKeys = new Map<KeyNameOrKeyCode, DownKey>();
 
-// Returns whether the app consumed the event: a handler took it, or the focus
-// manager dropped it on purpose (a suppressed repeat, a throttled press).
+function forgetDownKey(down: DownKey | undefined): void {
+  if (!down) return;
+  if (down.name !== undefined && downKeys.get(down.name) === down) downKeys.delete(down.name);
+  if (down.code !== undefined && downKeys.get(down.code) === down) downKeys.delete(down.code);
+}
+
+// Scoped input also cancels the host default when ordinary handled keys don't.
 const handleKeyEvents = (
   keyMapEntries: KeyMapEntries,
   keydown?: KeyboardEvent,
   keyup?: KeyboardEvent,
-): boolean => {
+): boolean | "scoped" => {
   if (keydown) {
     const name = keyNameId(keydown);
     const code = keyCodeId(keydown);
     const repeat = Config.inferKeyRepeat
       ? inferRepeat(keydown, name, code, Config.inferKeyRepeat)
       : keydown.repeat;
-    if (repeat) {
-      if (findSuppression(name, code)) return true;
-    } else {
+    const suppression = findSuppression(name, code);
+    if (!repeat) {
       // A fresh press starts a new gesture, so the previous one is over even
       // though its key-up never arrived. Settle it before handling this press.
-      liftSuppression(findSuppression(name, code));
+      liftSuppression(suppression);
     }
 
+    const scope = activeScope();
+    const down = findByIdentity(downKeys, name, code);
+    if (repeat && down && down.scopeId !== scope?.id) return "scoped";
+    if (repeat && suppression) return suppression.consumeRelease || scope ? "scoped" : true;
     const mapped = keyMapEntries[keydown.key] || keyMapEntries[keydown.keyCode];
-    if (mapped) {
-      if (name !== undefined) downMappings[name] = mapped;
-      if (code !== undefined) downMappings[code] = mapped;
+    if ((!repeat || !down) && (name !== undefined || code !== undefined)) {
+      if (down && down.name === name && down.code === code) {
+        down.mapped = mapped;
+        down.scopeId = scope?.id;
+      } else {
+        forgetDownKey(down);
+        const press: DownKey = { name, code, mapped, scopeId: scope?.id };
+        if (name !== undefined) downKeys.set(name, press);
+        if (code !== undefined) downKeys.set(code, press);
+      }
     }
-    return propagateKeyPress(keydown, mapped);
+    const handled = propagateKeyPress(keydown, mapped, false, scope, repeat);
+    return scope ? "scoped" : handled;
   }
   if (keyup) {
     // The key is up: whatever was suppressing its repeats is done. Settle it
@@ -862,18 +1095,20 @@ const handleKeyEvents = (
     const name = keyNameId(keyup);
     const code = keyCodeId(keyup);
     releaseHeldKey(name, code);
-    liftSuppression(findSuppression(name, code));
-
+    const suppression = findSuppression(name, code);
+    const down = findByIdentity(downKeys, name, code);
+    forgetDownKey(down);
+    const scope = activeScope();
+    liftSuppression(suppression);
+    const currentScope = activeScope();
+    if (suppression?.consumeRelease || (down && (down.scopeId !== scope?.id || down.scopeId !== currentScope?.id))) {
+      return "scoped";
+    }
     // webOS names Back `GoBack` going down and `Unidentified` coming up, so a
     // map that lists only the name would lose the release without this.
-    const mapped =
-      keyMapEntries[keyup.key] ||
-      keyMapEntries[keyup.keyCode] ||
-      (name !== undefined ? downMappings[name] : undefined) ||
-      (code !== undefined ? downMappings[code] : undefined);
-    if (name !== undefined) delete downMappings[name];
-    if (code !== undefined) delete downMappings[code];
-    return propagateKeyPress(keyup, mapped, true);
+    const mapped = keyMapEntries[keyup.key] || keyMapEntries[keyup.keyCode] || down?.mapped;
+    const handled = propagateKeyPress(keyup, mapped, true, currentScope);
+    return currentScope ? "scoped" : handled;
   }
   return false;
 };
@@ -888,9 +1123,8 @@ export interface KeyEventLike {
   readonly keyCode: number;
   readonly repeat: boolean;
   /**
-   * Called on an event the app consumed when
-   * `Config.preventDefaultOnHandledKeys` is set; optional, since a host's
-   * own event objects need not have it.
+   * Called for scoped input, or for other events the app consumed when
+   * `Config.preventDefaultOnHandledKeys` is set. A native host may omit it.
    */
   preventDefault?(): void;
 }
@@ -921,10 +1155,8 @@ const dispatchKeyDown = (): void => {
   const event = _dispatchEvent!;
   const keyMap = _dispatchKeyMap!;
   _dispatchEvent = _dispatchKeyMap = undefined;
-  if (
-    handleKeyEvents(keyMap, event as KeyboardEvent) &&
-    Config.preventDefaultOnHandledKeys
-  ) {
+  const handled = handleKeyEvents(keyMap, event as KeyboardEvent);
+  if (handled === "scoped" || (handled && Config.preventDefaultOnHandledKeys)) {
     event.preventDefault?.();
   }
 };
@@ -933,10 +1165,8 @@ const dispatchKeyUp = (): void => {
   const event = _dispatchEvent!;
   const keyMap = _dispatchKeyMap!;
   _dispatchEvent = _dispatchKeyMap = undefined;
-  if (
-    handleKeyEvents(keyMap, undefined, event as KeyboardEvent) &&
-    Config.preventDefaultOnHandledKeys
-  ) {
+  const handled = handleKeyEvents(keyMap, undefined, event as KeyboardEvent);
+  if (handled === "scoped" || (handled && Config.preventDefaultOnHandledKeys)) {
     event.preventDefault?.();
   }
 };
@@ -989,6 +1219,7 @@ export const useFocusManager = (
     eventTarget.removeEventListener("keyup", keyUpHandler);
     suppressedKeys.clear();
     heldKeys.clear();
+    downKeys.clear();
   };
 
   // Unlike onMount, this checks for a component context on the server too.

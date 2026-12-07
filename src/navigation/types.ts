@@ -58,6 +58,8 @@ export interface RowProps extends NavigableProps, NavigableStyleProperties {
 
 export type VirtualProps<T> = NewOmit<RowProps, "children"> & {
   each: readonly T[] | undefined | null | false;
+  /** Stable item identity for focus and page restoration; unique within this list. */
+  getKey?: (item: T) => string | number;
   displaySize: number;
   bufferSize?: number;
   skipInitialWrap?: boolean;
@@ -72,6 +74,8 @@ export type VirtualProps<T> = NewOmit<RowProps, "children"> & {
 
 export type VirtualGridProps<T> = NewOmit<RowProps, "children"> & {
   each: readonly T[] | undefined | null | false;
+  /** Stable item identity for focus and page restoration; unique within this list. */
+  getKey?: (item: T) => string | number;
   columns: number;
   rows?: number;
   buffer?: number;

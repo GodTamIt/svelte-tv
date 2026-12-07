@@ -9,6 +9,7 @@ Use `View` and `Text` when passing scene `style` objects or spreading node props
 | API | Behavior |
 | --- | --- |
 | `Portal({ mount?, children })` | Mounts a snippet under a scene `ElementNode` or a node found by ID. Omit `mount` to use the scene root; an ID not found at lookup also falls back to the root. The content keeps the source component's Svelte context. It is not a DOM portal and does not track the appearance of a missing target. The content hides while a `KeepAlive`, `Visible` or `Suspense` around the portal hides its own; `useShown()` gives other components that render elsewhere the same signal. |
+| `FocusScope({ onDismiss?, initialFocus?, fallbackFocus?, children?, ...viewProps })` | A modal `View`. While shown, the topmost scope contains scene focus and key dispatch. Unhandled Back or Escape is consumed and calls `onDismiss` if supplied; close the scope in that callback. Set `autofocus` on a child or return the first target from `initialFocus`. On close, focus returns to the opener if it can still take focus, or to `fallbackFocus`. Put the scope inside a `Portal` if it should draw above its route. |
 | `KeepAlive({ id, active?, shouldDispose?, onAliveChange?, children, ...viewProps })` | Retains the subtree across deactivation or removal. Use unique IDs and `removeKeepAlive(id)` or `clearKeepAlive()` to dispose retained components when done. `shouldDispose(id)` can discard an existing entry on reactivation. |
 | `Visible({ when, keyed?, children })` | By default, mounts on the first truthy `when`, then hides the retained subtree when false. With `keyed`, false removes the subtree and a change of truthy key recreates it. |
 | `Preserve` | A `View` with scene `preserve` enabled and hide/show defaults for `onRemove`/`onRender`. It does not keep Svelte state alive after the component unmounts; use `KeepAlive` for that. |
@@ -61,6 +62,23 @@ Use `View` and `Text` when passing scene `style` objects or spreading node props
 
 A list's `selected` names the child focus goes through, however focus got there. Calling `setFocus()` on a card several lists deep, autofocus, a pointer or a page returning from Back each select and scroll every list above it as the keys would have, so the next key moves from the card the viewer sees.
 
+Pass `getKey={(item) => item.id}` to a virtual row, column, or grid if the data can reorder. Keys must be unique within the list. Focus follows the same item when the data changes and when Back rebuilds a page. If the key is missing, the closest available index is used; on Back, a late match can still recover focus until the viewer presses a key or leaves the route. For non-virtual shelves and cards, page memory can match an explicit `id` among siblings before falling back to position.
+
+## Remote text entry
+
+`RemoteTextEntry` is a modal editor with a D-pad keyboard, a caret, and Done and Cancel actions. Mount it to start editing the initial `value`; unmount it in `onSubmit(value)` or `onCancel()`. Back discards the draft. `mode="numeric"` still returns a string, so leading zeros survive. Use `masked` for a private entry and `maxLength` to limit input.
+
+While the editor's focus scope is active, a physical keyboard can insert printable characters at the caret. Delete and physical Backspace erase the character before the caret. After a keyboard edit, Enter submits the draft; pressing a direction first restores OK's usual behavior of activating the focused key. Shortcut chords and keys from native HTML editing controls do not edit the draft; the focus scope's browser default policy still applies. TV Back still cancels, including remotes that report Backspace without `KeyboardEvent.code`.
+
+```svelte
+{#if enteringPin}
+  <RemoteTextEntry x={600} y={390} label="PIN" mode="numeric" masked maxLength={4}
+    {accessibility} onSubmit={submitPin} onCancel={() => { enteringPin = false; }} />
+{/if}
+```
+
+Import `RemoteTextEntry` from `sveltetv/primitives`. The optional `accessibility` bridge exposes the keys and a read-only draft to browser assistive technology without exposing a masked value. The panel defaults to 1120×592 scene units for text or 720×592 for numeric mode. Position it with `x` and `y`, size it with `width` and `height`, or put it in a `Portal` to draw above its source. The editor does not open a host IME.
+
 ## Rendering and accessibility
 
 | API | Behavior |
@@ -76,3 +94,5 @@ A list's `selected` names the child focus goes through, however focus got there.
 Call `useAnnouncer({ focusDebounce?, focusChangeTimeout? })` to subscribe the singleton `Announcer` to focus changes, and `stopAnnouncer()` at teardown. Set `announce`, `title`, and `announceContext` on scene nodes; a path containing a node with `loading` suppresses its focus announcement. `Announcer.speak(text, { append?, notification? })` accepts strings, arrays, functions, promises, and `SpeechSynthesisUtterance` values. It returns a series handle when one is available; `Announcer.cancel()` cancels the current series. Use `lang` and `voice` to select speech output where the platform supports it.
 
 Speech synthesis is optional: a host without the Web Speech API is silent by default. `Announcer.aria = true` writes to an assertive browser DOM live region instead; it requires a document and does not guarantee speech on every screen reader. A new announcement replaces the prior label; stopping the announcer does not remove that label.
+
+Call `createSceneAccessibility()` to expose scene controls to browser assistive technology. Attach `bridge.describe(() => ({ role: "button", label, onActivate }))` to a scene control with `{@attach ...}` and call `bridge.destroy()` on teardown. The bridge mirrors scene focus without taking focus from a separate HTML input. Keep the scene's `onEnter` for remote input, and use the same action in `onActivate` for native button activation. Read-only `textbox` descriptors can expose a public `value` or use `masked: true` to omit it; `status` descriptors announce a change in `text`. Controls behind a modal scope or in a hidden retained subtree are excluded. The bridge does nothing on hosts without browser DOM controls. It is separate from `Announcer`; avoid announcing the same focus change through both channels.

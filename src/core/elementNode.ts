@@ -51,8 +51,11 @@ import { assertTruthy } from "@solidtv/renderer/utils";
 import { NodeType, TextNode } from "./nodeTypes.js";
 import {
   clearDestroyedFocus,
+  hasPendingScopeChanges,
   isDestroyedFocusTarget,
+  isFocusAllowed,
   isParkedFocusTarget,
+  resolveScopeFocus,
   selectFocusPath,
   setActiveElementCore,
   type ForwardFocusHandler,
@@ -122,7 +125,8 @@ function rethrow(error: unknown) {
   setTimeout(() => { throw error; });
 }
 
-function schedulePostMutation() {
+/** @internal */
+export function schedulePostMutation() {
   if (drainingPostMutation) return;
   postMutationPending = true;
   if (postMutationQueued) return;
@@ -170,6 +174,7 @@ function runPostMutation() {
     layoutQueue.size ||
     afterLayoutQueue.length ||
     deferredAutofocus.size ||
+    hasPendingScopeChanges() ||
     nextActiveElement !== null ||
     ancestryChanged
   ) {
@@ -228,19 +233,32 @@ function drainPostMutation() {
         break;
       }
     }
-    if (!scope) autofocus = node;
+    if (!scope && isFocusAllowed(node)) autofocus = node;
   }
   deferredAutofocus.clear();
   autofocus?.setFocus();
   for (const listener of settledListeners) listener();
 
-  if (nextActiveElement !== null) {
-    const element = nextActiveElement;
-    nextActiveElement = null;
+  const pending = takeRequestedFocus();
+  const element = resolveScopeFocus(pending, requestScopeFocus);
+  if (element) {
+    if (element !== pending) selectFocusPath(element);
     setActiveElementCore(element);
   }
   ancestryChanged = false;
-  clearDestroyedFocus();
+  // A scope opened by a focus callback still needs its autofocus pass.
+  if (!hasPendingScopeChanges()) clearDestroyedFocus();
+}
+
+function takeRequestedFocus(): ElementNode | undefined {
+  const pending = nextActiveElement ?? undefined;
+  nextActiveElement = null;
+  return pending;
+}
+
+function requestScopeFocus(node: ElementNode): ElementNode | undefined {
+  node.setFocus();
+  return takeRequestedFocus();
 }
 
 function queueAutofocus(node: ElementNode) {
@@ -1487,7 +1505,7 @@ export class ElementNode {
   }
 
   setFocus(): void {
-    if (isParkedFocusTarget(this)) return;
+    if (isParkedFocusTarget(this) || !isFocusAllowed(this)) return;
     if (this.rendered) {
       // can be 0
       if (this.forwardFocus !== undefined) {

@@ -3,8 +3,9 @@
 
 import { onMount } from "svelte";
 import { createSubscriber } from "svelte/reactivity";
-import { Config, ElementNode, isElementNode, type ElementText, type TextNode } from "../core/index.js";
+import { Config, ElementNode, getRenderer, isElementNode, type ElementText, type TextNode } from "../core/index.js";
 import { activeElement } from "../core/activeElement.js";
+import { getActiveFocusScope, isFocusAllowed } from "../core/focusManager.js";
 import { getRootNode } from "../mount.js";
 import type { NavigableElement } from "./types.js";
 
@@ -68,10 +69,21 @@ function contains(node: ElementNode, x: number, y: number): boolean {
 }
 
 function hitPath(root: ElementNode, event: MouseEvent, respectClipping: boolean): ElementNode[] {
-  const ratio = Config.rendererOptions?.deviceLogicalPixelRatio || 1;
+  const ratio = getRenderer()?.settings.deviceLogicalPixelRatio ?? 1;
   const x = event.clientX / ratio;
   const y = event.clientY / ratio;
   const path: ElementNode[] = [];
+  const scope = getActiveFocusScope();
+  if (scope && !isFocusAllowed(root)) {
+    // Outside siblings cannot win the hit test, but clipping above the scope
+    // still applies to its subtree.
+    for (let parent = scope.parent; ; parent = parent.parent) {
+      if (!parent || parent.alpha === 0 || parent.skipFocus || parent.destroyed ||
+        ((!respectClipping || parent.clipping) && !contains(parent, x, y))) return path;
+      if (parent === root) break;
+    }
+    root = scope;
+  }
   function visit(node: RenderableNode): boolean {
     if (!isElementNode(node) || node.alpha === 0 || node.skipFocus || node.destroyed) return false;
     const hit = contains(node, x, y);
@@ -121,7 +133,8 @@ export function useMouse<TApp extends ElementNode = ElementNode>(
     function target(event: MouseEvent, accept: (node: ElementNode) => unknown, forwarding?: CustomState) {
       const path = hitPath(root!, event, respectClipping);
       let node = path.reverse().find(accept);
-      while (node?.parent?.forwardStates && (!forwarding || hasCustomState(node.parent, forwarding))) node = node.parent;
+      while (node?.parent?.forwardStates && isFocusAllowed(node.parent) &&
+        (!forwarding || hasCustomState(node.parent, forwarding))) node = node.parent;
       return node;
     }
 
@@ -151,11 +164,12 @@ export function useMouse<TApp extends ElementNode = ElementNode>(
         }
         addCustomStateToElement(node, states.hoverState);
         const parent = node.parent as NavigableElement | undefined;
-        const previous = parent?.selected;
-        const index = previous === undefined ? -1 : parent!.children.indexOf(node);
+        if (!parent || !isFocusAllowed(parent)) return;
+        const previous = parent.selected;
+        const index = previous === undefined ? -1 : parent.children.indexOf(node);
         if (index === -1 || index === previous) return;
-        parent!.selected = index;
-        parent!.onSelectedChanged?.(index, parent!, node, previous);
+        parent.selected = index;
+        parent.onSelectedChanged?.(index, parent, node, previous);
       }, throttleBy);
     }
 
@@ -172,19 +186,21 @@ export function useMouse<TApp extends ElementNode = ElementNode>(
       if (states) {
         node = target(event, (el) => hasCustomState(el, states.hoverState), states.hoverState);
       } else {
-        const ratio = Config.rendererOptions?.deviceLogicalPixelRatio || 1;
+        const ratio = getRenderer()?.settings.deviceLogicalPixelRatio ?? 1;
         const active = activeElement();
         node = active;
-        while (node && (!contains(node, event.clientX / ratio, event.clientY / ratio)
+        while (node && isFocusAllowed(node) && (!contains(node, event.clientX / ratio, event.clientY / ratio)
           || (node !== active && !node.onMouseClick && !node.onEnter))) node = node.parent;
       }
-      if (!node) return;
+      if (!node || !isFocusAllowed(node)) return;
       if (typeof node.onMouseClick === "function") {
         node.onMouseClick(event, node);
       } else {
+        const scope = getActiveFocusScope();
         node.setFocus();
         clearTimeout(enterTimer);
         enterTimer = setTimeout(() => {
+          if (getActiveFocusScope() !== scope || !isFocusAllowed(node)) return;
           dispatch("Enter", 13);
           clearTimeout(enterRelease);
           enterRelease = setTimeout(() => dispatch("Enter", 13, "keyup"), 1);

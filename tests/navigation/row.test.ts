@@ -88,3 +88,31 @@ it("tells the row when the pointer selects an item", async () => {
   expect(row.selected).toBe(5);
   expect(onSelectedChanged).toHaveBeenLastCalledWith(5, row, activeElement(), 0);
 });
+
+it("focuses and clicks using the active scene's logical pixel ratio", async () => {
+  await scene.destroy();
+  scene = createRenderer({ deviceLogicalPixelRatio: 0.5 }, container);
+  await mount({ mouse: true });
+  row.scroll = "none";
+
+  const position = { clientX: 375, clientY: 25 };
+  window.dispatchEvent(new MouseEvent("mousemove", position));
+  await flush();
+  await flush();
+  expect(id()).toBe("item-2");
+
+  const item = activeElement()!;
+  const onMouseClick = vi.fn();
+  item.onMouseClick = onMouseClick;
+  const click = new MouseEvent("click", position);
+  window.dispatchEvent(click);
+  expect(onMouseClick).toHaveBeenCalledExactlyOnceWith(click, item);
+
+  await scene.destroy();
+  scene = createRenderer({}, container);
+  await mount({ mouse: true });
+  window.dispatchEvent(new MouseEvent("mousemove", position));
+  await flush();
+  await flush();
+  expect(id()).toBe("item-1");
+});

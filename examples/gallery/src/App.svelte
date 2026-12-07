@@ -1,7 +1,9 @@
 <!-- SPDX-License-Identifier: BSD-2-Clause -->
 
 <script lang="ts">
+  import { onDestroy } from "svelte";
   import { View, Text, Row, Column } from "sveltetv";
+  import { createSceneAccessibility, FocusScope } from "sveltetv/primitives";
   import { fade } from "sveltetv/transition";
   import { plates, type Plate } from "./plates.js";
 
@@ -12,6 +14,8 @@
   let focus = $state.raw(-1);
   let notes = $state.raw(false);
   let current = $derived(plates[index]!);
+  const accessibility = createSceneAccessibility();
+  onDestroy(accessibility.destroy);
 
   function focusPlate(i: number, has: boolean) {
     if (has) {
@@ -21,9 +25,13 @@
     }
   }
 
-  function toggleNotes(event?: { repeat?: boolean }) {
-    if (!event?.repeat) notes = !notes;
+  function openNotes(event?: { repeat?: boolean }) {
+    if (!event?.repeat) notes = true;
     return true;
+  }
+
+  function closeNotes() {
+    notes = false;
   }
 </script>
 
@@ -92,15 +100,19 @@
     </View>
 
     <Text x={96} y={765} width={480} height={60} fontSize={40} color={ink} text="Plate index" />
-    <Text x={1272} y={782} width={270} height={40} fontSize={24} color={muted} text="Left / right to browse" />
+    {#if !notes}
+      <Text x={1272} y={782} width={270} height={40} fontSize={24} color={muted} text="Left / right to browse" />
+    {/if}
     <Text x={1554} y={782} width={286} height={40} fontSize={24} color={ink}
-      text={notes ? "OK to close notes" : "OK for field notes"} />
+      text={notes ? "Back or OK to close" : "OK for field notes"} />
 
     <Row x={96} y={846} width={1728} height={138} style={{ gap: 24 }} scroll="none" autofocus>
       {#each plates as plate, i (plate.title)}
-        {@const active = focus === i}
+        {@const active = (notes ? index : focus) === i}
         <View width={560} height={138} color={active ? ink : surface}
-          onFocusChanged={(has) => focusPlate(i, has)} onEnter={toggleNotes}>
+          onFocusChanged={(has) => focusPlate(i, has)} onEnter={openNotes}
+          {@attach accessibility.describe(() => ({ role: "button", label: `Field notes: ${plate.title}`,
+            onActivate: () => { index = i; openNotes(); } }))}>
           {@render print(plate, 20, 29, 160)}
           <Text x={206} y={22} width={330} height={40} fontSize={24} color={active ? 0x444a47ff : muted}
             text={"0" + (i + 1) + "   /   " + plate.light} />
@@ -108,5 +120,12 @@
         </View>
       {/each}
     </Row>
+
+    {#if notes}
+      <FocusScope onDismiss={closeNotes} onEnter={(event) => {
+        if (!event.repeat) closeNotes();
+        return true;
+      }} {@attach accessibility.describe(() => ({ role: "button", label: "Close field notes", onActivate: closeNotes }))} />
+    {/if}
   {/snippet}
 </View>

@@ -3,6 +3,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { activeElement, Config, createRenderer, useFocusManager, type ElementNode, type NavigableElement, type OnSelectedChanged } from "sveltetv";
+import { afterLayout } from "../../src/core/elementNode.js";
 import VirtualScene from "./VirtualScene.svelte";
 
 vi.mock("../../src/core/env.js", async (importOriginal) => ({
@@ -36,7 +37,7 @@ afterEach(async () => {
 
 async function mount(
   kind: "row" | "column" | "grid",
-  options: { wrap?: boolean; initial?: number; onEndReached?: () => void; onSelectedChanged?: OnSelectedChanged } = {},
+  options: { wrap?: boolean; keyed?: boolean; initial?: number; onEndReached?: () => void; onSelectedChanged?: OnSelectedChanged } = {},
 ) {
   const app = scene.render(VirtualScene, {
     kind,
@@ -59,6 +60,94 @@ async function press(...names: string[]) {
 const mountedIds = () => node.children.map((child) => child.id);
 
 describe("virtual navigation", () => {
+  it.each(["row", "column", "grid"] as const)("keeps a keyed %s on the same descendant across reorders", async (kind) => {
+    const app = await mount(kind, { keyed: true, initial: 2 });
+    const item = node.children[node.selected]!;
+    const descendant = item.children[1] as ElementNode;
+    descendant.setFocus();
+    await flush();
+    expect(id()).toBe("alt-2");
+
+    const items = Array.from({ length: 20 }, (_, index) => index);
+    [items[2], items[4]] = [items[4]!, items[2]!];
+    app.setItems(items);
+    await flush();
+    expect([id(), node.cursor]).toEqual(["alt-2", 4]);
+    expect(activeElement()).toBe(descendant);
+    expect(node.children[node.selected]).toBe(item);
+    expect(mountedIds()).not.toContain("cell-17");
+
+    const moved = items.slice();
+    [moved[4], moved[17]] = [moved[17]!, moved[4]!];
+    app.setItems(moved);
+    await flush();
+    expect([id(), node.cursor]).toEqual(["alt-2", 17]);
+    expect(activeElement()).toBe(descendant);
+    expect(node.children[node.selected]).toBe(item);
+    expect(node.children.length).toBeLessThanOrEqual(kind === "grid" ? 12 : 6);
+
+    await press(kind === "column" ? "ArrowDown" : "ArrowRight");
+    expect([id(), node.cursor]).toEqual(["leaf-18", 18]);
+  });
+
+  it.each(["row", "grid"] as const)("waits for a keyed %s jump to mount its target despite a queued scene pass", async (kind) => {
+    const onSelectedChanged = vi.fn<OnSelectedChanged>();
+    await mount(kind, { keyed: true, onSelectedChanged });
+    const staleLeaf = node.children[1]!.children[0] as ElementNode;
+    staleLeaf.onFocus = vi.fn();
+    onSelectedChanged.mockClear();
+    expect(mountedIds()).not.toContain("cell-15");
+    afterLayout(() => {});
+    node.scrollToIndex(15);
+    await flush();
+    expect([id(), node.cursor, node.children[node.selected]?.id]).toEqual(["leaf-15", 15, "cell-15"]);
+    expect(staleLeaf.onFocus).not.toHaveBeenCalled();
+    if (kind === "grid") {
+      expect(new Set(onSelectedChanged.mock.calls.map(([, , child]) => child.id))).toEqual(new Set(["cell-15"]));
+    }
+  });
+
+  it.each(["row", "grid"] as const)("follows the focused %s item rather than a no-focus scroll cursor on refresh", async (kind) => {
+    const app = await mount(kind, { keyed: true, initial: 2, wrap: true });
+    const item = node.children[node.selected]!;
+    const descendant = item.children[1] as ElementNode;
+    descendant.setFocus();
+    await flush();
+    node.scrollToIndex(3, { noFocus: true });
+    await flush();
+    expect([id(), node.cursor]).toEqual(["alt-2", 3]);
+
+    const moved = Array.from({ length: 20 }, (_, index) => index);
+    [moved[2], moved[17]] = [moved[17]!, moved[2]!];
+    app.setItems(moved);
+    await flush();
+    expect([id(), node.cursor]).toEqual(["alt-2", 17]);
+    expect(activeElement()).toBe(descendant);
+    expect(node.children[node.selected]).toBe(item);
+  });
+
+  it.each(["row", "column", "grid"] as const)("clamps a removed key in a %s and honors a new selection", async (kind) => {
+    const app = await mount(kind, { keyed: true, initial: 8 });
+    expect(id()).toBe("leaf-8");
+    app.setItems([10, 11, 12]);
+    await flush();
+    expect([id(), node.cursor]).toEqual(["leaf-12", 2]);
+
+    app.setItems([12, 11, 10]);
+    app.select(1);
+    await flush();
+    expect([id(), node.cursor]).toEqual(["leaf-11", 1]);
+  });
+
+  it("reuses the same slot rather than following the item without getKey", async () => {
+    const app = await mount("row", { initial: 2 });
+    const slot = activeElement();
+    app.setItems(Array.from({ length: 20 }, (_, index) => 19 - index));
+    await flush();
+    expect([id(), node.cursor, activeElement()?.data?.item]).toEqual(["cell-2", 2, 17]);
+    expect(activeElement()).toBe(slot);
+  });
+
   it("keeps the focused row item mounted and shifts by the unscaled slot", async () => {
     const onSelectedChanged = vi.fn<OnSelectedChanged>();
     await mount("row", { onSelectedChanged });

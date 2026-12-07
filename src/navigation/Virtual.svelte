@@ -12,10 +12,11 @@
     clamp, defaultTransitionBack, defaultTransitionDown, defaultTransitionForward,
     defaultTransitionUp, handleNavigation, mod, navigableForwardFocus,
   } from "./utils/handleNavigation.js";
+  import { afterItemWindowLayout, commitItemWindow, indexItemKeys, retainItemIndex } from "./utils/virtualItemKeys.js";
   import { emptyWindow, virtualWindow, type VirtualWindow } from "./utils/virtualWindow.js";
 
   let {
-    axis = "x", each, displaySize, bufferSize, scrollIndex = 0, scroll = "auto",
+    axis = "x", each, getKey, displaySize, bufferSize, scrollIndex = 0, scroll = "auto",
     wrap, skipInitialWrap, onEndReached, onEndReachedThreshold, debugInfo,
     factorScale: _factorScale, uniformSize = true, style, selected, ref, children,
     onSelectedChanged, onLayout, onLeft, onRight, onUp, onDown, ...props
@@ -26,11 +27,13 @@
   const effectiveWrap = $derived(Boolean(wrap && wrapUnlocked));
   const noItems: readonly T[] = [];
   const items = $derived(each || noItems);
+  const itemKeys = $derived(indexItemKeys(items, getKey));
   const visible = $derived(Math.max(1, displaySize));
   const buffer = $derived(Math.max(1, bufferSize || 2));
+  let renderedItems = $state.raw(untrack(() => items));
+  let renderedKeys = $state.raw(untrack(() => itemKeys));
   const initialWindow = untrack(() => compute(emptyWindow, selected ?? 0));
   let window = $state.raw(initialWindow);
-  let renderedItems = $state.raw(untrack(() => items));
   const start = $derived(window.start);
   const length = $derived(window.length);
   const itemCount = $derived(renderedItems.length);
@@ -53,7 +56,7 @@
   const down = handleNavigation("down");
 
   function compute(previous: VirtualWindow, index: number, delta = 0) {
-    const total = items.length;
+    const total = renderedItems.length;
     const cursor = clamp(index, 0, Math.max(0, total - 1));
     return virtualWindow(previous, cursor, delta, total, visible, buffer, scrollIndex, scroll, effectiveWrap);
   }
@@ -61,13 +64,12 @@
   function setRef(node: ElementNode) {
     view = node as NavigableElement;
     view.cursor = window.cursor;
+    commitItemWindow(node, renderedKeys, window.cursor, window.selected);
     ref?.(node);
   }
 
   function applyWindow(element: NavigableElement, next: VirtualWindow) {
     if (next.start !== window.start || next.length !== window.length) layoutPending = true;
-    // The window and its source must change together when data shrinks.
-    renderedItems = items;
     window = next;
     element.cursor = next.cursor;
     if (debugInfo) console.log("[Virtual]", next);
@@ -89,9 +91,9 @@
 
   const selectionChanged: OnSelectedChanged = function (index, element, active, lastIndex = 0) {
     onSelectedChanged?.call(this, index, element, active, lastIndex);
-    if (index === lastIndex || items.length === 0) return;
+    if (index === lastIndex || renderedItems.length === 0) return;
 
-    const total = items.length;
+    const total = renderedItems.length;
     const cursor = mod(window.start + index, total);
     let delta = cursor - window.cursor;
     if (effectiveWrap && Math.abs(delta) > total / 2) delta -= Math.sign(delta) * total;
@@ -127,22 +129,25 @@
   function select(element: NavigableElement, index: number, focus: boolean) {
     const next = compute(emptyWindow, index);
     const currentRevision = applyWindow(element, next);
-    void tick().then(() => {
+    const keyed = renderedKeys !== undefined;
+    function settle() {
       if (element.destroyed || currentRevision !== revision) return;
       if (layoutPending) element.updateLayout();
       origin ??= element[axis];
       const child = element.children[next.selected];
-      const offset = child instanceof ElementNode && (next.shiftBy || (effectiveWrap && items.length > visible))
+      const offset = child instanceof ElementNode && (next.shiftBy || (effectiveWrap && renderedItems.length > visible))
         ? slotSize(element, child)
         : 0;
       if (animation?.state === "running") animation.stop();
       element.lng[axis] = targetPosition = origin - offset;
-      if (focus && child && !child.skipFocus) child.setFocus();
-    });
+      if (focus && child && !child.skipFocus && (!keyed || !hasFocus(child))) child.setFocus();
+    }
+    if (keyed) afterItemWindowLayout(settle);
+    else void tick().then(settle);
   }
 
   function scrollToIndex(index: number, options?: { noFocus?: boolean }) {
-    if (!view || !items.length) return;
+    if (!view || !renderedItems.length) return;
     lastNavTime = performance.now();
     select(view, index, !options?.noFocus);
   }
@@ -150,14 +155,20 @@
   // The children follow the window on Svelte's next flush, and `selected`
   // must name one of them, or focus would resync the list to the old window.
   $effect(() => {
-    const index = window.selected;
-    untrack(() => { if (view) view.selected = index; });
+    const { selected, cursor } = window;
+    const keys = renderedKeys;
+    untrack(() => {
+      if (!view) return;
+      view.selected = selected;
+      commitItemWindow(view, keys, cursor, selected);
+    });
   });
 
   $effect(() => {
     const element = view;
     const index = selected;
-    items;
+    const source = items;
+    const keys = itemKeys;
     visible;
     buffer;
     scrollIndex;
@@ -169,7 +180,10 @@
       layoutPending = true;
       const requested = index !== appliedSelected ? index : undefined;
       appliedSelected = index;
-      select(element, requested ?? window.cursor, hasFocus(element));
+      const next = requested ?? retainItemIndex(element, window.cursor, renderedKeys, keys);
+      renderedItems = source;
+      renderedKeys = keys;
+      select(element, next, hasFocus(element));
     });
   });
 </script>
@@ -195,7 +209,7 @@
   onLayout={layout}
   style={{ ...(axis === "x" ? rowStyles : columnStyles), ...style }}
 >
-  {#each indices as index (index)}
+  {#each indices as index (renderedKeys?.values[index] ?? index)}
     {@render children(renderedItems[index]!, index)}
   {/each}
 </View>

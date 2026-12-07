@@ -177,10 +177,22 @@ async function smoke(browser, url, packaged, webgl) {
     await paintedColors(page, "ArrowRight to Sea bath", {
       print: "b8d5cf", firstCard: "171a1e", secondCard: "f4f5f1", notesMarker: "b8d5cf",
     }, checkErrors);
-    await page.keyboard.press("Enter");
-    await paintedColors(page, "Enter opens Sea bath field notes", {
+    const notesButton = page.getByRole("button", { name: "Field notes: Sea bath" });
+    await notesButton.waitFor({ state: "attached", timeout });
+    await page.keyboard.down("Enter");
+    await page.getByRole("button", { name: "Close field notes" }).waitFor({ state: "attached", timeout });
+    await notesButton.waitFor({ state: "hidden", timeout });
+    await page.keyboard.down("Enter");
+    await page.keyboard.up("Enter");
+    await paintedColors(page, "Enter opens Sea bath field notes once", {
       print: "b8d5cf", secondCard: "f4f5f1", notesMarker: "07080b",
     }, checkErrors);
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("Escape");
+    await paintedColors(page, "Back closes field notes on the same plate", {
+      print: "b8d5cf", firstCard: "171a1e", secondCard: "f4f5f1", notesMarker: "b8d5cf",
+    }, checkErrors);
+    await notesButton.waitFor({ state: "attached", timeout });
     if (webgl) {
       const reloaded = page.waitForEvent("load", { timeout });
       await page.evaluate(() => {

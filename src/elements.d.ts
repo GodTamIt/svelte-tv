@@ -2,11 +2,12 @@
 
 import type { Snippet } from "svelte";
 import type { ElementNode } from "./core/elementNode.js";
-import type { NodeProps, TextProps } from "./core/intrinsicTypes.js";
+import type { NewOmit, NodeProps, TextProps } from "./core/intrinsicTypes.js";
 
 type Dimensions = { width?: number; height?: number };
 export type ViewProps = NodeProps & Dimensions;
-export type TextComponentProps = Omit<TextProps, "children"> & Dimensions & {
+// TextProps has an index signature, so Omit would discard its named props.
+export type TextComponentProps = NewOmit<TextProps, "children"> & Dimensions & {
   children?: Snippet | TextProps["children"];
 };
 
@@ -23,7 +24,9 @@ declare module "svelte/elements" {
 // SVG already declares view and text in SvelteHTMLElements.
 declare global {
   namespace svelteHTML {
-    function createElement(tag: "view" | "node", attrs: SceneView): ElementNode;
+    // Separate literal overloads take priority over Svelte's generic overload.
+    function createElement(tag: "view", attrs: SceneView): ElementNode;
+    function createElement(tag: "node", attrs: SceneView): ElementNode;
     function createElement(tag: "text", attrs: SceneText): ElementNode;
   }
 
