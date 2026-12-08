@@ -34,6 +34,10 @@
       "types": "./src/vite.d.ts",
       "default": "./src/vite.js"
     },
+    "./vector-assets": {
+      "types": "./src/vector-assets.d.ts"
+    },
+    "./vector-raster": "./src/vector-raster.ts",
     "./build": {
       "types": "./src/build/index.d.ts",
       "default": "./src/build/index.js"
@@ -92,12 +96,17 @@
     }
   },
   "dependencies": {
-    "esm-env": "^1.2.2"
+    "@resvg/resvg-js": "2.6.2",
+    "@rgrove/parse-xml": "^5.2.0",
+    "color-name": "^2.1.1",
+    "esm-env": "^1.2.2",
+    "svgpath": "^2.7.0"
   },
   "devDependencies": {
     "@babel/core": "8.1.5",
     "@babel/preset-env": "8.1.5",
     "@firebolt-js/sdk": "1.7.0",
+    "@phosphor-icons/core": "2.1.1",
     "@sveltejs/package": "3.0.3",
     "@sveltejs/vite-plugin-svelte": "7.3.3",
     "@types/node": "24.19.4",
@@ -107,6 +116,7 @@
     "jsdom": "31.0.1",
     "parse5": "8.1.1",
     "playwright-core": "1.65.2",
+    "simple-icons": "16.39.0",
     "svelte": "5.60.2",
     "svelte-check": "4.7.9",
     "terser": "5.51.4",

@@ -79,6 +79,42 @@ While the editor's focus scope is active, a physical keyboard can insert printab
 
 Import `RemoteTextEntry` from `svelte-tv-native/primitives`. The optional `accessibility` bridge exposes the keys and a read-only draft to browser assistive technology without exposing a masked value. The panel defaults to 1120×592 scene units for text or 720×592 for numeric mode. Position it with `x` and `y`, size it with `width` and `height`, or put it in a `Portal` to draw above its source. The editor does not open a host IME.
 
+## Vector images
+
+Import an SVG with `?vector` and give the result to a `view` or `View`. A
+non-null `vector` takes precedence over `src` and `texture`.
+
+```svelte
+<script lang="ts">
+  import home from "./home.svg?vector";
+</script>
+
+<view vector={home} width={24} height={24} color={0xffffffff} />
+```
+
+`svelteTV()` includes the vector Vite plugin. If you configure the Svelte
+compiler separately, add `vectorAssets()` from `svelte-tv-native/vite`. In a
+TypeScript app, add `import "svelte-tv-native/vector-assets";` to an ambient
+`.d.ts` file for the import types. The plugin emits plain JavaScript, so vectors
+need no fetch, Canvas2D, or host SVG decoder on classic or native hosts.
+
+Static artwork can use strokes, gradients, patterns, clips, masks, filters,
+same-document `<use>` references, and embedded images. For SVG text, set
+`svelteTV({ vector: { fontFiles: ["./fonts/Inter.ttf"], defaultFontFamily: "Inter" } })`
+to outline text with local fonts at build time. System fonts are not used.
+
+Filled paths use a small analytic rasterizer. More complex artwork includes the
+CPU SVG backend in the bundle. Distribute its [notices and source information](../LICENSES/resvg-wasm-NOTICES.txt)
+with apps that use it. The plugin rejects external references and active document
+features such as scripts, animation, and `<foreignObject>`; it is an image
+renderer, not an SVG document viewer.
+
+`currentColor` and unspecified fill default to white so the view can tint an
+icon. Use a white view color to keep the SVG's own colors. A vector fills its
+quad by default; use `textureOptions.resizeMode` to fit its aspect ratio.
+For generated paths, use `defineVector()` and `VectorOp` from `svelte-tv-native`.
+Reuse the same object to share rasterized textures across views.
+
 ## Rendering and accessibility
 
 | API | Behavior |

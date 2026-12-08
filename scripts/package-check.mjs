@@ -32,8 +32,23 @@ try {
 
   const run = (script, ...args) => execFileSync(process.execPath, [join(root, "node_modules", script), ...args], { cwd: app, stdio: "inherit" });
   run("svelte-check/bin/svelte-check", "--tsconfig", "./tsconfig.json", "--fail-on-warnings");
-  run("vite/bin/vite.js", "build");
-  console.log("The staged package type-checks and builds in a consumer app");
+  for (const mode of ["production", "classic"]) {
+    const out = `dist/${mode}`;
+    run("vite/bin/vite.js", "build", "--mode", mode, "--outDir", out);
+    const files = readdirSync(join(app, out), { recursive: true });
+    if (files.some(file => /\.(?:svg|wasm)$/.test(file))) {
+      throw new Error(`The ${mode} consumer build emitted a separate SVG or rasterizer asset`);
+    }
+    const code = files.filter(file => file.endsWith(".js")).map(file => readFileSync(join(app, out, file), "utf8"));
+    const house = /["']?commands["']?:\s*\[0,\s*219\.31,\s*108\.68,/;
+    if (!code.some(text => house.test(text))) {
+      throw new Error(`The ${mode} consumer build did not inline the house vector commands`);
+    }
+    if (!code.some(text => /<linearGradient id=\\?"consumer-pin/.test(text))) {
+      throw new Error(`The ${mode} consumer build did not inline the canonical pin SVG`);
+    }
+  }
+  console.log("The staged package type-checks and builds in a consumer app (modern and classic)");
 } finally {
   rmSync(app, { recursive: true, force: true });
 }

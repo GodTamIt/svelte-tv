@@ -3,7 +3,9 @@
   import { Row, View, useFocusManager, type ElementNode } from "svelte-tv-native";
   import { MemoryRouter, type RouteDefinition } from "svelte-tv-native/primitives/router";
   import { fade, fly } from "svelte-tv-native/transition";
+  import house from "@phosphor-icons/core/regular/house.svg?vector";
   import Page from "./Page.svelte";
+  import pin from "./pin.svg?vector";
 
   useFocusManager();
   let open = $state(false);
@@ -14,6 +16,8 @@
 
 <Row autofocus height={200}>
   <View width={300} height={200} onEnter={() => { open = !open; return true; }} />
+  <view vector={house} width={24} height={24} />
+  <view vector={pin} width={24} height={24} />
   {#if open}
     <view
       width={300}

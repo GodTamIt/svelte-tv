@@ -2,16 +2,18 @@
 
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { scenePreprocess } from "./build/sceneMarkup.js";
+import { vectorAssets } from "./build/vectorAssets.js";
 
-export { scenePreprocess };
+export { scenePreprocess, vectorAssets };
 
 /**
  * Compile app components and their snippets against the same scene renderer.
  *
- * @param {{ preprocess?: import("svelte/compiler").PreprocessorGroup | import("svelte/compiler").PreprocessorGroup[] }} [options]
+ * @param {import("./vite.js").SvelteTVOptions} [options]
  */
-export function svelteTV({ preprocess = [] } = {}) {
+export function svelteTV({ preprocess = [], vector } = {}) {
   return [
+    vectorAssets(vector),
     {
       name: "sveltetv:scene",
       config: () => ({
