@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import type { VectorData } from '../../../vector.js';
 import {
   DIRTY_ALPHA,
   DIRTY_CHILD,
@@ -146,6 +147,8 @@ export class NodeStore {
   handles: (object | null)[] = [];
   shaderRefs: (object | null)[] = [];
   textureRefs: (object | null)[] = [];
+  vectors: (VectorData | null)[] = [];
+  vectorSnaps: (boolean | null)[] = [];
   srcs: (string | null)[] = [];
   textureOptions: (object | null)[] = [];
   clipMargins: (number[] | null)[] = [];
@@ -224,6 +227,8 @@ export class NodeStore {
     growSide(this.handles, capacity);
     growSide(this.shaderRefs, capacity);
     growSide(this.textureRefs, capacity);
+    growSide(this.vectors, capacity);
+    growSide(this.vectorSnaps, capacity);
     growSide(this.srcs, capacity);
     growSide(this.textureOptions, capacity);
     growSide(this.clipMargins, capacity);
@@ -359,6 +364,8 @@ export class NodeStore {
     this.handles[id] = null;
     this.shaderRefs[id] = null;
     this.textureRefs[id] = null;
+    this.vectors[id] = null;
+    this.vectorSnaps[id] = null;
     this.srcs[id] = null;
     this.textureOptions[id] = null;
     this.clipMargins[id] = null;

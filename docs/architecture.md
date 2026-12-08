@@ -19,6 +19,8 @@ Ordinary transform and color props write to CPU-side renderer state. The backend
 
 The WebGL backend prioritizes visible textures ahead of its bounds margin. The margin lets a nearby item start loading before it scrolls into view. It also limits how much offscreen work can be outstanding. Once outside the margin, textures nobody wants are skipped if they have not started; a decode already in flight can still finish and have its result discarded. Textures that have completed can stay cached for reuse. Immediate cancellation of every offscreen network request or decode is not a framework guarantee.
 
+Vector rasters need a composed world transform. For vectors, `textureOptions.preload` keeps the raster wanted once the node has entered the bounds margin; it does not make a new offscreen vector or a culled subtree rasterize early.
+
 On a constrained target, tune `boundsMargin`, `imageDecodeConcurrency`, and `textureProcessingTimeLimit` together in `createRenderer` options. A smaller margin, fewer simultaneous decodes and a shorter upload budget reduce contention but can delay artwork. One large upload can exceed the time budget by itself, so prefer assets close to their displayed resolution. During tweens the backend limits uploads to one per frame and defers large ones temporarily.
 
 ## Context loss

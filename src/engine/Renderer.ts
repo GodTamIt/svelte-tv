@@ -224,16 +224,15 @@ export class Renderer extends RendererCore {
     this.textures.onQueued = () => {
       this.loader.dispatch();
     };
-    let atlas: AtlasPages | null = null;
-    if (s.imageAtlas === true) {
-      const max = backend.maxTextureSize;
-      atlas = new AtlasPages(
-        textures,
-        backend,
-        max > 0 && max < PAGE_SIZE ? max : PAGE_SIZE,
-      );
-      memory.atlas = atlas;
-    }
+    const max = backend.maxTextureSize;
+    if (max > 0) this.vectorSizing.maxSide = Math.min(this.vectorSizing.maxSide, max);
+    const atlas = new AtlasPages(
+      textures,
+      backend,
+      max > 0 && max < PAGE_SIZE ? max : PAGE_SIZE,
+      s.imageAtlas,
+    );
+    memory.atlas = atlas;
     this.uploader = new Uploader(
       textures,
       backend,

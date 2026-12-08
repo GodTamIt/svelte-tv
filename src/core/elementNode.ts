@@ -465,7 +465,6 @@ function getPropertyAlias(name: string) {
 
 const LightningRendererNumberProps = [
   "alpha",
-  "color",
   "colorTop",
   "colorRight",
   "colorLeft",
@@ -1047,6 +1046,10 @@ export interface ElementNode extends RendererNode, FocusNode {
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 export class ElementNode {
+  private _authoredColor: RendererNode["color"];
+  private _srcDefaultedColor: boolean;
+  private _colorTransition: IAnimationController | undefined;
+
   constructor(name: string) {
     this._type = name === "text" ? NodeType.TextNode : NodeType.Element;
     this.rendered = false;
@@ -1080,6 +1083,9 @@ export class ElementNode {
     this._animationTargets = undefined;
     this._animationSettings = undefined;
     this._autofocus = undefined;
+    this._authoredColor = undefined;
+    this._srcDefaultedColor = false;
+    this._colorTransition = undefined;
     this._calcWidth = undefined;
     this._calcHeight = undefined;
     this._containsFlexGrow = undefined;
@@ -1639,15 +1645,50 @@ export class ElementNode {
     return this.children.length > 0;
   }
 
+  _writeAuthoredColor(value: RendererNode["color"]) {
+    this._authoredColor = value ?? undefined;
+    this._srcDefaultedColor = false;
+    if (value == null && this.rendered && this.lng.vector && this._type !== NodeType.TextNode) {
+      this._writeVectorColor(0xffffffff);
+    } else {
+      this._colorTransition = this._sendToLightningAnimatable("color", value as number);
+    }
+  }
+
+  private _writeVectorColor(value: RendererNode["color"]) {
+    // An old source's color transition must not overwrite the new default.
+    this._colorTransition?.stop();
+    this._colorTransition = undefined;
+    this._srcDefaultedColor = false;
+    this.lng.color = value;
+  }
+
+  _writeVector(value: RendererNode["vector"]) {
+    const handle = this.lng;
+    const hadVector = handle.vector != null;
+    handle.vector = value;
+    const hasVector = value != null;
+    if (!this.rendered || hadVector === hasVector || this._type === NodeType.TextNode) return;
+    if (this._authoredColor !== undefined && !this._srcDefaultedColor) return;
+    const hasImage = hasVector || (
+      "imageState" in handle ? handle.imageState !== "none" : handle.src || handle.texture
+    );
+    this._writeVectorColor(this._authoredColor ?? (hasImage ? 0xffffffff : 0));
+  }
+
   set src(src) {
     if (typeof src === "string") {
       this.lng.src = src;
-      if (!this.color && this.rendered) {
-        this.color = 0xffffffff;
+      if (!this.lng.vector && !this.color && this.rendered) {
+        this._srcDefaultedColor = true;
+        this._colorTransition = this._sendToLightningAnimatable("color", 0xffffffff);
       }
     } else {
       if (typeof this.lng.src === "string") this.lng.src = null;
-      this.color = 0x00000000;
+      if (!this.lng.vector) {
+        this._srcDefaultedColor = true;
+        this._colorTransition = this._sendToLightningAnimatable("color", 0x00000000);
+      }
     }
   }
 
@@ -1954,7 +1995,10 @@ export class ElementNode {
     if (!stateStyles) return;
     const base = this._stateBase ??= {};
     for (const key in stateStyles) {
-      if (key !== "transition" && !(key in base)) base[key] = this[key as keyof this];
+      if (key === "transition" || key in base) continue;
+      base[key] = key === "color" && (this.vector || "vector" in stateStyles)
+        ? this._authoredColor
+        : this[key as keyof this];
     }
   }
 
@@ -2096,6 +2140,10 @@ export class ElementNode {
         }
       }
     } else {
+      if (props.vector) {
+        props.color = (this._authoredColor ?? 0xffffffff) as number;
+        this._srcDefaultedColor = false;
+      }
       // If its not an image or texture apply some defaults
       if (!props.texture) {
         // Set width and height to parent less offset
@@ -2143,7 +2191,7 @@ export class ElementNode {
           node._calcHeight = true;
         }
 
-        if (!props.color && !props.src) {
+        if (!props.color && !props.src && !props.vector) {
           // Default color to transparent - If you later set a src, you'll need
           // to set color '#ffffffff'
           props.color = 0x00000000;
@@ -2333,6 +2381,14 @@ if (isDev) {
 }
 
 Object.defineProperties(ElementNode.prototype, {
+  color: {
+    get(this: ElementNode) { return this.lng.color; },
+    set(this: ElementNode, value: RendererNode["color"]) { this._writeAuthoredColor(value); },
+  },
+  vector: {
+    get(this: ElementNode) { return this.lng.vector; },
+    set(this: ElementNode, value: RendererNode["vector"]) { this._writeVector(value); },
+  },
   border: shaderAccessor<BorderStyle>("border"),
   borderBottom: shaderAccessor<BorderStyle>("borderBottom"),
   borderTop: shaderAccessor<BorderStyle>("borderTop"),

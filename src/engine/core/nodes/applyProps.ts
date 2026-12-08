@@ -124,6 +124,9 @@ export function applyNodeProps(node: Node, props: Partial<INodeProps>): void {
         // After the loop: 1.10 applied src after texture at creation, so
         // createNode({ texture, src }) shows src in any key order.
         break;
+      case 'vector':
+        node.vector = value as INodeProps['vector'];
+        break;
       case 'srcX':
         node.srcX = value as number;
         break;

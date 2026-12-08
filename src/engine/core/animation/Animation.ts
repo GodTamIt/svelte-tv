@@ -606,6 +606,24 @@ export class Animation implements IAnimationController {
     this.gen = store.generation;
   }
 
+  /** Use both endpoints so a reversing track keeps the same raster. */
+  collectRasterBounds(bounds: Map<number, Map<number, number>>): void {
+    const ints = this.ints;
+    for (let i = 0; i < this.starts.length; i++) {
+      const o = i * TRACK;
+      if (this.refs[o + R_NAME] !== 'f64') continue;
+      const field = ints[o + T_FIELD]!;
+      if (field !== F_SCALE_X && field !== F_SCALE_Y && field !== F_W && field !== F_H) continue;
+      let node = bounds.get(this.node.id);
+      if (node === undefined) {
+        node = new Map();
+        bounds.set(this.node.id, node);
+      }
+      const peak = Math.max(Math.abs(this.starts[i]!), Math.abs(this.targets[i]!));
+      node.set(field, Math.max(node.get(field) ?? 0, peak));
+    }
+  }
+
   /** Re-read every track's start from the current value and set a new target. */
   retarget(target: number): void {
     this.rebind(this.node.renderer.nodes);

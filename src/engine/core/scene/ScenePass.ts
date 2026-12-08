@@ -9,6 +9,7 @@ import type { OpList } from '../gl/OpList.js';
 import type { TextState } from '../nodes/TextNode.js';
 import { EMIT_BOUNDS_EVENTS } from '../../common/flags.js';
 import { composeWorld } from './transform.js';
+import { KIND_VECTOR, TX_UPLOADED, type TextureStore } from '../textures/TextureStore.js';
 import {
   DIRTY_ALPHA,
   DIRTY_CHILD,
@@ -30,6 +31,7 @@ import {
   ST_ALPHA_CULLED,
   ST_CHILDREN_STALE,
   ST_CLIPS,
+  ST_CONTAIN,
   ST_CONTENT_READY,
   ST_DEFER_SHADER,
   ST_DEFER_TEXTURE,
@@ -63,6 +65,8 @@ import {
   F_BY1,
   F_H,
   F_STRIDE,
+  F_TEX_H,
+  F_TEX_W,
   F_W,
   F_WA,
   F_WB,
@@ -236,11 +240,10 @@ export class ScenePass {
   private readonly stream: VertexStream;
   private readonly ops: OpList;
   /**
-   * The op texture id of each texture record (TextureStore.drawId: itself,
-   * or its atlas page); null in tests without textures, where the record
-   * is the id.
+   * The texture record's upload state and draw id (itself, or its atlas
+   * page); null in tests without textures, where the record is the id.
    */
-  private readonly textures: { drawId: Int32Array } | null;
+  private readonly textures: Pick<TextureStore, 'drawId' | 'kind' | 'state'> | null;
   private stack = new Int32Array(1024);
   private maskStack = new Uint32Array(1024);
   private sweepStack = new Int32Array(1024);
@@ -256,7 +259,7 @@ export class ScenePass {
     ops: OpList,
     hooks: PassHooks,
     flush: () => void,
-    textures: { drawId: Int32Array } | null = null,
+    textures: Pick<TextureStore, 'drawId' | 'kind' | 'state'> | null = null,
   ) {
     this.textures = textures;
     this.nodes = nodes;
@@ -485,11 +488,26 @@ export class ScenePass {
     }
     let needVis = false;
 
+    const vector = s.vectors[id]!;
+    if ((state & (ST_CONTAIN | ST_TEXT)) === ST_CONTAIN && vector !== null &&
+      this.textures?.state[s.i32[o + I_TEXTURE]!] !== TX_UPLOADED) {
+      // Classify and size the first raster from the fitted quad. A pending
+      // replacement must not resize an image that is still being drawn.
+      const fit = s.f64[fo + F_W]! > 0 && s.f64[fo + F_H]! > 0;
+      const tw = fit ? vector.viewBox[2] : 0;
+      const th = fit ? vector.viewBox[3] : 0;
+      if (s.f64[fo + F_TEX_W] !== tw || s.f64[fo + F_TEX_H] !== th) {
+        s.f64[fo + F_TEX_W] = tw;
+        s.f64[fo + F_TEX_H] = th;
+        d |= DIRTY_LOCAL;
+      }
+    }
     if ((d & DIRTY_LOCAL) !== 0 || (inherit & INH_TRANSFORM) !== 0) {
       composeWorld(s, id, parent);
       state = s.u32[o + I_STATE]!;
       childMask |= INH_TRANSFORM;
       needVis = true;
+      if (vector !== null) d |= DIRTY_TEXTURE;
     }
 
     if ((d & DIRTY_ALPHA) !== 0 || (inherit & INH_ALPHA) !== 0) {
@@ -581,6 +599,7 @@ export class ScenePass {
       if (EMIT_BOUNDS_EVENTS === true) {
         d |= DIRTY_RENDERABLE;
       }
+      if (s.vectors[id] !== null) d |= DIRTY_TEXTURE;
       if (vis !== VIS_OUT && (d & DIRTY_TEXTURE) !== 0) {
         state |= ST_DEFER_TEXTURE;
       }
@@ -1015,8 +1034,8 @@ export class ScenePass {
     const quad = stream.quadCount;
     const w = f64[fo + F_W]!;
     const h = f64[fo + F_H]!;
-    const tx = f64[fo + F_WTX]!;
-    const ty = f64[fo + F_WTY]!;
+    let tx = f64[fo + F_WTX]!;
+    let ty = f64[fo + F_WTY]!;
     // Corners: TL (tx, ty), TR (x1, y1), BL (x2, y2), BR (x3, y3).
     let x1: number;
     let y1: number;
@@ -1024,7 +1043,18 @@ export class ScenePass {
     let y2: number;
     let x3: number;
     let y3: number;
-    if ((state & ST_WORLD_TRANSLATE) !== 0) {
+    if (s.vectorSnaps[id] === true && (state & ST_CONTENT_READY) !== 0 &&
+      this.textures?.kind[i32[o + I_TEXTURE]!] === KIND_VECTOR) {
+      const ratio = this.view.pixelRatio;
+      tx = Math.round(tx * ratio) / ratio;
+      ty = Math.round(ty * ratio) / ratio;
+      x1 = tx + Math.round(w * f64[fo + F_WA]! * ratio) / ratio;
+      y1 = ty;
+      x2 = tx;
+      y2 = ty + Math.round(h * f64[fo + F_WD]! * ratio) / ratio;
+      x3 = x1;
+      y3 = y2;
+    } else if ((state & ST_WORLD_TRANSLATE) !== 0) {
       // Translate-only (wa..wd are 1, 0, 0, 1): additions alone, no matrix
       // loads, and the same values as the general form below.
       x1 = tx + w;

@@ -7,7 +7,10 @@ import type {
   ImageTextureProps,
   NoiseTextureProps,
 } from './Texture.js';
-import { KIND_COLOR, closeData, type TextureStore } from './TextureStore.js';
+import { KIND_COLOR, KIND_VECTOR, closeData, type TextureStore } from './TextureStore.js';
+import { TextureError, TextureErrorCode } from './TextureError.js';
+import type { VectorTextureProps } from './VectorTextures.js';
+import { rasterizeVector } from './rasterizeVector.js';
 import {
   detectPremultiplyAlphaHonored,
   validateCreateImageBitmap,
@@ -78,6 +81,23 @@ function tryNoise(w: number, h: number): ImageData | Error {
   }
 }
 
+function tryVector(p: VectorTextureProps, max: number): Uint8Array | Error {
+  if (max > 0 && (p.w > max || p.h > max)) {
+    return new TextureError(
+      TextureErrorCode.TEXTURE_UPLOAD_FAILED,
+      `Texture ${p.w}x${p.h} exceeds the maximum texture size of this device (${max})`,
+    );
+  }
+  try {
+    const vector = p.vector;
+    return 'svg' in vector
+      ? vector.rasterize(vector.svg, vector.viewBox[2], vector.viewBox[3], p.w, p.h)
+      : rasterizeVector(vector, p.w, p.h);
+  } catch (error) {
+    return error instanceof Error ? error : new Error(String(error));
+  }
+}
+
 /** The renderer settings the loader reads (spec 13.2). */
 export interface LoaderSettings {
   /** 0 or 1: decode in the image worker or on the main thread. */
@@ -100,8 +120,8 @@ export interface LoaderSettings {
  * inside the constructor: the createImageBitmap probe (three 1x1 decodes)
  * and, when asked for, the premultiply probe run first, and images queued
  * meanwhile wait. A worker that crashes sends the images after it to the
- * main thread. Colour and noise textures fetch nothing: they are made at
- * the next dispatch, before the probes finish too, and take no slot (1.10).
+ * main thread. Generated textures fetch nothing: they are made at the
+ * next dispatch, before the probes finish too, and take no slot.
  */
 export class Loader {
   /** The probes finished: image loads can start. */
@@ -174,7 +194,7 @@ export class Loader {
   }
 
   /**
-   * Make the queued colour and noise textures, then start queued image
+   * Make the queued generated textures, then start queued image
    * loads up to the in-flight limit: after each draw, when a load
    * finishes, when a retry queues a record, and when the probes finish
    * (images wait for them).
@@ -231,7 +251,7 @@ export class Loader {
   }
 
   /**
-   * A colour or noise texture, made here and now. A noise size ImageData
+   * A generated texture, made here and now. A noise size ImageData
    * rejects fails the texture, as 1.10 did.
    */
   private generate(rec: number): void {
@@ -244,6 +264,16 @@ export class Loader {
         1,
         true,
       );
+      return;
+    }
+    if (store.kind[rec] === KIND_VECTOR) {
+      const p = store.props[rec] as VectorTextureProps;
+      const pixels = tryVector(p, store.sink?.maxTextureSize ?? 0);
+      if (pixels instanceof Error) {
+        store.failed(rec, pixels);
+      } else {
+        store.decoded(rec, pixels, p.w, p.h, false);
+      }
       return;
     }
     const p = store.props[rec] as NoiseTextureProps;

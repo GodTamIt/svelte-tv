@@ -34,6 +34,7 @@ import { FrameEvents } from './FrameEvents.js';
 import { installBoundsEvents } from './boundsEvents.js';
 import { TextureStore } from './textures/TextureStore.js';
 import { TextureNodes } from './textures/TextureNodes.js';
+import { VectorSizing } from './textures/VectorSizing.js';
 import {
   createTexture,
   type ExtractProps,
@@ -148,6 +149,7 @@ export class RendererCore
    * @hidden
    */
   readonly textureNodes: TextureNodes;
+  protected readonly vectorSizing: VectorSizing;
   /**
    * Shader types, programs and params blocks (spec 8). Headless, programs
    * compile nowhere (headlessHost); the Renderer installs the GL backend.
@@ -262,7 +264,8 @@ export class RendererCore
     this.hooks = nullHooks();
     this.events = new FrameEvents();
     const textures = new TextureStore(this.nodes);
-    const textureNodes = new TextureNodes(textures, this.events);
+    this.vectorSizing = new VectorSizing(this.nodes, this.view, this.animationManager);
+    const textureNodes = new TextureNodes(textures, this.events, this.vectorSizing);
     this.textures = textures;
     this.textureNodes = textureNodes;
     textures.requestFrame = () => this.requestRender();
@@ -613,6 +616,7 @@ export class RendererCore
     this.flushes = 0;
     this.flushedOps = 0;
     this.renderRequested = false;
+    this.vectorSizing.beginFrame();
     do {
       // Preloads first: a preloading node's record may be shown this
       // frame. Before every walk, for a preload a reprocessUpdates callback
@@ -639,6 +643,7 @@ export class RendererCore
       this.flushes === 0
     );
     this.updateIterations = iterations;
+    if (this.vectorSizing.needsFrame) this.requestRender();
     // Cleared only here, when nothing is outstanding: an update that throws
     // never gets here and leaves the flag raised.
     if (

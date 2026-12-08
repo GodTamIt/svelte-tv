@@ -24,13 +24,14 @@ export const KIND_SUB = 3;
  * records. Never shown by a node; wanted while one of its images is.
  */
 export const KIND_PAGE = 4;
+export const KIND_VECTOR = 5;
 
 // Record flags.
 /** Never evicted (textureOptions.preventCleanup, Texture.preventCleanup). */
 export const F_PREVENT_CLEANUP = 1;
 /** The decoded data is straight alpha: WebGL premultiplies on upload. */
 export const F_GL_PREMULTIPLY = 2;
-/** In the viewport queue; for a colour or noise record, in the generated queue. */
+/** In the viewport queue, or the generated queue for generated pixels. */
 const F_VIEW_QUEUED = 4;
 const F_MARGIN_QUEUED = 8;
 /** Counted in `pending`: queued, loading, decoded, or failed with a retry to come. */
@@ -237,8 +238,11 @@ export class TextureStore {
    * app's createTexture takes the clock (Texture.ts).
    */
   time = 0;
-  /** Deletes GL textures (the GL backend); null headless. */
-  sink: { deleteTexture(id: number): void } | null = null;
+  /** The GL backend; null headless. */
+  sink: {
+    deleteTexture(id: number): void;
+    readonly maxTextureSize?: number;
+  } | null = null;
 
   /** A record finished uploading: TextureNodes moves its owners onto it. */
   onUploaded: (rec: number) => void = () => {};
@@ -269,9 +273,11 @@ export class TextureStore {
   readonly nodes: NodeStore;
   private readonly viewQueue = new IdQueue();
   private readonly marginQueue = new IdQueue();
-  /** Colour and noise records: generated, no fetch to put in order. */
+  /** Generated pixels: no fetch to put in order. */
   private readonly generatedQueue = new IdQueue();
   private readonly uploadQueue = new IdQueue();
+  private vectorDisposals: Map<number, number> | null = null;
+  private vectorDisposalScheduled = false;
   private nextFree!: Int32Array;
   private freeHead = NULL;
 
@@ -377,6 +383,9 @@ export class TextureStore {
       }
       subs.push(rec);
     }
+    if (kind === KIND_VECTOR) {
+      this.queueVectorDisposal(rec);
+    }
     return rec;
   }
 
@@ -398,6 +407,66 @@ export class TextureStore {
     this.refCount[rec] = n;
     if (n === 0) {
       this.listAppend(rec, F_ORPHAN);
+      if (this.kind[rec] === KIND_VECTOR) {
+        this.queueVectorDisposal(rec);
+      }
+    }
+  }
+
+  private queueVectorDisposal(rec: number): void {
+    const pending = this.vectorDisposals ??= new Map();
+    pending.set(rec, this.gen[rec]!);
+    if (this.vectorDisposalScheduled === false) {
+      // The uploader drains after draw; this also covers headless and teardown.
+      this.vectorDisposalScheduled = true;
+      void Promise.resolve().then(() => {
+        this.vectorDisposalScheduled = false;
+        this.disposeVectors();
+      });
+    }
+  }
+
+  /** Discard unowned rasters outside the walk/draw, before a slot can be reused. */
+  disposeVectors(): void {
+    const pending = this.vectorDisposals;
+    if (pending === null || pending.size === 0) {
+      return;
+    }
+    let queued = 0;
+    let decoded = 0;
+    pending.forEach((gen, rec) => {
+      const state = this.state[rec];
+      if (
+        this.gen[rec] !== gen ||
+        this.refCount[rec] !== 0 ||
+        this.wantCount[rec] !== 0 ||
+        state === TX_LOADING
+      ) {
+        pending.delete(rec);
+      } else if (state === TX_QUEUED) {
+        queued++;
+      } else if (state === TX_DECODED) {
+        decoded++;
+      }
+    });
+    if (queued > 0) {
+      this.discardVectorEntries(this.generatedQueue, pending);
+    }
+    if (decoded > 0) {
+      this.discardVectorEntries(this.uploadQueue, pending);
+    }
+    pending.forEach((_, rec) => {
+      this.destroy(rec);
+    });
+    pending.clear();
+  }
+
+  private discardVectorEntries(queue: IdQueue, pending: Map<number, number>): void {
+    for (let n = queue.count; n > 0; n--) {
+      const rec = queue.shift();
+      if (pending.has(rec) === false) {
+        queue.push(rec);
+      }
     }
   }
 
@@ -462,13 +531,18 @@ export class TextureStore {
   unwant(rec: number): void {
     const n = this.wantCount[rec]! - 1;
     this.wantCount[rec] = n;
-    if (n === 0 && this.state[rec] === TX_UPLOADED) {
-      this.wantedCount--;
-      this.wantedBytes -= this.bytes[rec]!;
-      this.enterLru(rec);
-      const page = this.drawId[rec]!;
-      if (page !== rec) {
-        this.unwant(page);
+    if (n === 0) {
+      if (this.kind[rec] === KIND_VECTOR && this.refCount[rec] === 0) {
+        this.queueVectorDisposal(rec);
+      }
+      if (this.state[rec] === TX_UPLOADED) {
+        this.wantedCount--;
+        this.wantedBytes -= this.bytes[rec]!;
+        this.enterLru(rec);
+        const page = this.drawId[rec]!;
+        if (page !== rec) {
+          this.unwant(page);
+        }
       }
     }
   }
@@ -536,7 +610,7 @@ export class TextureStore {
   }
 
   /**
-   * The next colour or noise record to generate, now LOADING: no fetch, so
+   * The next record to generate, now LOADING: no fetch, so
    * the loader makes it at once, behind no probe and no in-flight slot
    * (1.10). A record nobody wants any more is cancelled here (back to idle)
    * and skipped. NULL when none is queued.
@@ -858,7 +932,7 @@ export class TextureStore {
     this.errors[rec] = null;
     this.subs[rec] = null;
     this.handles[rec] = null;
-    this.state[rec] = TX_IDLE;
+    this.setPending(rec, TX_IDLE, false);
     this.flags[rec] = 0;
     this.loadWant[rec] = 0;
     this.retryToken[rec] = this.retryToken[rec]! + 1;

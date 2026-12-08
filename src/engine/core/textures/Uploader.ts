@@ -126,7 +126,7 @@ export class Uploader {
   private readonly now: () => number;
   private readonly requestFrame: () => void;
   private readonly memory: MemoryManager | null;
-  /** Shared pages for small images (the imageAtlas setting); null when off. */
+  /** Shared pages for small vectors and, with imageAtlas, small images. */
   private readonly atlas: AtlasPages | null;
   /** The sink's maxTextureSize, Infinity when unknown. */
   private readonly maxSize: number;
@@ -185,11 +185,14 @@ export class Uploader {
    */
   run(animating: boolean, timeLimit: number): number {
     const store = this.store;
+    store.disposeVectors();
     // Nothing decoded: no clock read (the common frame).
     if (store.decodedCount === 0) {
+      this.waited = 0;
       return 0;
     }
     if (this.held() === true) {
+      store.disposeVectors();
       // What the hold released may have drained the queue: no wait left.
       if (store.decodedCount === 0) {
         this.waited = 0;
@@ -216,6 +219,7 @@ export class Uploader {
         }
       }
     }
+    store.disposeVectors();
     if (store.decodedCount === 0) {
       // Drained: a large texture dropped while it waited leaves no wait
       // for the next one to inherit.
@@ -330,8 +334,8 @@ export class Uploader {
   /**
    * `rec` onto an atlas page: a slot on the first page with room, or on a
    * new one (one texImage2D with no pixels, in the same budget). The page
-   * counts the bytes, so the image counts none. A refused upload gives the
-   * slot back (a hole: the page reuses none) and fails for good.
+   * counts the bytes, so the image counts none. A refused upload releases
+   * the slot and fails for good.
    */
   private uploadToPage(
     atlas: AtlasPages,

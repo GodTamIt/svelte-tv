@@ -5,6 +5,7 @@
 import * as lng from "../../engine/index.js";
 
 import { EventEmitter } from "../../engine/utils.js";
+import type { VectorData } from "../../vector.js";
 import { Config } from "../config.js";
 import { clearFocusForStage } from "../focusManager.js";
 import type { FontLoadOptions } from "../intrinsicTypes.js";
@@ -32,6 +33,7 @@ import {
   isRenderStateInBounds,
   nodeHasTextureSource,
 } from "./domRendererUtils.js";
+import { DOMVector } from "./domRendererVector.js";
 
 let supportsObjectFit = false;
 let supportsObjectPosition = false;
@@ -459,14 +461,14 @@ function updateTransformOnly(node: DOMNode | DOMText): void {
  */
 function updateRenderStateIfNeeded(node: DOMNode | DOMText): void {
   if (!(node instanceof DOMNode) || node === node.stage.root) return;
-  const hasTextureSrc = nodeHasTextureSource(node);
-  if (hasTextureSrc && node.boundsDirty) {
+  const hasImageSource = node.props.vector != null || nodeHasTextureSource(node);
+  if (hasImageSource && node.boundsDirty) {
     const next = computeRenderStateForNode(node);
     if (next != null) {
       node.updateRenderState(next);
     }
     node.boundsDirty = false;
-  } else if (!hasTextureSrc) {
+  } else if (!hasImageSource) {
     node.boundsDirty = false;
   }
 }
@@ -507,6 +509,30 @@ function removeNodeImage(node: DOMNode) {
   node.imgEl = undefined;
   img.removeAttribute("src");
   img.remove();
+}
+
+function removeNodeVector(node: DOMNode) {
+  const layer = node.vectorLayer;
+  if (!layer) return;
+  node.vectorLayer = undefined;
+  layer.svg.parentNode?.removeChild(layer.svg);
+}
+
+function updateNodeVector(node: DOMNode, radiusStyle: string) {
+  const { vector, color } = node.props;
+  if (vector == null || node.destroyed) {
+    removeNodeVector(node);
+    return;
+  }
+
+  let layer = node.vectorLayer;
+  if (layer?.source !== vector) {
+    removeNodeVector(node);
+    layer = node.vectorLayer = new DOMVector(node.div.ownerDocument, vector);
+    node.div.insertBefore(layer.svg, node.div.firstChild);
+  }
+  layer.tint(color);
+  layer.layout(node.props.w, node.props.h, node.props.textureOptions, radiusStyle);
 }
 
 function updateNodeStyles(node: DOMNode | DOMText) {
@@ -671,19 +697,18 @@ function updateNodeStyles(node: DOMNode | DOMText) {
       null;
     let rawImgSrc: string | null = null;
 
-    if (
-      props.texture != null &&
-      props.texture.type === lng.TextureType.subTexture
-    ) {
-      const texture = props.texture as InstanceType<
-        lng.TextureMap["SubTexture"]
-      >;
-      srcPos = texture.props;
-      rawImgSrc = (texture.props.texture as any).props.src;
-    } else if (typeof props.src === "string") {
-      // Renderer 1.8 widened `src` to `string | Blob | ImageData`; the DOM
-      // renderer only paints string URLs.
-      rawImgSrc = props.src;
+    if (props.vector == null) {
+      if (props.texture?.type === lng.TextureType.subTexture) {
+        const texture = props.texture as InstanceType<
+          lng.TextureMap["SubTexture"]
+        >;
+        srcPos = texture.props;
+        rawImgSrc = (texture.props.texture as any).props.src;
+      } else if (typeof props.src === "string") {
+        // Renderer 1.8 widened `src` to `string | Blob | ImageData`; the DOM
+        // renderer only paints string URLs.
+        rawImgSrc = props.src;
+      }
     }
 
     if (rawImgSrc) {
@@ -770,12 +795,14 @@ function updateNodeStyles(node: DOMNode | DOMText) {
       }
 
       imgStyle = imgStyleParts.join("; ") + ";";
-    } else if (gradient) {
-      bgStyle += `background-image: ${gradient};`;
-      bgStyle += `background-repeat: no-repeat;`;
-      bgStyle += `background-size: 100% 100%;`;
-    } else if (props.color !== 0) {
-      bgStyle += `background-color: ${colorToRgba(props.color)};`;
+    } else if (props.vector == null) {
+      if (gradient) {
+        bgStyle += `background-image: ${gradient};`;
+        bgStyle += `background-repeat: no-repeat;`;
+        bgStyle += `background-size: 100% 100%;`;
+      } else if (props.color !== 0) {
+        bgStyle += `background-color: ${colorToRgba(props.color)};`;
+      }
     }
 
     if (props.shader?.props != null) {
@@ -1217,6 +1244,8 @@ function updateNodeStyles(node: DOMNode | DOMText) {
       style += bgStyle;
     }
 
+    updateNodeVector(node, radiusStyle);
+
     const needsSeparateBorderLayer = needsBackgroundLayer && maskStyle !== "";
 
     if (needsSeparateBorderLayer) {
@@ -1457,7 +1486,7 @@ function updateNodeData(node: DOMNode | DOMText) {
 function resolveNodeDefaults(
   props: Partial<IRendererNodeProps>,
 ): IRendererNodeProps {
-  const color = props.color ?? 0x00000000;
+  const color = props.color ?? (props.vector != null ? 0xffffffff : 0x00000000);
 
   return {
     x: props.x ?? 0,
@@ -1480,6 +1509,7 @@ function resolveNodeDefaults(
     zIndex: props.zIndex ?? 0,
     parent: props.parent ?? null,
     texture: props.texture ?? null,
+    vector: props.vector ?? null,
     textureOptions: props.textureOptions ?? {},
     shader: props.shader ?? defaultShader,
     // Since setting the `src` will trigger a texture load, we need to set it after
@@ -1552,6 +1582,7 @@ export class DOMNode extends EventEmitter implements IRendererNode {
   divBg: HTMLElement | undefined;
   divBorder: HTMLElement | undefined;
   imgEl: HTMLImageElement | undefined;
+  vectorLayer: DOMVector | undefined;
   imageLoading = false;
   lazyImagePendingSrc: string | null = null;
   lazyImageSubTextureProps:
@@ -1606,6 +1637,7 @@ export class DOMNode extends EventEmitter implements IRendererNode {
   private markDestroyed() {
     this.destroyed = true;
     removeNodeImage(this);
+    removeNodeVector(this);
     this.removeAllListeners();
     nodeAnimationTasks.get(this)?.forEach((task) => task.stop());
     if (this instanceof DOMText) {
@@ -1646,7 +1678,7 @@ export class DOMNode extends EventEmitter implements IRendererNode {
       child.boundsDirty = true;
 
       if (child !== child.stage.root) {
-        if (nodeHasTextureSource(child)) {
+        if (child.props.vector != null || nodeHasTextureSource(child)) {
           const nextState = computeRenderStateForNode(child);
 
           if (nextState != null) {
@@ -1900,6 +1932,16 @@ export class DOMNode extends EventEmitter implements IRendererNode {
   set src(v) {
     if (this.props.src === v) return;
     this.props.src = v;
+    this.boundsDirty = true;
+    updateNodeStyles(this);
+  }
+  get vector(): VectorData | null {
+    return this.props.vector;
+  }
+  set vector(value: VectorData | null | undefined) {
+    const next = value ?? null;
+    if (this.props.vector === next) return;
+    this.props.vector = next;
     this.boundsDirty = true;
     updateNodeStyles(this);
   }

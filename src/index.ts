@@ -10,3 +10,4 @@ export { default as View } from "./View.svelte";
 export { default as Text } from "./Text.svelte";
 export type { ViewProps, TextComponentProps } from "./elements.js";
 export * from "./navigation/index.js";
+export { defineVector, VectorOp, type PathVectorData, type SvgVectorData, type VectorData, type VectorPath } from "./vector.js";

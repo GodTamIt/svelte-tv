@@ -11,6 +11,7 @@ import type {
 } from '../../common/types.js';
 import type { NodeStore } from './NodeStore.js';
 import type { ShaderNode } from '../shaders/ShaderNode.js';
+import type { VectorData } from '../../../vector.js';
 import type { Texture } from '../textures/Texture.js';
 import type { TextureNodes } from '../textures/TextureNodes.js';
 import type { AnimateProps } from '../animation/Animation.js';
@@ -157,6 +158,8 @@ export interface INodeProps {
   rtl: boolean | null;
   data: Record<string, unknown> | null;
   src: string | null;
+  /** A normalized vector image. When set, it takes precedence over src and texture. */
+  vector: VectorData | null;
   // Optional, typed and nullable as in 1.10's props (Solid's DOM renderer
   // implements them).
   srcX?: number;
@@ -824,6 +827,18 @@ export class Node extends EventEmitter {
     }
     s.textureRefs[id] = v;
     s.u32[id * I_STRIDE + I_STATE] = state & ~ST_SRC;
+    textureDirty(this, id, DIRTY_TEXTURE);
+  }
+  get vector(): VectorData | null {
+    return this.id === NULL ? null : this.renderer.nodes.vectors[this.id]!;
+  }
+  set vector(value: VectorData | null | undefined) {
+    const id = this.id;
+    const s = this.renderer.nodes;
+    const next = value ?? null;
+    if (id === NULL || s.vectors[id] === next) return;
+    s.vectors[id] = next;
+    if (next === null) s.vectorSnaps[id] = false;
     textureDirty(this, id, DIRTY_TEXTURE);
   }
   get textureOptions(): TextureOptions {

@@ -27,6 +27,7 @@ import {
 import {
   KIND_IMAGE,
   KIND_SUB,
+  KIND_VECTOR,
   TX_FAILED,
   TX_FREED,
   TX_UPLOADED,
@@ -40,6 +41,8 @@ import {
   type Texture,
 } from './Texture.js';
 import { resolveUvRect, type SubRegion } from './uvRect.js';
+import type { VectorSizing } from './VectorSizing.js';
+import { vectorTexture, type VectorTextureProps } from './VectorTextures.js';
 import {
   F_H,
   F_STRIDE,
@@ -84,7 +87,7 @@ export class TextureNodes {
   private dimW = 0;
   private dimH = 0;
 
-  constructor(store: TextureStore, events: FrameEvents) {
+  constructor(store: TextureStore, events: FrameEvents, private readonly vectors: VectorSizing) {
     this.store = store;
     this.nodes = store.nodes;
     this.events = events;
@@ -108,9 +111,34 @@ export class TextureNodes {
    */
   resolveTexture(id: number): void {
     const s = this.nodes;
+    const vector = s.vectors[id]!;
+    if (vector !== null) {
+      const state = s.u32[id * I_STRIDE + I_STATE]!;
+      if ((state & (ST_AUTOSIZE | ST_TEXT)) === ST_AUTOSIZE && (
+        (state & ST_AUTOSIZE_DUE) !== 0 || this.vectors.get(id, vector) === undefined
+      )) {
+        s.u32[id * I_STRIDE + I_STATE] = state & ~ST_AUTOSIZE_DUE;
+        const w = vector.viewBox[2], h = vector.viewBox[3];
+        if (s.f64[id * F_STRIDE + F_W] !== w || s.f64[id * F_STRIDE + F_H] !== h) {
+          // The natural size must reach the world transform before it can
+          // determine the device size. Keep the previous image for the rewalk.
+          s.applySize(id, w, h);
+          s.markDirty(id, DIRTY_TEXTURE);
+          return;
+        }
+      }
+      this.vectors.resolve(id, vector);
+    }
     const src = this.sourceOf(id, true);
     if (src !== s.i32[id * I_STRIDE + I_SOURCE_TEXTURE]) {
       this.switchSource(id, src);
+    }
+    if (vector === null) {
+      this.vectors.release(id);
+    } else if (src !== NULL &&
+      (s.u32[id * I_STRIDE + I_STATE]! & (ST_PRELOAD | ST_PRELOAD_WANT)) === ST_PRELOAD) {
+      s.u32[id * I_STRIDE + I_STATE] = s.u32[id * I_STRIDE + I_STATE]! | ST_PRELOAD_WANT;
+      this.store.want(src, false);
     }
     // On the first visit in bounds onVisibility ran before the node had a
     // record, so the first want is counted here (unless it is hidden).
@@ -270,6 +298,7 @@ export class TextureNodes {
 
   /** RendererCore.releaseNode: a destroyed node lets go of its records. */
   release(id: number): void {
+    this.vectors.release(id);
     this.switchSource(id, NULL);
     const s = this.nodes;
     s.u32[id * I_STRIDE + I_STATE] =
@@ -287,6 +316,7 @@ export class TextureNodes {
   imageState(id: number): NodeImageState {
     const s = this.nodes;
     if (
+      s.vectors[id] === null &&
       (s.u32[id * I_STRIDE + I_STATE]! & ST_SRC) === 0 &&
       s.textureRefs[id] === null
     ) {
@@ -326,6 +356,8 @@ export class TextureNodes {
       }
       const state = s.u32[id * I_STRIDE + I_STATE]!;
       if ((state & ST_PRELOAD) !== 0) {
+        // A vector needs a composed world transform, even when preloaded.
+        if (s.vectors[id] !== null) continue;
         const src = this.sourceOf(id, true);
         if (src !== s.i32[id * I_STRIDE + I_SOURCE_TEXTURE]) {
           this.switchSource(id, src);
@@ -379,6 +411,11 @@ export class TextureNodes {
    */
   private sourceOf(id: number, create: boolean): number {
     const s = this.nodes;
+    const vector = s.vectors[id]!;
+    if (vector !== null) {
+      const size = this.vectors.get(id, vector);
+      return size === undefined ? NULL : vectorTexture(this.store, vector, size.w, size.h, create);
+    }
     if ((s.u32[id * I_STRIDE + I_STATE]! & ST_SRC) === 0) {
       const ref = s.textureRefs[id] as Texture | null;
       if (ref === null) {
@@ -498,20 +535,29 @@ export class TextureNodes {
       shown !== pixels &&
       store.state[shown] === TX_UPLOADED &&
       uploaded === false &&
-      failed === false
+      (failed === false || this.sameVector(shown, pixels))
     ) {
+      if (failed) this.failedNode(id, pixels);
       return;
     }
     this.show(id, pixels);
     // Already there (a cache hit): its loaded or failed event is this
     // node's, and autosize applies as on a load (1.10).
     if (uploaded === true) {
-      s.u32[id * I_STRIDE + I_STATE] =
-        s.u32[id * I_STRIDE + I_STATE]! | ST_AUTOSIZE_DUE;
+      if (store.kind[rec] !== KIND_VECTOR) {
+        s.u32[id * I_STRIDE + I_STATE] =
+          s.u32[id * I_STRIDE + I_STATE]! | ST_AUTOSIZE_DUE;
+      }
       this.loaded(id, rec);
     } else if (failed === true) {
       this.failedNode(id, pixels);
     }
+  }
+
+  private sameVector(a: number, b: number): boolean {
+    const store = this.store;
+    return store.kind[a] === KIND_VECTOR && store.kind[b] === KIND_VECTOR &&
+      (store.props[a] as VectorTextureProps).vector === (store.props[b] as VectorTextureProps).vector;
   }
 
   /** Draw `rec`'s pixels on node `id` (its wants and references follow). */
@@ -607,8 +653,8 @@ export class TextureNodes {
         s.f32[id * I_STRIDE + I_UV_X2] = 1;
         s.f32[id * I_STRIDE + I_UV_Y2] = 1;
       }
-      // Nothing shown, or a record that never loaded: no size either.
-      if (sizeless === true && s.f64[id * F_STRIDE + F_TEX_W] !== 0) {
+      // A contained vector already has its natural size before the upload.
+      if (sizeless === true && s.vectors[id] === null && s.f64[id * F_STRIDE + F_TEX_W] !== 0) {
         s.f64[id * F_STRIDE + F_TEX_W] = 0;
         s.f64[id * F_STRIDE + F_TEX_H] = 0;
         if ((s.u32[id * I_STRIDE + I_STATE]! & ST_CONTAIN) !== 0) {
@@ -715,6 +761,12 @@ export class TextureNodes {
       const region = store.props[rec] as SubRegion;
       this.dimW = region.w;
       this.dimH = region.h;
+      return;
+    }
+    if (store.kind[rec] === KIND_VECTOR) {
+      const { vector } = store.props[rec] as VectorTextureProps;
+      this.dimW = vector.viewBox[2];
+      this.dimH = vector.viewBox[3];
       return;
     }
     this.dimW = store.w[rec]!;
@@ -844,11 +896,9 @@ export class TextureNodes {
    * Decoded `rec` waits for room (doNotExceedCriticalThreshold): the nodes
    * asking for it, directly or through a SubTexture, stop showing the old
    * image they kept mid-switch (spec 9.4). Shown, it stays wanted, and its
-   * bytes may be the only room a cleanup can make for `rec`, so the new
-   * image would wait behind the one it replaces for good. Such a node shows
-   * `rec`'s pixels, as back() does: its placeholder color or nothing until
-   * they arrive, as 1.10 did on every swap (never its color, which a node
-   * showing no texture at all would draw).
+   * bytes may be the only room a cleanup can make for `rec`. A new size of
+   * the same vector waits for other room instead: resizing must not blank
+   * artwork that is already on screen.
    */
   private held(rec: number): void {
     const store = this.store;
@@ -866,7 +916,7 @@ export class TextureNodes {
     let id = this.store.ownerHead[listRec]!;
     while (id !== NULL) {
       const shown = s.i32[id * I_STRIDE + I_TEXTURE]!;
-      if (shown !== NULL && shown !== pixels) {
+      if (shown !== NULL && shown !== pixels && !this.sameVector(shown, pixels)) {
         this.show(id, pixels);
         // Resolves again in its next visit, so it is not drawn with the
         // old image's content flag.
@@ -913,14 +963,17 @@ export class TextureNodes {
     let id = store.ownerHead[listRec]!;
     while (id !== NULL) {
       const next = s.i32[id * I_STRIDE + I_OWNER_NEXT]!;
-      this.show(id, pixels);
+      const shown = s.i32[id * I_STRIDE + I_TEXTURE]!;
+      if (ok || !this.sameVector(shown, pixels)) this.show(id, pixels);
       s.markDirty(id, DIRTY_TEXTURE);
       if (ok === true) {
-        // Before the event, so a listener reads the autosized w/h (1.10).
-        s.u32[id * I_STRIDE + I_STATE] =
-          s.u32[id * I_STRIDE + I_STATE]! | ST_AUTOSIZE_DUE;
         this.applyTexSize(id);
-        this.applyAutosize(id);
+        if (store.kind[listRec] !== KIND_VECTOR) {
+          // Before the event, so a listener reads the autosized w/h (1.10).
+          s.u32[id * I_STRIDE + I_STATE] =
+            s.u32[id * I_STRIDE + I_STATE]! | ST_AUTOSIZE_DUE;
+          this.applyAutosize(id);
+        }
         this.loaded(id, listRec);
       } else {
         this.failedNode(id, pixels);
