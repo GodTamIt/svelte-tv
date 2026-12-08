@@ -2,7 +2,7 @@
 
 import type { FpsUpdatePayload } from "../../src/engine/index.js";
 import { tick } from "svelte";
-import { activeElement, Config, createRenderer, useFocusManager, type ElementNode, type NavigableElement } from "sveltetv";
+import { activeElement, Config, createRenderer, useFocusManager, type ElementNode, type NavigableElement } from "svelte-tv-native";
 import App from "./App.svelte";
 
 type List = "grid" | "row";

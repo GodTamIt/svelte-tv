@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script lang="ts">
   import { onDestroy, untrack } from "svelte";
-  import { Row, View } from "sveltetv";
-  import { useRouter, type RouteProps } from "sveltetv/primitives/router";
+  import { Row, View } from "svelte-tv-native";
+  import { useRouter, type RouteProps } from "svelte-tv-native/primitives/router";
 
   let { location, params, isAlive }: RouteProps = $props();
   const router = useRouter();

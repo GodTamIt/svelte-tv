@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
-import { Config, createRenderer, loadFonts, useFocusManager } from "sveltetv";
-import { PackagedWebPlatform } from "sveltetv/packaged";
+import { Config, createRenderer, loadFonts, useFocusManager } from "svelte-tv-native";
+import { PackagedWebPlatform } from "svelte-tv-native/packaged";
 import type { PlatformConstructor } from "../../../src/engine/platform.js";
 import App from "./App.svelte";
 

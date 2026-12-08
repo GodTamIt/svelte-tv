@@ -1,6 +1,6 @@
 # Contributing
 
-How changes land in sveltetv. Read [`AGENTS.md`](AGENTS.md) for repository conventions and [Git worktrees](docs/GIT_WORKTREES.md) for the local checkout layout.
+How changes land in Svelte TV. Read [`AGENTS.md`](AGENTS.md) for repository conventions and [Git worktrees](docs/GIT_WORKTREES.md) for the local checkout layout.
 
 ## Set up
 

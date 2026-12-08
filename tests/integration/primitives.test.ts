@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { activeElement, Config, createRenderer, setActiveElement, View } from "sveltetv";
-import { Announcer, SpeechEngine, stopAnnouncer } from "sveltetv/primitives/announcer";
-import { clearKeepAlive, createMemoryRouter, keepAliveElements, keepAliveRouteElements, removeKeepAlive, storeKeepAlive, type Router } from "sveltetv/primitives/router";
+import { activeElement, Config, createRenderer, setActiveElement, View } from "svelte-tv-native";
+import { Announcer, SpeechEngine, stopAnnouncer } from "svelte-tv-native/primitives/announcer";
+import { clearKeepAlive, createMemoryRouter, keepAliveElements, keepAliveRouteElements, removeKeepAlive, storeKeepAlive, type Router } from "svelte-tv-native/primitives/router";
 import { ElementNode } from "../../src/core/elementNode.js";
 import { focusPath, setFocusPath } from "../../src/core/focusManager.js";
 import { scheduleTask } from "../../src/tasks.js";

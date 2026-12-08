@@ -2,9 +2,9 @@
 
 <script lang="ts">
   import { onDestroy } from "svelte";
-  import { View, Text, Row, Column } from "sveltetv";
-  import { createSceneAccessibility, FocusScope } from "sveltetv/primitives";
-  import { fade } from "sveltetv/transition";
+  import { View, Text, Row, Column } from "svelte-tv-native";
+  import { createSceneAccessibility, FocusScope } from "svelte-tv-native/primitives";
+  import { fade } from "svelte-tv-native/transition";
   import { plates, type Plate } from "./plates.js";
 
   const bg = 0x07080bff, surface = 0x171a1eff, ink = 0xf4f5f1ff;

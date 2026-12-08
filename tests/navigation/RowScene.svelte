@@ -2,7 +2,7 @@
 
 <script lang="ts">
   import { untrack } from "svelte";
-  import { Row, View, useFocusManager, useMouse, type ElementNode, type KeyEventTarget, type OnSelectedChanged } from "sveltetv";
+  import { Row, View, useFocusManager, useMouse, type ElementNode, type KeyEventTarget, type OnSelectedChanged } from "svelte-tv-native";
 
   let { keys, ref, wrap = false, mouse = false, onSelectedChanged }: {
     keys: KeyEventTarget;

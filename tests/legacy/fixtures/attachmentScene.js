@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { flushSync, mount, unmount } from "svelte";
-import renderer from "sveltetv/renderer";
+import renderer from "svelte-tv-native/renderer";
 import Attachments from "../../renderer/Attachments.svelte";
 
 export function mountScene(record) {

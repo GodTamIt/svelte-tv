@@ -2,8 +2,8 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { activeElement, Config, createRenderer, type ElementNode, type NavigableElement } from "sveltetv";
-import { createMemoryRouter, type Router } from "sveltetv/primitives/router";
+import { activeElement, Config, createRenderer, type ElementNode, type NavigableElement } from "svelte-tv-native";
+import { createMemoryRouter, type Router } from "svelte-tv-native/primitives/router";
 import { onSceneSettled } from "../../src/core/elementNode.js";
 import MemoryScene from "./MemoryScene.svelte";
 import ShelfPage, { load, settings } from "./ShelfPage.svelte";

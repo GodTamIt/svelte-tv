@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script lang="ts">
-  import { Idle, KeepAlive, MemoryRouter, Portal, Suspense, Visible, type Router } from "sveltetv/primitives";
+  import { Idle, KeepAlive, MemoryRouter, Portal, Suspense, Visible, type Router } from "svelte-tv-native/primitives";
   import type { Component } from "svelte";
   import type { RouteDefinition } from "../../src/primitives/routerState.js";
 

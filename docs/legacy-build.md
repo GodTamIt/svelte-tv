@@ -1,8 +1,8 @@
 # Legacy builds with Vite
 
-Import the build plugins from `sveltetv/build` in a Vite config. They run in Node, not in the TV application. This example uses Node 24.15 or newer on the 24.x LTS line, as `package.json` requires.
+Import the build plugins from `svelte-tv-native/build` in a Vite config. They run in Node, not in the TV application. This example uses Node 24.15 or newer on the 24.x LTS line, as `package.json` requires.
 
-In a project with `sveltetv` installed, install the build tools:
+In a project with `svelte-tv-native` installed, install the build tools:
 
 ```sh
 npm install -D vite@^8.4.1 @babel/core@^8.1.5 @babel/preset-env@^8.1.5 acorn@^8.19.0 terser@^5.51.4
@@ -38,7 +38,7 @@ if (app) app.textContent = Array.from(['Hello', 'TV']).join(' ');
 // vite.config.mjs
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
-import { classicPage } from 'sveltetv/build';
+import { classicPage } from 'svelte-tv-native/build';
 
 export default defineConfig({
   base: './',
@@ -66,7 +66,7 @@ npm install -D @vitejs/plugin-legacy@^8.2.4
 // vite.config.mjs
 import legacy from '@vitejs/plugin-legacy';
 import { defineConfig } from 'vite';
-import { legacyES5 } from 'sveltetv/build';
+import { legacyES5 } from 'svelte-tv-native/build';
 
 export default defineConfig({
   base: './',
@@ -83,4 +83,4 @@ export default defineConfig({
 
 Run `npx vite build` and serve `dist/` over HTTP(S). `legacyES5()` supplements `@vitejs/plugin-legacy`: it restores Unicode regexp literals for the legacy Babel pass and lowers legacy chunks that still contain syntax newer than ES5. It does not replace Vite's modern/legacy loader or configure browser targets. Do not combine it with `classicPage()`.
 
-For Svelte TV scenes, also add `svelteTV()` from `sveltetv/vite` and `legacyProps()` from `sveltetv/legacy`, as in the [gallery config](../examples/gallery/vite.config.ts). ES5 syntax and the included polyfills do not guarantee device APIs such as WebGL or native `Proxy`; verify the output on the target hardware.
+For Svelte TV scenes, also add `svelteTV()` from `svelte-tv-native/vite` and `legacyProps()` from `svelte-tv-native/legacy`, as in the [gallery config](../examples/gallery/vite.config.ts). ES5 syntax and the included polyfills do not guarantee device APIs such as WebGL or native `Proxy`; verify the output on the target hardware.

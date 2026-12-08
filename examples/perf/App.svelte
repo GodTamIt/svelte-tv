@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 
 <script lang="ts">
-  import { View, VirtualGrid, VirtualRow, type ElementNode, type NodeStyles } from "sveltetv";
+  import { View, VirtualGrid, VirtualRow, type ElementNode, type NodeStyles } from "svelte-tv-native";
 
   let { columns, gridItems, rowItems, textures, refs, onLayout }: {
     columns: number;

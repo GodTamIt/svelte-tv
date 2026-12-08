@@ -49,8 +49,8 @@ release version:
     trap 'git checkout -- package.json package-lock.json' ERR
     npm run check
     just package
-    git commit --quiet -am "release: $version" -m "Publish sveltetv $version to npm."
+    git commit --quiet -am "release: $version" -m "Publish svelte-tv-native $version to npm."
     trap - ERR
-    git tag -a "v$version" -m "sveltetv $version"
+    git tag -a "v$version" -m "Svelte TV $version"
     git push --atomic origin main "v$version"
     echo "Pushed v$version; the release workflow publishes it."

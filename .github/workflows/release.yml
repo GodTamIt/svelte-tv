@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 #
-# Publishes sveltetv to npm when `just release` pushes a `v*` tag. It runs the
+# Publishes svelte-tv-native to npm when `just release` pushes a `v*` tag. It runs the
 # gates again on the tagged commit, since a tag can land on a commit CI
 # failed, then publishes dist/npm through npm's trusted publishing, which
 # needs no token and attaches provenance. A version with a prerelease part,
@@ -62,10 +62,10 @@ jobs:
         run: |
           previous=$(git describe --tags --abbrev=0 --match 'v*' "$GITHUB_REF_NAME^" 2>/dev/null || true)
           {
-            echo "Install with \`npm install ${GITHUB_REF_NAME/#v/sveltetv@}\`."
+            echo "Install with \`npm install ${GITHUB_REF_NAME/#v/svelte-tv-native@}\`."
             echo
             git log --no-merges --format='- %s' ${previous:+"$previous.."}"$GITHUB_REF_NAME" | { grep -v '^- release: ' || true; }
           } > notes.md
           prerelease=()
           case "$GITHUB_REF_NAME" in *-*) prerelease=(--prerelease) ;; esac
-          gh release create "$GITHUB_REF_NAME" --title "sveltetv ${GITHUB_REF_NAME#v}" --notes-file notes.md "${prerelease[@]}"
+          gh release create "$GITHUB_REF_NAME" --title "Svelte TV ${GITHUB_REF_NAME#v}" --notes-file notes.md "${prerelease[@]}"

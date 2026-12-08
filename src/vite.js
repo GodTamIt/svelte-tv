@@ -15,14 +15,14 @@ export function svelteTV({ preprocess = [] } = {}) {
     {
       name: "sveltetv:scene",
       config: () => ({
-        resolve: { dedupe: ["svelte", "sveltetv"] },
-        optimizeDeps: { exclude: ["sveltetv"] },
+        resolve: { dedupe: ["svelte", "svelte-tv-native"] },
+        optimizeDeps: { exclude: ["svelte-tv-native"] },
       }),
     },
     ...svelte({
       // This replaces any preprocess in svelte.config.js.
       preprocess: [...(Array.isArray(preprocess) ? preprocess : [preprocess]), scenePreprocess()],
-      compilerOptions: { hmr: false, experimental: { customRenderer: "sveltetv/renderer" } },
+      compilerOptions: { hmr: false, experimental: { customRenderer: "svelte-tv-native/renderer" } },
     }),
   ];
 }

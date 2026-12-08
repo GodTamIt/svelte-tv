@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script lang="ts">
-  import { View } from "sveltetv";
-  import { lazy, Suspense } from "sveltetv/primitives";
+  import { View } from "svelte-tv-native";
+  import { lazy, Suspense } from "svelte-tv-native/primitives";
 
   let { first, second }: {
     first: () => Promise<{ default: typeof View }>;

@@ -2,7 +2,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { activeElement, Config, createRenderer, type ElementNode } from "sveltetv";
+import { activeElement, Config, createRenderer, type ElementNode } from "svelte-tv-native";
 import ShelfScene from "./ShelfScene.svelte";
 
 vi.mock("../../src/core/env.js", async (importOriginal) => ({

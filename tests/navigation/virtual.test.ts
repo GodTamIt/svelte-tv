@@ -2,7 +2,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { activeElement, Config, createRenderer, useFocusManager, type ElementNode, type NavigableElement, type OnSelectedChanged } from "sveltetv";
+import { activeElement, Config, createRenderer, useFocusManager, type ElementNode, type NavigableElement, type OnSelectedChanged } from "svelte-tv-native";
 import { afterLayout } from "../../src/core/elementNode.js";
 import VirtualScene from "./VirtualScene.svelte";
 

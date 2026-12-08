@@ -6,7 +6,7 @@ import { activeElement } from "../../src/core/activeElement.js";
 import { ElementNode } from "../../src/core/elementNode.js";
 import type { KeyHandler } from "../../src/core/focusKeyTypes.js";
 import { createRenderer, getRootNode } from "../../src/mount.js";
-import renderer from "sveltetv/renderer";
+import renderer from "svelte-tv-native/renderer";
 import Scene from "./Scene.svelte";
 import SceneBooleans from "./SceneBooleans.svelte";
 

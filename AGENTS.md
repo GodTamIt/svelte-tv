@@ -1,6 +1,6 @@
-# sveltetv
+# Svelte TV
 
-sveltetv is a standalone Svelte 5 framework for television apps. It provides reusable scene, rendering, and focus primitives; the gallery is an example app, not part of the framework API.
+Svelte TV is a standalone Svelte 5 framework for television apps. It provides reusable scene, rendering, and focus primitives; the gallery is an example app, not part of the framework API.
 
 ## Read every `AGENTS.md` on your path
 

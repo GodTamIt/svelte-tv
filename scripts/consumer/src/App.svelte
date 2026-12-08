@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script lang="ts">
-  import { Row, View, useFocusManager, type ElementNode } from "sveltetv";
-  import { MemoryRouter, type RouteDefinition } from "sveltetv/primitives/router";
-  import { fade, fly } from "sveltetv/transition";
+  import { Row, View, useFocusManager, type ElementNode } from "svelte-tv-native";
+  import { MemoryRouter, type RouteDefinition } from "svelte-tv-native/primitives/router";
+  import { fade, fly } from "svelte-tv-native/transition";
   import Page from "./Page.svelte";
 
   useFocusManager();

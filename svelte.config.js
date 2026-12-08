@@ -6,6 +6,6 @@ export default {
   preprocess: [scenePreprocess()],
   compilerOptions: {
     runes: true,
-    experimental: { customRenderer: "sveltetv/renderer" },
+    experimental: { customRenderer: "svelte-tv-native/renderer" },
   },
 };

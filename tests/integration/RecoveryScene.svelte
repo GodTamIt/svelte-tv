@@ -1,8 +1,8 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script lang="ts">
   import { untrack } from "svelte";
-  import { Row, View, useFocusManager, type ElementNode, type KeyEventTarget } from "sveltetv";
-  import { Visible } from "sveltetv/primitives";
+  import { Row, View, useFocusManager, type ElementNode, type KeyEventTarget } from "svelte-tv-native";
+  import { Visible } from "svelte-tv-native/primitives";
 
   let { keys, onDestroy, onEnter }: {
     keys: KeyEventTarget;

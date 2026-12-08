@@ -1,6 +1,6 @@
 # Releasing
 
-`sveltetv` is published to npm from GitHub Actions. You run one command; the [release workflow](../.github/workflows/release.yml) checks the tagged commit again and publishes it.
+`svelte-tv-native` is published to npm from GitHub Actions. You run one command; the [release workflow](../.github/workflows/release.yml) checks the tagged commit again and publishes it.
 
 ```sh
 just release patch        # 0.1.0 → 0.1.1
@@ -26,7 +26,7 @@ When the tag arrives, the workflow:
 
 ## What gets published
 
-The repository stays `private`, so `npm publish` from its root fails. [`scripts/package.mjs`](../scripts/package.mjs) builds the publishable package in `dist/npm`:
+The root npm manifest is `private`, so `npm publish` from the repository root fails. [`scripts/package.mjs`](../scripts/package.mjs) builds the publishable package in `dist/npm`:
 
 - `svelte-package` compiles `src/` to JavaScript with declarations, and leaves the components as `.svelte` files.
 - The manifest maps the repository's source exports onto that output, with `types` and `svelte` conditions.
@@ -42,7 +42,7 @@ Do these once:
 
    ```sh
    npm login
-   just package
+   GITHUB_REPOSITORY=OWNER/REPO just package
    npm publish ./dist/npm --access public
    ```
 

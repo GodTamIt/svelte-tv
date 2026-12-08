@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 {
-  description = "sveltetv - Svelte 5 scene and focus primitives for television apps";
+  description = "Svelte TV - Svelte 5 scene and focus primitives for television apps";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";

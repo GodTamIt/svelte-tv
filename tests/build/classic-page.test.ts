@@ -7,7 +7,7 @@ import { runInNewContext } from "node:vm";
 import { parse } from "acorn";
 import { build } from "vite";
 import { expect, it } from "vitest";
-import { classicPage } from "sveltetv/build";
+import { classicPage } from "svelte-tv-native/build";
 
 const bootstrap = '<script type="module" src="./main.ts"></script>';
 const page = (body: string) => `<!doctype html><html lang="en"><head><title>TV app</title></head><body>${body}</body></html>`;

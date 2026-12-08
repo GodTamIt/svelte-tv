@@ -2,7 +2,7 @@
 
 <script lang="ts">
   import { untrack } from "svelte";
-  import { Grid, View, useFocusManager, type ElementNode, type KeyEventTarget } from "sveltetv";
+  import { Grid, View, useFocusManager, type ElementNode, type KeyEventTarget } from "svelte-tv-native";
 
   let { keys, ref, looping, selected, onSelectedChanged }: {
     keys: KeyEventTarget;

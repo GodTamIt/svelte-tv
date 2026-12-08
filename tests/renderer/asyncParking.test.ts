@@ -8,7 +8,7 @@ import { activeElement } from "../../src/core/activeElement.js";
 import type { ElementNode } from "../../src/core/elementNode.js";
 import { focusPath, useFocusManager, type KeyEventTarget } from "../../src/core/focusManager.js";
 import { createRenderer } from "../../src/mount.js";
-import renderer from "sveltetv/renderer";
+import renderer from "svelte-tv-native/renderer";
 import ParkedBranch from "./ParkedBranch.svelte";
 
 vi.mock("../../src/engine/index.js", async (importOriginal) => {

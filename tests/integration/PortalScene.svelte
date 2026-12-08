@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script lang="ts">
-  import { View } from "sveltetv";
-  import { Portal } from "sveltetv/primitives";
+  import { View } from "svelte-tv-native";
+  import { Portal } from "svelte-tv-native/primitives";
   import PortalContent, { setContent } from "./PortalContent.svelte";
 
   let { dispose }: { dispose: () => void } = $props();

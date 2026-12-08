@@ -9,7 +9,7 @@ const scene = vi.hoisted(() => ({
   loadFonts: vi.fn(),
 }));
 
-vi.mock("sveltetv", () => ({
+vi.mock("svelte-tv-native", () => ({
   Config: { fontSettings: {} },
   createRenderer: scene.createRenderer,
   loadFonts: scene.loadFonts,
