@@ -75,4 +75,12 @@ const published = {
 };
 writeFileSync(join(out, "package.json"), JSON.stringify(published, null, 2) + "\n");
 for (const file of ["README.md", "LICENSE", "NOTICE", "LICENSES"]) cpSync(join(root, file), join(out, file), { recursive: true });
+for (const file of [
+  "src/vendor/vector-raster/binding.ts",
+  "src/vendor/vector-raster/utf8.ts",
+  "scripts/vector-raster/generate.mjs",
+  "scripts/vector-raster/README.md",
+]) {
+  cpSync(join(root, file), join(out, "LICENSES/resvg-source", file));
+}
 console.log(`Staged ${manifest.name}@${manifest.version} in ${out}`);

@@ -1,0 +1,29 @@
+SVG raster backend: @resvg/resvg-wasm 2.6.2
+
+The optional general SVG backend embeds a Binaryen wasm2js translation of
+@resvg/resvg-wasm 2.6.2 and adapts its wasm-bindgen glue. These parts are
+available under the Mozilla Public License, v. 2.0. See resvg-MPL-2.0.txt
+and resvg-wasm-THIRD-PARTY.txt in this directory. Svelte TV's independent
+adapter and build tooling remain under the Apache-2.0 license.
+
+Corresponding source and licenses:
+
+- resvg-js, published 2.6.2 revision (MPL-2.0):
+  https://github.com/yisibl/resvg-js/tree/9ca058462ac529120c8cc84ddcd6fef644cc5406
+- resvg/usvg fork used by the published binary (MPL-2.0):
+  https://github.com/zimond/resvg/tree/3495d8705b302d6d266748516973606ca9657906
+- woff2 fork, Apache-2.0:
+  https://github.com/yisibl/woff2-rs/tree/88cce4cd07da2c3f35839068c6f73672700cfc8b
+- wasm-bindgen 0.2.92 (MIT or Apache-2.0) and emitted import ABI:
+  https://github.com/wasm-bindgen/wasm-bindgen/tree/0.2.92
+- Rust standard library, rustc 1.76.0-nightly d86d65bbc (MIT or Apache-2.0):
+  https://github.com/rust-lang/rust/tree/d86d65bbc/library
+- Binaryen wasm2js 132 (Apache-2.0):
+  https://github.com/WebAssembly/binaryen/tree/version_132
+
+The adaptation is in src/vendor/vector-raster/binding.ts, and its translation
+and reconstruction instructions are in scripts/vector-raster/. In the npm
+package, these source files are provided under LICENSES/resvg-source/.
+Include this notice and its companion licenses when redistributing the backend,
+including in an application bundle, and give recipients access to the adapted
+source.

@@ -1,0 +1,20 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="96" height="64" viewBox="0 0 96 64" preserveAspectRatio="xMaxYMin slice">
+  <defs>
+    <linearGradient id="grad"><stop stop-color="#f40"/><stop offset="1" stop-color="#f4d" stop-opacity=".3"/></linearGradient>
+    <pattern id="pat" patternUnits="userSpaceOnUse" width="4" height="4"><path d="M0 0H2V4H0Z" fill="#37f"/></pattern>
+    <clipPath id="clip"><circle cx="58" cy="11" r="8"/></clipPath>
+    <mask id="mask" maskUnits="userSpaceOnUse" x="69" y="0" width="24" height="24"><rect x="71" y="4" width="18" height="13" fill="white" opacity=".4"/></mask>
+    <filter id="blur" x="-.6" y="-.6" width="2.2" height="2.2"><feGaussianBlur stdDeviation="1.3"/></filter>
+    <path id="star" d="M8 1l2 5 6 1-4 3 1 6-5-3-5 3 1-6-4-3 6-1Z"/>
+  </defs>
+  <path d="M3 18L10 4L19 19" fill="none" stroke="#bc3" stroke-width="3" stroke-linecap="round" stroke-linejoin="bevel" stroke-dasharray="5 2"/>
+  <rect x="24" y="3" width="18" height="15" fill="url(#grad)"/>
+  <rect x="47" y="2" width="23" height="18" fill="url(#pat)" clip-path="url(#clip)"/>
+  <rect x="69" y="2" width="23" height="18" fill="#0ff" mask="url(#mask)"/>
+  <rect x="5" y="29" width="11" height="11" opacity=".5" fill="#c86432"/>
+  <rect x="26" y="29" width="11" height="11" fill="#ffd700" filter="url(#blur)"/>
+  <use xlink:href="#star" x="48" y="29" fill="#39a"/>
+  <image x="73" y="29" width="12" height="12" xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGOQ2xLVCAADzgGu3926aQAAAABJRU5ErkJggg=="/>
+  <text x="4" y="58" font-size="15" font-family="DejaVu Sans" fill="#f7a">Café Ω</text>
+</svg>
