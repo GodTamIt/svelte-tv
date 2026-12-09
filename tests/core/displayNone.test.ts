@@ -99,3 +99,17 @@ it("draws neither a display none node nor its subtree, and keeps its alpha", asy
   expect(core.scene.quads).toBe(4);
   expect(child.parent).toBe(middle);
 });
+
+it("lays out a flex element that was display none when it is shown", async () => {
+  const { outer, last } = row();
+  const wrapper = insert(outer, { display: "none", h: 10, gap: 4 });
+  const a = insert(wrapper, { w: 12, h: 10, color: 0xff0000ff });
+  const b = insert(wrapper, { w: 8, h: 10, color: 0x00ff00ff });
+  await settle();
+
+  wrapper.display = "flex";
+  await settle();
+  expect(b.x).toBe(a.w + 4);
+  expect(wrapper.w).toBe(24);
+  expect(wrapper.x).toBe(last.x + last.w + 5);
+});

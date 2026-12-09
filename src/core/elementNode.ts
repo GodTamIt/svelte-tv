@@ -1868,6 +1868,9 @@ export class ElementNode {
       this.lng.displayNone = v === "none";
       this._queueParentLayout();
     }
+    // Its children may have loaded or changed while it was out of the layout, or
+    // laid out as a block: a flex element lays them out again once it is one.
+    if (this._requiresLayout && was !== v && this.rendered) addToLayoutQueue(this);
   }
 
   /**
