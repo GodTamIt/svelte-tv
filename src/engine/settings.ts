@@ -88,6 +88,17 @@ export interface RendererSettings
    */
   wakeFallbackDelay: number;
   /**
+   * ms the loop stays idle before idle maintenance runs: the GL
+   * out-of-memory probe, idle texture cleanup, cache trims and text
+   * layouts ahead. A frame in between restarts the wait, so the probe,
+   * which waits for the GPU in Chrome, runs after the GPU has drained and
+   * not as an animation ends, when the next key press tends to arrive. A
+   * critical texture cleanup does not wait for it: it runs after the
+   * frame's uploads. 0 or less runs it as soon as the loop goes idle.
+   * Default 500.
+   */
+  idleMaintenanceDelay: number;
+  /**
    * Once the loop goes idle, ask the platform to put the last drawn frame
    * on screen (`Platform.present`: the web platform flips the canvas's
    * opacity between 1 and 0.999, so the canvas's inline opacity is the
@@ -249,6 +260,12 @@ export function resolveSettings(
         ? 50
         : s.wakeFallbackDelay > 0
         ? s.wakeFallbackDelay
+        : 0,
+    idleMaintenanceDelay:
+      s.idleMaintenanceDelay === undefined
+        ? 500
+        : s.idleMaintenanceDelay > 0
+        ? s.idleMaintenanceDelay
         : 0,
     presentOnIdle: s.presentOnIdle ?? false,
     imageAtlas: s.imageAtlas ?? false,

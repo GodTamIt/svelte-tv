@@ -310,6 +310,7 @@ export class Renderer extends RendererCore {
     loop.targetFrameTime = frameTime(s.targetFPS);
     this.snapper.period = frameTime(s.animationSnapRate);
     loop.wakeFallbackDelay = s.wakeFallbackDelay;
+    loop.idleMaintenanceDelay = s.idleMaintenanceDelay;
     this.loop = loop;
     // No restore: the context is gone for good and the app reloads (1.10).
     backend.onContextLost = () => {
@@ -594,11 +595,12 @@ export class Renderer extends RendererCore {
   }
 
   /**
-   * Idle maintenance, at most once per idle period, from a timer queued on
-   * going idle: the GL out-of-memory probe (drained here, never in the
-   * frame loop: spec 12.1), texture memory cleanup, the trim of the
-   * params blocks no node holds and of the text layout cache, and the
-   * layouts of the text nodes no walk has visited yet (idleTextLayouts).
+   * Idle maintenance, at most once per idle period, from a timer that runs
+   * once the loop has stayed idle for idleMaintenanceDelay: the GL
+   * out-of-memory probe (drained here, never in the frame loop: spec
+   * 12.1), texture memory cleanup, the trim of the params blocks no node
+   * holds and of the text layout cache, and the layouts of the text nodes
+   * no walk has visited yet (idleTextLayouts).
    */
   protected maintain(): void {
     // Held while the work runs: its events wait for the flush below rather

@@ -46,7 +46,10 @@ export interface LoopHost {
    * meanwhile (the telemetry's).
    */
   paused(): void;
-  /** Idle maintenance, run from a timer after going idle. */
+  /**
+   * Idle maintenance, run from a timer once the loop has stayed idle for
+   * `idleMaintenanceDelay`, at most once per idle period.
+   */
   maintain(): void;
   /** A frame, or an idle listener, threw (settings.handleLoopError). */
   error(error: unknown): void;
@@ -57,7 +60,8 @@ export interface LoopHost {
  * something needs one and is drawn on the next animation frame, capped at
  * `targetFrameTime` with 1.10's tolerance and grid snapping. A frame that
  * leaves nothing to do puts the loop to sleep (no idle polling): `idle` is
- * emitted and maintenance runs from a timer. The first frame after a sleep
+ * emitted, and maintenance runs from a timer once the loop has stayed
+ * asleep for `idleMaintenanceDelay`. The first frame after a sleep
  * or a resume steps one frame, not the time slept.
  *
  * Some hosts (Xumo's WPE) stop delivering animation frames once none has
@@ -76,6 +80,14 @@ export class FrameLoop {
    * arms no timer.
    */
   wakeFallbackDelay = 0;
+  /**
+   * ms the loop stays asleep before idle maintenance runs
+   * (settings.idleMaintenanceDelay). Maintenance probes GL errors, and in
+   * Chrome `getError` waits for the GPU to finish the last frame: run as
+   * an animation ends, it took 29 ms on a MediaTek TV, the moment the next
+   * D-pad press tends to arrive.
+   */
+  idleMaintenanceDelay = 0;
   /** Stopped by pause(): nothing is scheduled or drawn until resume(). */
   paused = false;
   /** Stopped by stop() (context loss, destroy): for good. */
@@ -105,12 +117,13 @@ export class FrameLoop {
   private fallbackHandle = NO_FRAME;
   private asleep = true;
   /**
-   * A maintenance timer is already queued: guards against a second one
-   * queued for the same idle period (a wake that goes idle again before the
-   * first timer's callback has run stacks redundant `host.maintain()` calls
-   * otherwise). Cleared when the timer runs.
+   * A maintenance timer is already queued: at most one is (a wake that goes
+   * idle again before it runs re-arms it from there instead of stacking
+   * another). Cleared when the timer runs.
    */
   private maintenanceQueued = false;
+  /** `now()` when the loop last went to sleep: maintenance waits from here. */
+  private idleAt = 0;
   /** Pacing grid (1.10 WebPlatform lastFrameTime). */
   private grid = 0;
   /** Time of the last drawn frame; -1 after a sleep or a resume. */
@@ -153,9 +166,24 @@ export class FrameLoop {
     };
     this.maintain = (): void => {
       this.maintenanceQueued = false;
-      if (this.asleep === true && this.stopped === false) {
-        this.host.maintain();
+      // Awake, paused or stopped: the next time the loop goes idle arms it.
+      if (
+        this.asleep === false ||
+        this.paused === true ||
+        this.stopped === true
+      ) {
+        return;
       }
+      // The loop woke and went back to sleep while this timer waited: the
+      // idle period it now runs in is younger than the delay.
+      const wait =
+        this.idleAt + this.idleMaintenanceDelay - this.platform.now();
+      if (wait > 0) {
+        this.maintenanceQueued = true;
+        this.platform.setTimeout(this.maintain, wait);
+        return;
+      }
+      this.host.maintain();
     };
   }
 
@@ -355,9 +383,10 @@ export class FrameLoop {
     if (this.asleep === false) {
       this.asleep = true;
       this.last = -1;
+      this.idleAt = this.platform.now();
       if (this.maintenanceQueued === false) {
         this.maintenanceQueued = true;
-        this.platform.setTimeout(this.maintain, 0);
+        this.platform.setTimeout(this.maintain, this.idleMaintenanceDelay);
       }
       host.idle();
     }
