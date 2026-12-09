@@ -1,6 +1,6 @@
 {
   "name": "svelte-tv-native",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "private": true,
   "description": "Svelte 5 scene and focus primitives for television apps",
   "keywords": [
