@@ -17,6 +17,7 @@
   }
 </script>
 
-<View {...props} {height} onLayout={layout} clipping>
+<!-- Clipped only while it may scroll: a clip ends the renderer's batch. -->
+<View {...props} {height} onLayout={layout} clipping={marquee}>
   <MarqueeText {...textProps} {marquee} clipWidth={width} {delay} {speed} {scrollGap} {easing} {children} />
 </View>
