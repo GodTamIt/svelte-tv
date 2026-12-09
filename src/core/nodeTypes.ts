@@ -15,10 +15,13 @@ export class TextNode {
   declare readonly _type: "text";
   declare parent: ElementText | undefined;
   declare text: string;
+  /** @internal The renderer's parent for it: an element, or a fragment it waits in. */
+  declare _sceneParent: object | undefined;
 
   constructor(text: string) {
     this._type = "text";
     this.parent = undefined;
     this.text = text;
+    this._sceneParent = undefined;
   }
 }

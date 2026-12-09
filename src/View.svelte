@@ -2,7 +2,7 @@
 <script lang="ts">
   import type { ElementNode } from "./core/elementNode.js";
   import type { ViewProps } from "./elements.js";
-  import { SceneProps } from "./sceneProps.js";
+  import { SceneProps } from "./sceneProps.svelte.js";
 
   let { children, ref = $bindable(), ...props }: ViewProps = $props();
   // The rest-props object stays the same; its values are read in `sync()`.

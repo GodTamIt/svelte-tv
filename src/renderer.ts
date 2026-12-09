@@ -6,14 +6,14 @@ import { ElementNode, enqueueDelete } from "./core/elementNode.js";
 import { TextNode } from "./core/nodeTypes.js";
 import { isElementText } from "./core/utils.js";
 import { sceneTransition, type TransitionSource } from "./transition/runtime.js";
-import { SceneProps } from "./sceneProps.js";
+import { SceneProps } from "./sceneProps.svelte.js";
 import type { DOMNode } from "./core/dom-renderer/domRenderer.js";
 import type {} from "./elements.js";
 
 type SceneChild = ElementNode | TextNode | SceneComment;
 type SceneParent = ElementNode | SceneFragment;
-interface SceneFragment { children: SceneChild[] }
-interface SceneComment { data: string }
+interface SceneFragment { children: SceneChild[]; _sceneParent: undefined }
+interface SceneComment { data: string; _sceneParent: SceneParent | undefined }
 
 type SceneNodes = {
   fragment: SceneFragment;
@@ -23,17 +23,21 @@ type SceneNodes = {
 };
 
 // Svelte needs its comments and text in sibling order; focus and layout must
-// never see the comments (or the text outside a scene text element).
-const sceneChildren = new WeakMap<ElementNode, SceneChild[]>();
-const parents = new WeakMap<SceneChild, SceneParent>();
-const attributes = new WeakMap<ElementNode, Map<string, unknown>>();
-const forwardedProps = new WeakMap<ElementNode, Record<string, unknown>>();
+// never see the comments (or the text outside a scene text element). What
+// the renderer keeps for a node is in the node's own `_scene*` fields, not
+// WeakMaps: their lookups were nearly half of inserting a node on a Google TV.
 
 function children(parent: SceneParent): SceneChild[] {
   if (!(parent instanceof ElementNode)) return parent.children;
-  let list = sceneChildren.get(parent);
-  if (!list) sceneChildren.set(parent, list = []);
-  return list;
+  return (parent._sceneChildren ??= []) as SceneChild[];
+}
+
+function parentOf(node: SceneChild | SceneFragment): SceneParent | undefined {
+  return node._sceneParent as SceneParent | undefined;
+}
+
+function attributesOf(node: ElementNode): Map<string, unknown> | undefined {
+  return node._sceneAttributes;
 }
 
 function participates(parent: ElementNode, child: SceneChild): child is ElementNode | TextNode {
@@ -42,7 +46,7 @@ function participates(parent: ElementNode, child: SceneChild): child is ElementN
 
 function updateText(node: ElementNode) {
   if (isElementText(node)) {
-    const explicit = attributes.get(node)?.get("text");
+    const explicit = attributesOf(node)?.get("text");
     node.text = explicit == null ? node.getText() : String(explicit);
   }
 }
@@ -64,14 +68,14 @@ function insert(parent: SceneParent, node: SceneChild | SceneFragment, anchor: S
     const pending = node.children;
     node.children = [];
     // Rendering a child can run user callbacks. Empty the source before attaching any child.
-    for (const child of pending) parents.delete(child);
-    if (anchor !== null && parents.get(anchor) !== parent) anchor = null;
+    for (const child of pending) child._sceneParent = undefined;
+    if (anchor !== null && parentOf(anchor) !== parent) anchor = null;
     for (const child of pending) insert(parent, child, anchor);
     return;
   }
   if (node === anchor) return;
 
-  const previous = parents.get(node);
+  const previous = parentOf(node);
   if (previous) {
     const list = children(previous);
     list.splice(list.indexOf(node), 1);
@@ -82,7 +86,7 @@ function insert(parent: SceneParent, node: SceneChild | SceneFragment, anchor: S
   const index = anchor === null ? -1 : list[end - 1] === anchor ? end - 1 : list.indexOf(anchor);
   const position = index < 0 ? end : index;
   list.splice(position, 0, node);
-  parents.set(node, parent);
+  node._sceneParent = parent;
   if (node instanceof ElementNode && node._queueDelete !== undefined && node._queueDelete < 0) {
     enqueueDelete(node, 1);
   }
@@ -121,11 +125,11 @@ function insert(parent: SceneParent, node: SceneChild | SceneFragment, anchor: S
 }
 
 function remove(node: SceneChild) {
-  const parent = parents.get(node);
+  const parent = parentOf(node);
   if (!parent) return;
   const list = children(parent);
   list.splice(list.indexOf(node), 1);
-  parents.delete(node);
+  node._sceneParent = undefined;
   if (parent instanceof ElementNode && participates(parent, node)) {
     parent.removeChild(node);
     node.parent = undefined;
@@ -139,10 +143,9 @@ interface Listeners {
   property: unknown;
   handlers: Set<Handler>;
 }
-const listeners = new WeakMap<ElementNode, Map<string, Listeners>>();
 
 function writeProperty(node: ElementNode, key: string, value: unknown) {
-  const slot = listeners.get(node)?.get(key);
+  const slot = node._sceneListeners?.get(key);
   if (slot) slot.property = value;
   else node[key] = value;
 }
@@ -167,7 +170,7 @@ function removeAttribute(node: ElementNode, key: string) {
     setSceneProps(node, {});
     return;
   }
-  if (!attributes.get(node)?.delete(key)) return;
+  if (!attributesOf(node)?.delete(key)) return;
   if (key === "text" && isElementText(node)) updateText(node);
   else if (key === "effects" || key === "__proto__") return;
   else if (key === "states") writeProperty(node, key, []);
@@ -189,8 +192,7 @@ function setAttribute(node: ElementNode, key: string, value: unknown) {
     removeAttribute(node, key);
     return;
   }
-  let props = attributes.get(node);
-  if (!props) attributes.set(node, props = new Map());
+  const props = (node._sceneAttributes ??= new Map());
   props.set(key, value);
   if (key === "__proto__" || (key === "style" && typeof value === "string")) return;
   writeProperty(node, key, value);
@@ -198,7 +200,7 @@ function setAttribute(node: ElementNode, key: string, value: unknown) {
 
 // Svelte spreads stringify style objects and discard event return values.
 function setSceneProps(node: ElementNode, next: Record<string, unknown>) {
-  const previous = forwardedProps.get(node);
+  const previous = node._sceneForwarded;
   if (previous) {
     for (const key of Object.keys(previous)) {
       if (!Object.prototype.hasOwnProperty.call(next, key)) removeAttribute(node, key);
@@ -209,14 +211,14 @@ function setSceneProps(node: ElementNode, next: Record<string, unknown>) {
       setAttribute(node, key, next[key]);
     }
   }
-  forwardedProps.set(node, next);
+  node._sceneForwarded = next;
 }
 
 export default createRenderer<SceneNodes>({
-  createFragment: () => ({ children: [] }),
+  createFragment: () => ({ children: [], _sceneParent: undefined }),
   createElement: (name) => new ElementNode(name),
   createText: (data) => new TextNode(data),
-  createComment: (data) => ({ data }),
+  createComment: (data) => ({ data, _sceneParent: undefined }),
   getNodeType(node) {
     if (node instanceof ElementNode) return "element";
     if (node instanceof TextNode) return "text";
@@ -225,14 +227,14 @@ export default createRenderer<SceneNodes>({
   getText: (node) => node instanceof TextNode ? node.text : node.data,
   setText(node, text) {
     node.text = text;
-    const parent = parents.get(node);
+    const parent = parentOf(node);
     if (parent instanceof ElementNode) updateText(parent);
   },
   getAttribute(node, key) {
-    const value = attributes.get(node)?.get(sceneKey(key));
+    const value = attributesOf(node)?.get(sceneKey(key));
     return value == null ? null : String(value);
   },
-  hasAttribute: (node, key) => attributes.get(node)?.has(sceneKey(key)) ?? false,
+  hasAttribute: (node, key) => attributesOf(node)?.has(sceneKey(key)) ?? false,
   setAttribute,
   removeAttribute,
   getFirstChild: (parent) => children(parent)[0] ?? null,
@@ -241,18 +243,17 @@ export default createRenderer<SceneNodes>({
     return list[list.length - 1] ?? null;
   },
   getNextSibling(node) {
-    const parent = parents.get(node);
+    const parent = parentOf(node);
     if (!parent) return null;
     const list = children(parent);
     return list[list.indexOf(node) + 1] ?? null;
   },
-  getParent: (node) => parents.get(node) ?? null,
+  getParent: (node) => parentOf(node) ?? null,
   insert,
   remove,
   addEventListener(target, type, handler: Handler, options) {
     const key = handlerKey(type, options);
-    let events = listeners.get(target);
-    if (!events) listeners.set(target, events = new Map());
+    const events = (target._sceneListeners ??= new Map());
     let entry = events.get(key);
     if (!entry) {
       const slot: Listeners = { property: target[key], handlers: new Set() };
@@ -274,7 +275,7 @@ export default createRenderer<SceneNodes>({
   },
   removeEventListener(target, type, handler: Handler, options) {
     const key = handlerKey(type, options);
-    const events = listeners.get(target);
+    const events = target._sceneListeners;
     const entry = events?.get(key);
     if (!entry?.handlers.delete(handler) || entry.handlers.size !== 0) return;
     events!.delete(key);

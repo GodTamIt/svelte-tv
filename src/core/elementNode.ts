@@ -605,6 +605,16 @@ export interface ElementNode extends RendererNode, FocusNode {
   _undoStyles?: string[];
   _stateBase?: Record<string, unknown>;
   _display?: "flex" | "block" | "none";
+  /** @internal The renderer's parent for it: an element, or a fragment it waits in. */
+  _sceneParent: object | undefined;
+  /** @internal Its children as Svelte placed them, comments and all. */
+  _sceneChildren: unknown[] | undefined;
+  /** @internal Attributes as Svelte set them, for getAttribute. */
+  _sceneAttributes: Map<string, unknown> | undefined;
+  /** @internal The props a plain-object `_sceneProps` last forwarded. */
+  _sceneForwarded: Record<string, unknown> | undefined;
+  /** @internal Event listeners Svelte added, by handler prop. */
+  _sceneListeners: Map<string, { property: unknown; handlers: Set<(this: ElementNode, ...args: unknown[]) => unknown> }> | undefined;
   _flexItem?: boolean;
   _onLayout?: (this: ElementNode, target: ElementNode) => void;
   _requiresLayout: boolean;
@@ -1107,6 +1117,11 @@ export class ElementNode {
     this._stateBase = undefined;
     this._display = undefined;
     this._flexItem = undefined;
+    this._sceneParent = undefined;
+    this._sceneChildren = undefined;
+    this._sceneAttributes = undefined;
+    this._sceneForwarded = undefined;
+    this._sceneListeners = undefined;
     this._onLayout = undefined;
     this._requiresLayout = false;
     this._focusGen = 0;

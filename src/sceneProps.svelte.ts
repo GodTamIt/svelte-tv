@@ -24,6 +24,11 @@ export class SceneProps {
   private write: Write | null = null;
   private remove: Remove | null = null;
   private previousSymbols: symbol[] | undefined;
+  private symbols: symbol[] = [];
+  private symbolValues: unknown[] = [];
+  /** Bumped when the attachments change, so `attachments()` reads them again. */
+  private version = $state(0);
+  private versions = 0;
 
   constructor(private readonly props: Props) {}
 
@@ -41,6 +46,7 @@ export class SceneProps {
       if (typeof key !== "string" || key === "_sceneProps") continue;
       if (keys[index] !== key) {
         this.reshape(own);
+        this.syncSymbols(own);
         return;
       }
       const value = props[key];
@@ -51,10 +57,58 @@ export class SceneProps {
       index++;
     }
     if (index !== keys.length) this.reshape(own);
+    this.syncSymbols(own);
   }
 
-  /** The keys themselves changed: a spread gained or dropped one. */
+  /**
+   * The symbol-keyed props, Svelte attachments, read in the same pass as the
+   * rest: asking the rest-props proxy for its keys again in `attachments()`
+   * enumerated it twice on every mount.
+   */
+  private syncSymbols(own: (string | symbol)[]) {
+    const props = this.props;
+    const symbols = this.symbols;
+    const values = this.symbolValues;
+    let count = 0;
+    let changed = false;
+    for (let i = 0; i < own.length; i++) {
+      const key = own[i]!;
+      if (typeof key !== "symbol") continue;
+      const value = props[key];
+      if (symbols[count] !== key || values[count] !== value) changed = true;
+      count++;
+    }
+    if (!changed && count === symbols.length) return;
+    const nextSymbols: symbol[] = [];
+    const nextValues: unknown[] = [];
+    for (let i = 0; i < own.length; i++) {
+      const key = own[i]!;
+      if (typeof key !== "symbol") continue;
+      nextSymbols.push(key);
+      nextValues.push(props[key]);
+    }
+    this.symbols = nextSymbols;
+    this.symbolValues = nextValues;
+    // Written, not incremented: reading it here would make sync() depend on it.
+    this.version = ++this.versions;
+  }
+
+  /** The keys themselves changed: a spread gained or dropped one, or this is the first read. */
   private reshape(own: (string | symbol)[]) {
+    if (this.keys.length === 0) {
+      const props = this.props;
+      const keys = this.keys;
+      const values = this.values;
+      for (let i = 0; i < own.length; i++) {
+        const key = own[i]!;
+        if (typeof key !== "string" || key === "_sceneProps") continue;
+        const value = props[key];
+        keys.push(key);
+        values.push(value);
+        this.put(key, value);
+      }
+      return;
+    }
     const before = new Map<string, unknown>();
     for (let i = 0; i < this.keys.length; i++) before.set(this.keys[i]!, this.values[i]);
     const keys: string[] = [];
@@ -95,12 +149,12 @@ export class SceneProps {
 
   /**
    * The symbol-keyed props, Svelte attachments, for the node's own attribute
-   * spread. Only their keys and values are read, so a View given none never
-   * spreads again.
+   * spread, as the last `sync()` found them: a View given none never spreads
+   * again.
    */
   attachments(): Record<symbol, unknown> {
-    const props = this.props;
-    const symbols = Object.getOwnPropertySymbols(props);
+    void this.version;
+    const symbols = this.symbols;
     const previous = this.previousSymbols;
     if (previous === undefined && symbols.length === 0) return noAttachments;
     const attachments: Record<symbol, unknown> = {};
@@ -108,7 +162,7 @@ export class SceneProps {
     // attachment can be added again after a spread drops the key.
     if (previous !== undefined) for (const key of previous) attachments[key] = undefined;
     this.previousSymbols = symbols.length > 0 ? symbols : undefined;
-    for (const key of symbols) attachments[key] = props[key];
+    for (let i = 0; i < symbols.length; i++) attachments[symbols[i]!] = this.symbolValues[i];
     return attachments;
   }
 }
