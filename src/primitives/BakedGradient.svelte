@@ -32,8 +32,10 @@
 {#if strip}
   <View {width} {height} {alpha} skipFocus {...props}>
     {#if strip.texture}
+      <!-- Scene nodes, not Views: a new tint or strip then writes the one prop to
+           each tile rather than forwarding every prop of a hundred tiles again. -->
       {#each strip.tiles as tile, index (index)}
-        <View x={tile.x} y={tile.y} width={tile.width} height={tile.height} texture={strip.texture} color={tint} skipFocus />
+        <view x={tile.x} y={tile.y} width={tile.width} height={tile.height} texture={strip.texture} color={tint} skipFocus></view>
       {/each}
     {/if}
   </View>
