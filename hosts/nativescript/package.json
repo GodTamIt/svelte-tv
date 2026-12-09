@@ -14,19 +14,19 @@
     "run:ios": "npm run scene && ns run ios --emulator --no-hmr"
   },
   "dependencies": {
-    "@nativescript/canvas": "3.0.0-alpha.10",
-    "@nativescript/canvas-media": "3.0.0-alpha.10",
-    "@nativescript/canvas-polyfill": "3.0.0-alpha.10",
+    "@nativescript/canvas": "3.0.23",
+    "@nativescript/canvas-media": "3.0.23",
+    "@nativescript/canvas-polyfill": "3.0.23",
     "@nativescript/canvas-svg": "file:./stubs/canvas-svg",
     "@nativescript/core": "9.2.0-tvos.0"
   },
   "devDependencies": {
-    "@nativescript/ios": "9.1.0",
+    "@nativescript/ios": "9.1.1",
     "@nativescript/tvos": "9.1.0",
-    "@nativescript/types": "9.1.1",
-    "@nativescript/webpack": "5.0.39-tvos.0",
+    "@nativescript/types": "9.1.4",
+    "@nativescript/webpack": "5.0.43",
     "nativescript": "9.2.0-tvos.0",
-    "typescript": "6.0.3"
+    "typescript": "7.0.2"
   },
   "overrides": {
     "@nativescript/canvas": "$@nativescript/canvas",
