@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Modified for Svelte TV.
 
+export { default as BakedGradient } from "./BakedGradient.svelte";
+export { bakeGradientStrip, gradientAxis, type GradientAxis, type LinearGradientValue } from "./bakedGradient.js";
 export { default as Border } from "./Border.svelte";
 export * from "./borderBox.js";
 export { default as Image } from "./Image.svelte";
