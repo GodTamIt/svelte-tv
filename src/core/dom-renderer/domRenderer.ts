@@ -1497,6 +1497,7 @@ function resolveNodeDefaults(
     alpha: props.alpha ?? 1,
     ignoreParentAlpha: props.ignoreParentAlpha ?? false,
     displayNone: props.displayNone ?? false,
+    opaque: props.opaque ?? false,
     autosize: props.autosize ?? false,
     clipping: props.clipping ?? false,
     color,
@@ -2118,6 +2119,13 @@ export class DOMNode extends EventEmitter implements IRendererNode {
   set ignoreParentAlpha(v: boolean) {
     this.props.ignoreParentAlpha = v;
     updateNodeStyles(this);
+  }
+
+  get opaque(): boolean {
+    return this.props.opaque;
+  }
+  set opaque(v: boolean) {
+    this.props.opaque = v;
   }
 
   get displayNone(): boolean {

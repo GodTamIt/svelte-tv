@@ -266,6 +266,16 @@ export class ScenePass {
   private pendingText = new Int32Array(64);
   private pendingCount = 0;
   /**
+   * Opaque quads of the current chunk (the `opaque` hint, drawn at full
+   * alpha): each one's quad index and box. cullCovered collapses the quads
+   * drawn before one, inside its box.
+   */
+  private occluderQuad = new Int32Array(8);
+  private occluderBox = new Float64Array(32);
+  private occluderCount = 0;
+  /** Quads cullCovered collapsed since the last walk began. */
+  culled = 0;
+  /**
    * Per program id, the program its quads that bind the white texture draw
    * with (ShaderRegistry.untextured); a program past its end draws with
    * itself.
@@ -321,8 +331,10 @@ export class ScenePass {
     this.updated = 0;
     this.emitted = 0;
     this.textEmitted = 0;
+    this.culled = 0;
     // A walk that threw left its queue behind; this walk re-collects.
     this.pendingCount = 0;
+    this.occluderCount = 0;
     // Counted per walk rather than as a running total, so the counter never
     // grows without bound (and never leaves the Smi range on 32-bit).
     s.writes = 0;
@@ -1181,6 +1193,145 @@ export class ScenePass {
       this.hooks.perOpMatch(id, ops.node[last]!);
     ops.add(program, params, texture, clip, id, quad, match);
     this.emitted++;
+    if (s.opaqueCount !== 0 && s.opaques[id] === true) {
+      this.addOccluder(id, state, quad);
+    }
+  }
+
+  /**
+   * Keep node `id`'s quad `quad` as an occluder when it draws every pixel of
+   * its box at full alpha: an `opaque` node at world alpha 1 with opaque
+   * corner colours, axis-aligned, with the Default program (no rounded
+   * corners, border or shadow), its texture uploaded (not a placeholder), and
+   * a clip, if any, around the whole quad. The hint vouches for the texels.
+   */
+  private addOccluder(id: number, state: number, quad: number): void {
+    const s = this.nodes;
+    const o = id * I_STRIDE;
+    if (
+      s.f64[id * F_STRIDE + F_WORLD_ALPHA]! < 1 ||
+      (state & (ST_PLACEHOLDER | ST_TEXT | ST_QUAD_GROWS)) !== 0 ||
+      s.i32[o + I_SHADER] !== 0 ||
+      s.params[id] !== null ||
+      (s.i32[o + I_TEXTURE] !== NULL && (state & ST_CONTENT_READY) === 0)
+    ) {
+      return;
+    }
+    const u32 = s.u32;
+    if (
+      (u32[o + I_PM_TL]! & u32[o + I_PM_TR]! & u32[o + I_PM_BL]! & u32[o + I_PM_BR]!) >>> 24 !==
+      0xff
+    ) {
+      return;
+    }
+    const f = this.stream.f32;
+    const i = quad * 24;
+    const x0 = f[i]!;
+    const y0 = f[i + 1]!;
+    const x1 = f[i + 6]!;
+    const y2 = f[i + 13]!;
+    // TL, TR, BL, BR of an axis-aligned box, not mirrored.
+    if (
+      f[i + 7] !== y0 || f[i + 12] !== x0 || f[i + 18] !== x1 || f[i + 19] !== y2 ||
+      !(x1 > x0) || !(y2 > y0)
+    ) {
+      return;
+    }
+    const clip = s.i32[o + I_CLIP]!;
+    if (clip !== 0) {
+      const c = this.clips;
+      if (
+        c.valid[clip] !== 1 ||
+        c.x[clip]! > x0 || c.y[clip]! > y0 ||
+        c.x[clip]! + c.w[clip]! < x1 || c.y[clip]! + c.h[clip]! < y2
+      ) {
+        return;
+      }
+    }
+    const n = this.occluderCount;
+    if (n === this.occluderQuad.length) {
+      const quads = new Int32Array(n * 2);
+      quads.set(this.occluderQuad);
+      this.occluderQuad = quads;
+      const boxes = new Float64Array(n * 8);
+      boxes.set(this.occluderBox);
+      this.occluderBox = boxes;
+    }
+    this.occluderQuad[n] = quad;
+    const b = this.occluderBox;
+    b[n * 4] = x0;
+    b[n * 4 + 1] = y0;
+    b[n * 4 + 2] = x1;
+    b[n * 4 + 3] = y2;
+    this.occluderCount = n + 1;
+  }
+
+  /**
+   * Collapse each quad of the current chunk that an occluder drawn after it
+   * covers whole, so the GPU fills none of it: a full-screen image under an
+   * opaque one still cost a fill-bound TV GPU its whole area. The quad keeps
+   * its place in its op, so batching is unchanged. An op whose quads may draw
+   * past their vertices (ST_QUAD_GROWS) is left alone. Called before the
+   * chunk is drawn; it forgets the chunk's occluders.
+   */
+  cullCovered(): void {
+    const n = this.occluderCount;
+    if (n === 0) {
+      return;
+    }
+    this.occluderCount = 0;
+    const s = this.nodes;
+    const ops = this.ops;
+    const f = this.stream.f32;
+    const quads = this.occluderQuad;
+    const b = this.occluderBox;
+    let last = 0;
+    for (let j = 0; j < n; j++) {
+      if (quads[j]! > last) last = quads[j]!;
+    }
+    for (let k = 0; k < ops.length; k++) {
+      const start = ops.start[k]!;
+      if (start >= last) {
+        break;
+      }
+      const node = ops.node[k]!;
+      const no = node * I_STRIDE;
+      if (s.i32[no + I_UID] === 0 || (s.u32[no + I_STATE]! & ST_QUAD_GROWS) !== 0) {
+        continue;
+      }
+      const end = start + ops.count[k]!;
+      for (let q = start; q < end && q < last; q++) {
+        const i = q * 24;
+        const ax = f[i]!;
+        const ay = f[i + 1]!;
+        const bx = f[i + 6]!;
+        const by = f[i + 7]!;
+        const cx = f[i + 12]!;
+        const cy = f[i + 13]!;
+        const dx = f[i + 18]!;
+        const dy = f[i + 19]!;
+        const minX = Math.min(ax, bx, cx, dx);
+        const minY = Math.min(ay, by, cy, dy);
+        const maxX = Math.max(ax, bx, cx, dx);
+        const maxY = Math.max(ay, by, cy, dy);
+        for (let j = 0; j < n; j++) {
+          const o = j * 4;
+          if (
+            q < quads[j]! &&
+            minX >= b[o]! && minY >= b[o + 1]! && maxX <= b[o + 2]! && maxY <= b[o + 3]!
+          ) {
+            f[i + 6] = ax;
+            f[i + 7] = ay;
+            f[i + 12] = ax;
+            f[i + 13] = ay;
+            f[i + 18] = ax;
+            f[i + 19] = ay;
+            this.culled++;
+            break;
+          }
+        }
+      }
+    }
   }
 
   /**

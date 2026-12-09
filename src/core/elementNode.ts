@@ -514,6 +514,7 @@ const LightningRendererNonAnimatingProps = [
   "group",
   "ignoreParentAlpha",
   "imageType",
+  "opaque",
   "letterSpacing",
   "maxHeight",
   "maxLines",

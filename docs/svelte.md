@@ -14,6 +14,8 @@ Use `bind:ref` on the wrappers and `bind:this` on intrinsic `<view>` and `<text>
 
 To hide part of a scene without unmounting it, set `display="none"` on it. The node and its subtree leave the parent's flex layout and are not drawn, and the parent lays out again; the nodes, their textures and their own alpha stay, so setting `display` back (to `undefined`, `"block"` or `"flex"`) shows it without mounting anything. An element at `alpha={0}` keeps its room in the layout. Like alpha 0, `display="none"` keeps a node from mouse hits and from taking back focus, but key navigation can still reach a focusable node inside: give it `skipFocus` too. A flex parent also lays out again when a child's `width`, `height` or `flexItem` changes.
 
+Set `opaque` on a node whose texture or colour covers every pixel of its box, such as a full-screen JPEG backdrop. While it draws at full alpha, axis-aligned, without rounded corners, a border or a shadow, and with its image loaded, the renderer skips the quads entirely under it, which a TV GPU otherwise fills only to cover them. It is a promise the renderer can't check: on an image with transparent pixels, what is under them disappears. Quads only partly under it are drawn as usual.
+
 Scene components are client-rendered. The custom renderer does not hydrate HTML or support DOM-specific syntax such as `{@html}`, DOM-only bindings, or the `animate:` directive. Put any HTML-only controls or browser services in the host, outside the scene.
 
 ## Transitions

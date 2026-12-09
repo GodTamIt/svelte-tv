@@ -111,6 +111,9 @@ export function applyNodeProps(node: Node, props: Partial<INodeProps>): void {
       case 'displayNone':
         node.displayNone = value as boolean;
         break;
+      case 'opaque':
+        node.opaque = value as boolean;
+        break;
       case 'placeholderColor':
         node.placeholderColor = value as number;
         break;

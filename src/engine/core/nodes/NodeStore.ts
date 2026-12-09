@@ -149,6 +149,10 @@ export class NodeStore {
   textureRefs: (object | null)[] = [];
   vectors: (VectorData | null)[] = [];
   vectorSnaps: (boolean | null)[] = [];
+  /** The `opaque` hint: what the node shows covers every pixel of its quad. */
+  opaques: (boolean | null)[] = [];
+  /** Live nodes with the `opaque` hint: none, and the scene pass never looks. */
+  opaqueCount = 0;
   srcs: (string | null)[] = [];
   textureOptions: (object | null)[] = [];
   clipMargins: (number[] | null)[] = [];
@@ -229,6 +233,7 @@ export class NodeStore {
     growSide(this.textureRefs, capacity);
     growSide(this.vectors, capacity);
     growSide(this.vectorSnaps, capacity);
+    growSide(this.opaques, capacity);
     growSide(this.srcs, capacity);
     growSide(this.textureOptions, capacity);
     growSide(this.clipMargins, capacity);
@@ -366,6 +371,8 @@ export class NodeStore {
     this.textureRefs[id] = null;
     this.vectors[id] = null;
     this.vectorSnaps[id] = null;
+    if (this.opaques[id] === true) this.opaqueCount--;
+    this.opaques[id] = null;
     this.srcs[id] = null;
     this.textureOptions[id] = null;
     this.clipMargins[id] = null;

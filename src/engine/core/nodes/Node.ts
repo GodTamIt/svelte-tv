@@ -147,6 +147,7 @@ export interface INodeProps {
   parent: Node | null;
   ignoreParentAlpha: boolean;
   displayNone: boolean;
+  opaque: boolean;
   placeholderColor: number;
   autosize: boolean;
   /**
@@ -719,6 +720,29 @@ export class Node extends EventEmitter {
   /** Culls the node and its subtree as world alpha 0 would, keeping its own alpha. */
   set displayNone(v: boolean) {
     setStateBit(this, ST_DISPLAY_NONE, v === true, DIRTY_ALPHA);
+  }
+
+  get opaque(): boolean {
+    const id = this.id;
+    return id !== NULL && this.renderer.nodes.opaques[id] === true;
+  }
+  /**
+   * The app's word that what the node shows (its texture, or its colour)
+   * covers every pixel of its quad: drawn at full alpha, it lets the scene
+   * pass skip the quads entirely under it (ScenePass.cullCovered).
+   */
+  set opaque(v: boolean) {
+    const id = this.id;
+    if (id === NULL) {
+      return;
+    }
+    const s = this.renderer.nodes;
+    const on = v === true;
+    if ((s.opaques[id] === true) === on) {
+      return;
+    }
+    s.opaques[id] = on;
+    s.opaqueCount += on ? 1 : -1;
   }
 
   get autosize(): boolean {

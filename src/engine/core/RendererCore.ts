@@ -644,6 +644,7 @@ export class RendererCore
       this.flushes === 0
     );
     this.updateIterations = iterations;
+    this.scene.cullCovered();
     if (this.vectorSizing.needsFrame) this.requestRender();
     // Cleared only here, when nothing is outstanding: an update that throws
     // never gets here and leaves the flag raised.
@@ -659,6 +660,7 @@ export class RendererCore
   private flush(): void {
     this.flushes++;
     this.flushedOps += this.ops.length;
+    this.scene.cullCovered();
     const handler = this.onFlush;
     if (handler !== null) {
       handler(this.stream, this.ops);
