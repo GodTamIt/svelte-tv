@@ -6,6 +6,7 @@ import { ElementNode, enqueueDelete } from "./core/elementNode.js";
 import { TextNode } from "./core/nodeTypes.js";
 import { isElementText } from "./core/utils.js";
 import { sceneTransition, type TransitionSource } from "./transition/runtime.js";
+import { SceneProps } from "./sceneProps.js";
 import type { DOMNode } from "./core/dom-renderer/domRenderer.js";
 import type {} from "./elements.js";
 
@@ -176,7 +177,8 @@ function removeAttribute(node: ElementNode, key: string) {
 function setAttribute(node: ElementNode, key: string, value: unknown) {
   key = sceneKey(key);
   if (key === "_sceneProps") {
-    setSceneProps(node, value as Record<string, unknown>);
+    if (value instanceof SceneProps) value.connect(node, (name, prop) => setAttribute(node, name, prop), (name) => removeAttribute(node, name));
+    else setSceneProps(node, value as Record<string, unknown>);
     return;
   }
   if (key.startsWith("transition-")) {

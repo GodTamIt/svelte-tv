@@ -3,6 +3,7 @@
 - Keep Svelte's fragment and comment anchors in `renderer.ts`, outside `ElementNode.children`. Focus traversal, flex layout and selection indices count real scene nodes.
 - Preserve an `ElementNode` when Svelte moves a keyed child. Its renderer parent, draw order, logical siblings and focus identity must agree after the move.
 - Keep `View` and `Text` prop forwarding on the scene path. Svelte's DOM spread handling can serialize a style object or discard the boolean returned by a key handler.
+- `SceneProps` writes a View's or Text's props to its node one at a time, as each changes. Don't copy or spread their props on a change: through the rest-props proxy that cost a TV some 65 µs a View.
 - Svelte compiles every `on*` attribute into a listener that drops its return value, and rejects transition directives under a custom renderer. `scenePreprocess()` (`build/sceneMarkup.js`) renames the handlers on `view`, `text` and `node` to the `scene-` prefix that `renderer.ts` strips, and rewrites the directives to `scene-transition-*` attributes; change both together.
 - `transition/runtime.ts` reads Svelte's internal effect tree. Svelte is pinned to one version for this; re-run `tests/transition/` on every Svelte update.
 - Fire `onRemove` and `onRender` only when a node leaves or rejoins a parent, never on a keyed move within one.
