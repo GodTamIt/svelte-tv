@@ -5,6 +5,7 @@ import {
   edgeWidthDefine,
   paramsGlsl,
   rgbaRow,
+  texelGlsl,
 } from '../glsl.js';
 import type { ShaderType } from '../ShaderType.js';
 
@@ -52,6 +53,8 @@ const wrap = (x: number, m: number): number => ((x % m) + m) % m;
  * 1024 px and by 4 past 4096, coarser than the one-pixel dash edge.
  */
 export const DashedBorder: ShaderType<DashedBorderProps> = {
+  untextured: true,
+  alphaScaled: true,
   props: {
     radius: 0,
     width: 2,
@@ -76,7 +79,9 @@ export const DashedBorder: ShaderType<DashedBorderProps> = {
     'float sdRoundedBox(vec2 p,vec2 halfSize,float r){' +
     'vec2 q=abs(p)-halfSize+r;' +
     'return min(max(q.x,q.y),0.0)+length(max(q,vec2(0.0)))-r;}\n' +
-    'void main(){vec4 base=texture2D(u_texture,v_textureCoords)*v_color;' +
+    'void main(){vec4 base=' +
+    texelGlsl(ctx) +
+    '*v_color;' +
     'vec2 p=v_p;' +
     'float dist=sdRoundedBox(p,U_NODE.xy,U_NODE.z);' +
     'float shape=clamp(0.5-dist*INV_EDGE_WIDTH,0.0,1.0);' +

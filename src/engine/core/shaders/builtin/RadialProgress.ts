@@ -1,5 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
-import { PRECISION, defaultVertex, edgeWidthDefine, rgbaRow } from '../glsl.js';
+import {
+  PRECISION,
+  defaultVertex,
+  edgeWidthDefine,
+  rgbaRow,
+  texelGlsl,
+} from '../glsl.js';
 import type { AdvancedProp, ShaderType } from '../ShaderType.js';
 import {
   colorsProp,
@@ -91,6 +97,8 @@ export const RadialProgress: ShaderType<RadialProgressProps> = {
     duration: clampedProp(0, Infinity),
     countdown: 1,
   } as ShaderType<RadialProgressProps>['props'],
+  untextured: true,
+  alphaScaled: true,
   variant: (props) =>
     `${props.colors.length}|${props.cap}|${props.trackColor !== 0 ? 1 : 0}|${
       timed(props) === true ? 1 : 0
@@ -136,7 +144,9 @@ export const RadialProgress: ShaderType<RadialProgressProps> = {
       'varying vec4 v_color;varying vec2 v_textureCoords;varying vec2 v_p;\n' +
       // A disc of the stroke's half width, its edge one device pixel wide.
       'float discCoverage(vec2 p,vec2 c){return clamp((U_ARC.y-length(p-c))*INV_EDGE_WIDTH+0.5,0.0,1.0);}\n' +
-      'void main(){vec4 base=texture2D(u_texture,v_textureCoords)*v_color;' +
+      'void main(){vec4 base=' +
+      texelGlsl(ctx) +
+      '*v_color;' +
       (animated === true
         ? 'float progress=u_time;' +
           // 0.0001 at both ends: binary16 (mediump on Mali-400) rounds

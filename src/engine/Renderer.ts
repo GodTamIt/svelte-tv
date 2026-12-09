@@ -6,7 +6,7 @@ import {
   type RendererCapabilities,
 } from './common/types.js';
 import { RendererCore } from './core/RendererCore.js';
-import { GlBackend } from './core/gl/GlBackend.js';
+import { DEFAULT_UNTEXTURED, GlBackend } from './core/gl/GlBackend.js';
 import { FrameLoop } from './core/loop.js';
 import { FrameSnapper } from './core/animation/FrameSnapper.js';
 import { Loader } from './core/textures/Loader.js';
@@ -165,6 +165,8 @@ export class Renderer extends RendererCore {
       systemMask: (program) => backend.programs[program]!.systemMask,
       isLost: () => backend.ctx.isLost(),
     };
+    // A plain rect draws Default without its texture fetch (GlBackend).
+    shaders.untextured[0] = DEFAULT_UNTEXTURED;
     // A compile that found the context lost: reported as the browser's
     // event is, outside the frame (the handler below is latched, so the
     // event itself, when it comes, is not reported again).

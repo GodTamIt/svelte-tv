@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 import { factorRadius, toVec4, type Vec4 } from '../borderGeometry.js';
-import { PRECISION, defaultVertex, edgeWidthDefine } from '../glsl.js';
+import {
+  PRECISION,
+  defaultVertex,
+  edgeWidthDefine,
+  texelGlsl,
+} from '../glsl.js';
 import type { ShaderType } from '../ShaderType.js';
 
 export interface HolePunchProps {
@@ -21,6 +26,8 @@ export interface HolePunchProps {
  * again (`min(colour alpha, coverage)`), the same for opaque content.
  */
 export const HolePunch: ShaderType<HolePunchProps> = {
+  untextured: true,
+  alphaScaled: true,
   props: {
     x: 0,
     y: 0,
@@ -43,7 +50,9 @@ export const HolePunch: ShaderType<HolePunchProps> = {
     edgeWidthDefine(ctx.pixelRatio) +
     'uniform sampler2D u_texture;uniform vec4 u_params[3];' +
     'varying vec4 v_color;varying vec2 v_textureCoords;varying vec2 v_hole;\n' +
-    'void main(){vec4 color=texture2D(u_texture,v_textureCoords)*v_color;vec2 p=v_hole;' +
+    'void main(){vec4 color=' +
+    texelGlsl(ctx) +
+    '*v_color;vec2 p=v_hole;' +
     'vec2 stepVal=step(vec2(0.0),p);vec4 r4=u_params[2];' +
     'float r=mix(mix(r4.x,r4.y,stepVal.x),mix(r4.w,r4.z,stepVal.x),stepVal.y);' +
     'p=abs(p)-u_params[1].xy+r;' +

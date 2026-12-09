@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import type { UniformWriter } from './ShaderType.js';
+import type { ShaderContext, UniformWriter } from './ShaderType.js';
 
 /**
  * The fragment precision guard (CLAUDE.md): highp where the stage has it,
@@ -8,6 +8,16 @@ import type { UniformWriter } from './ShaderType.js';
  */
 export const PRECISION =
   '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n';
+
+/**
+ * The node's texel as a vec4 expression: its texture sampled at
+ * `v_textureCoords`, or in the untextured form of a type (ShaderType
+ * `untextured`) the white texture's, a constant.
+ */
+export const texelGlsl = (ctx: ShaderContext): string =>
+  ctx.textured === true
+    ? 'texture2D(u_texture,v_textureCoords)'
+    : 'vec4(1.0)';
 
 /** A number as a GLSL float literal, always with a decimal point (1.10). */
 const glslFloat = (value: number): string =>

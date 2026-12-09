@@ -15,6 +15,7 @@ import {
   paramsGlsl,
   rampScale,
   rgbaRow,
+  texelGlsl,
 } from '../glsl.js';
 import type {
   AdvancedProp,
@@ -154,7 +155,7 @@ const fragmentSource = (grows: boolean): string =>
   'vec2 q=abs(p)-s+rad;float dist=min(max(q.x,q.y),0.0)+length(max(q,0.0))-rad;' +
   'float t=clamp(dist*U_SHADOW_RAMP.x+U_SHADOW_RAMP.y,0.0,1.0);return 1.0-t*t*(3.0-2.0*t);}\n' +
   '#define BASE shadow\n#else\n#define BASE vec4(0.0)\n#endif\n' +
-  'void main(){vec4 color=texture2D(u_texture,v_textureCoords)*v_color;\n' +
+  'void main(){vec4 color=TEXEL*v_color;\n' +
   '#if HAS_SHADOW\nvec4 shadow=vec4(0.0);' +
   'if(U_SHADOW_COLOR.a>=0.0001){shadow=U_SHADOW_COLOR*ALPHA*shadowBox(SHADOW_P,SHADOW_S,SHADOW_R);}\n#endif\n' +
   '#if HAS_BORDER\n' +
@@ -218,7 +219,13 @@ const boxType = <P extends object>(
   return {
     props: props as ShaderType<P>['props'],
     vertex: (ctx) => head(ctx) + vertex,
-    fragment: (ctx) => head(ctx) + edgeWidthDefine(ctx.pixelRatio) + fragment,
+    fragment: (ctx) =>
+      head(ctx) +
+      `#define TEXEL ${texelGlsl(ctx)}\n` +
+      edgeWidthDefine(ctx.pixelRatio) +
+      fragment,
+    untextured: true,
+    alphaScaled: true,
     pack: (p, w, h, u) => {
       pack(p, w, h, u);
       if (grows === false || u.rowIsZero(growAt) === true) {

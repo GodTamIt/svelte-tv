@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { PRECISION, defaultVertex } from '../glsl.js';
+import { PRECISION, defaultVertex, texelGlsl } from '../glsl.js';
 import type { ShaderType } from '../ShaderType.js';
 
 export interface EdgeFadeProps {
@@ -25,6 +25,8 @@ const fadeRecip = (fade: number, size: number): number =>
  * fade (1.10 EdgeFade). Row 0: node size; row 1: the four reciprocals.
  */
 export const EdgeFade: ShaderType<EdgeFadeProps> = {
+  untextured: true,
+  alphaScaled: true,
   props: { left: 0, top: 0, right: 0, bottom: 0 },
   vertex: (ctx) =>
     defaultVertex(
@@ -33,10 +35,12 @@ export const EdgeFade: ShaderType<EdgeFadeProps> = {
       'vec2 px=a_nodeCoords*u_params[0].xy;' +
         'v_fade=vec4(px,u_params[0].xy-px)*u_params[1]+step(u_params[1],vec4(0.0));',
     ),
-  fragment:
+  fragment: (ctx) =>
     PRECISION +
     'uniform sampler2D u_texture;varying vec4 v_color;varying vec2 v_textureCoords;varying vec4 v_fade;\n' +
-    'void main(){vec4 color=v_color*texture2D(u_texture,v_textureCoords);' +
+    'void main(){vec4 color=v_color*' +
+    texelGlsl(ctx) +
+    ';' +
     'vec4 f=clamp(v_fade,0.0,1.0);gl_FragColor=color*(f.x*f.y*f.z*f.w);}',
   pack(props, w, h, u) {
     u.row(0, w, h, 0, 0);

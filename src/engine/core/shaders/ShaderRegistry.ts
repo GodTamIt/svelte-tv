@@ -3,6 +3,7 @@ import type { NodeStore } from '../nodes/NodeStore.js';
 import {
   DIRTY_SHADER,
   NULL,
+  ST_ALPHA_UNSCALED,
   ST_ALPHA_UNUSED,
   ST_QUAD_GROWS,
   ST_PER_OP,
@@ -39,6 +40,7 @@ import {
   I_SHADER,
   I_STATE,
   I_STRIDE,
+  I_TEXTURE,
   I_UID,
   I_UV_X1,
   I_UV_X2,
@@ -72,6 +74,12 @@ export interface ProgramHost {
 export interface ProgramSlot {
   /** The program id: -1 until compiled, 0 (Default) when the compile failed. */
   id: number;
+  /**
+   * The program of its quads that bind the white texture: -1 until its
+   * untextured form (ShaderType `untextured`) compiles, `id` for a type
+   * without one or whose form failed to compile.
+   */
+  flat: number;
   readonly variant: string;
   /** The layout of the blocks packed for it. */
   readonly table: UniformTable;
@@ -221,6 +229,14 @@ export class ShaderRegistry {
   private warmed = 0;
   private readonly cache = new Map<string, Float32Array>();
   private readonly entries = new Map<Float32Array, Entry>();
+  /**
+   * Per program id, what its quads that bind the white texture draw with:
+   * the untextured form of its type when one compiled, else itself
+   * (ScenePass.emit reads it). The Renderer sets Default's. Grown in place
+   * with the program ids, never replaced: the scene pass holds it.
+   */
+  readonly untextured: number[] = [0];
+
   /** Per program id: its system uniform mask, and its type's canBatch. */
   private readonly masks: number[] = [0];
   private readonly batches: (((a: object, b: object) => boolean) | null)[] = [
@@ -280,8 +296,9 @@ export class ShaderRegistry {
 
   /**
    * The idle warm-up (the Renderer's timer chain): compile the program of
-   * the next registered type's default props, in registration order, unless
-   * a node packed it already; false when no type is left. A failure is not
+   * the next registered type's default props, then its untextured form, in
+   * registration order, unless a node compiled them already; false when no
+   * type is left. A failure is not
    * reported: the slot stays uncompiled, so the first node packing it
    * compiles it again and reports that. A type whose `resolve` or
    * `variant` (app code) throws on its default props is skipped.
@@ -289,9 +306,19 @@ export class ShaderRegistry {
   warmNext(): boolean {
     const order = this.order;
     while (this.warmed < order.length) {
-      const shader = this.defaults(order[this.warmed++]!);
-      if (shader !== null && shader._slot.id === -1) {
-        this.compile(shader, false);
+      const shader = this.defaults(order[this.warmed]!);
+      const slot = shader === null ? null : shader._slot;
+      if (slot !== null && slot.id === -1) {
+        this.compile(shader!, false);
+        // Its untextured form, when it has one, on the next call.
+        if (slot.id === -1 || slot.flat !== -1) {
+          this.warmed++;
+        }
+        return true;
+      }
+      this.warmed++;
+      if (slot !== null && slot.id > 0 && slot.flat === -1) {
+        this.compileFlat(shader!, false);
         return true;
       }
     }
@@ -387,6 +414,12 @@ export class ShaderRegistry {
       this.unset(id);
       return;
     }
+    // Only for a node without a texture: a type used on images alone never
+    // compiles it. Until it compiles, a quad that binds the white texture
+    // draws the same with the textured form.
+    if (slot.flat === -1 && s.i32[id * I_STRIDE + I_TEXTURE] === NULL) {
+      this.compileFlat(shader, true);
+    }
     const w = s.f64[id * F_STRIDE + F_W]!;
     const h = s.f64[id * F_STRIDE + F_H]!;
     const keyed = slot.keyed;
@@ -452,6 +485,10 @@ export class ShaderRegistry {
         : state & ~ST_PER_OP;
     state =
       noAlpha === true ? state | ST_ALPHA_UNUSED : state & ~ST_ALPHA_UNUSED;
+    state =
+      shader._rec.type.alphaScaled === true
+        ? state & ~ST_ALPHA_UNSCALED
+        : state | ST_ALPHA_UNSCALED;
     s.u32[id * I_STRIDE + I_STATE] =
       grows === true ? state | ST_QUAD_GROWS : state & ~ST_QUAD_GROWS;
   }
@@ -798,49 +835,9 @@ export class ShaderRegistry {
     const slot = shader._slot;
     const rec = shader._rec;
     const type = rec.type;
-    const host = this.host;
-    const ratio = this.pixelRatio;
-    const context: ShaderContext = {
-      pixelRatio: ratio,
-      viewport: host.viewport,
-      stage: { pixelRatio: ratio },
-    };
-    const values = shader.values as never;
     try {
-      const vertex =
-        type.vertex === undefined
-          ? defaultVertex(
-              host.viewport,
-              'varying vec2 v_nodeCoords;',
-              'v_nodeCoords=a_nodeCoords;',
-            )
-          : typeof type.vertex === 'string'
-          ? type.vertex
-          : type.vertex(context, values);
-      const fragment =
-        typeof type.fragment === 'string'
-          ? type.fragment
-          : type.fragment(context, values);
-      const id = host.register(
-        vertex,
-        fragment,
-        type.webgl1Extensions ?? null,
-        slot.table,
-        rec.timeOf,
-        slot.variant === '' ? rec.name : rec.name + ':' + slot.variant,
-      );
-      // Kept dense (program ids grow from 0): perOpMatch reads them.
-      const masks = this.masks;
-      const batches = this.batches;
-      while (masks.length <= id) {
-        masks.push(0);
-        batches.push(null);
-      }
-      const mask = host.systemMask(id);
-      masks[id] = mask;
-      batches[id] = (type.canBatch ?? null) as
-        | ((a: object, b: object) => boolean)
-        | null;
+      const id = this.build(shader, true);
+      const mask = this.track(id, type);
       slot.keyed =
         rec.pack !== null || (mask & (1 << U_DIMENSIONS)) !== 0
           ? SIZED
@@ -848,6 +845,7 @@ export class ShaderRegistry {
           ? PROPS
           : UNKEYED;
       slot.id = id;
+      slot.flat = type.untextured === true ? -1 : id;
     } catch (error) {
       if (report === false) {
         return;
@@ -858,6 +856,98 @@ export class ShaderRegistry {
         error,
       );
     }
+  }
+
+  /**
+   * Compile the untextured form of the shader's compiled slot. A failure
+   * leaves its quads on the textured form, which draws the same; `report`
+   * false (the warm-up) leaves it uncompiled, for a node to try again.
+   */
+  private compileFlat(shader: ShaderNode, report: boolean): void {
+    const slot = shader._slot;
+    try {
+      const id = this.build(shader, false);
+      this.track(id, shader._rec.type);
+      slot.flat = id;
+      this.untextured[slot.id] = id;
+    } catch (error) {
+      if (report === false) {
+        return;
+      }
+      slot.flat = slot.id;
+      this.failed(
+        `Shader ${shader._rec.name} failed to compile without a texture; its untextured nodes draw with the textured form`,
+        error,
+      );
+    }
+  }
+
+  /**
+   * Build the sources of the shader's slot, textured or not, and register
+   * them; throws when that fails.
+   */
+  private build(shader: ShaderNode, textured: boolean): number {
+    const slot = shader._slot;
+    const rec = shader._rec;
+    const type = rec.type;
+    const host = this.host;
+    const ratio = this.pixelRatio;
+    const context: ShaderContext = {
+      pixelRatio: ratio,
+      viewport: host.viewport,
+      stage: { pixelRatio: ratio },
+      textured,
+    };
+    const values = shader.values as never;
+    const vertex =
+      type.vertex === undefined
+        ? defaultVertex(
+            host.viewport,
+            'varying vec2 v_nodeCoords;',
+            'v_nodeCoords=a_nodeCoords;',
+          )
+        : typeof type.vertex === 'string'
+        ? type.vertex
+        : type.vertex(context, values);
+    const fragment =
+      typeof type.fragment === 'string'
+        ? type.fragment
+        : type.fragment(context, values);
+    const name = slot.variant === '' ? rec.name : rec.name + ':' + slot.variant;
+    // One table for both forms: a block packed for one uploads to either.
+    return host.register(
+      vertex,
+      fragment,
+      type.webgl1Extensions ?? null,
+      slot.table,
+      rec.timeOf,
+      textured === true ? name : name + ':untextured',
+    );
+  }
+
+  /**
+   * Record program `id` of `type`: its system uniform mask (returned) and
+   * canBatch, and itself as its untextured program until a form compiles.
+   */
+  private track(id: number, type: ShaderType): number {
+    // Kept dense (program ids grow from 0): perOpMatch and ScenePass.emit
+    // read them.
+    const masks = this.masks;
+    const batches = this.batches;
+    const untextured = this.untextured;
+    while (masks.length <= id) {
+      masks.push(0);
+      batches.push(null);
+    }
+    while (untextured.length <= id) {
+      untextured.push(untextured.length);
+    }
+    const mask = this.host.systemMask(id);
+    masks[id] = mask;
+    batches[id] = (type.canBatch ?? null) as
+      | ((a: object, b: object) => boolean)
+      | null;
+    return mask;
   }
 
   /**
@@ -915,6 +1005,7 @@ export class ShaderRegistry {
     if (slot === undefined) {
       slot = {
         id: -1,
+        flat: -1,
         variant,
         table: new UniformTable(),
         keyed: UNKEYED,
@@ -1017,7 +1108,7 @@ export class ShaderRegistry {
     s.i32[id * I_STRIDE + I_SHADER] = 0;
     s.u32[id * I_STRIDE + I_STATE] =
       s.u32[id * I_STRIDE + I_STATE]! &
-      ~(ST_PER_OP | ST_ALPHA_UNUSED | ST_QUAD_GROWS);
+      ~(ST_PER_OP | ST_ALPHA_UNUSED | ST_QUAD_GROWS | ST_ALPHA_UNSCALED);
   }
 
   private unref(block: Float32Array | null): void {

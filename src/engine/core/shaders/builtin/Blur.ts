@@ -12,6 +12,7 @@ export interface BlurProps {
  * fetches, no render target. Row 0: the tap offset in texture space.
  */
 export const Blur: ShaderType<BlurProps> = {
+  alphaScaled: true,
   props: { amount: 4 },
   vertex: (ctx) => defaultVertex(ctx.viewport, '', ''),
   fragment:

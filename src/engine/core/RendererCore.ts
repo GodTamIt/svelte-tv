@@ -323,6 +323,7 @@ export class RendererCore
       this.hooks,
       () => this.flush(),
       textures,
+      shaders.untextured,
     );
     const emitter = new TextEmitter(
       this.nodes,

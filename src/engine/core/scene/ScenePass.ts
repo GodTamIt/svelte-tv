@@ -29,6 +29,7 @@ import {
   INH_TRANSFORM,
   NULL,
   ST_ALPHA_CULLED,
+  ST_ALPHA_UNSCALED,
   ST_CHILDREN_STALE,
   ST_CLIPS,
   ST_CONTAIN,
@@ -100,6 +101,19 @@ import {
   I_UV_Y1,
   I_UV_Y2,
 } from '../nodes/NodeLayout.js';
+
+/**
+ * World alpha below which a quad is not drawn, though its node stays
+ * renderable (an app keeps an image at alpha 0.001 so it loads). With the
+ * premultiplied blend (ONE, ONE_MINUS_SRC_ALPHA), a source of alpha `a`,
+ * its channels at most `a`, moves a channel by at most `a`: under 1/510,
+ * half a step of an 8-bit framebuffer, which rounds back to the old value.
+ * Its premultiplied vertex bytes are 0 already (they truncate under
+ * 1/255). Shaders that write colour regardless of world alpha opt out
+ * (ST_ALPHA_UNSCALED). An invisible full-screen image still cost a
+ * full-screen draw on a fill-bound TV GPU.
+ */
+const MIN_DRAWN_ALPHA = 1 / 510;
 
 export interface Viewport {
   /** Logical viewport size. */
@@ -250,6 +264,12 @@ export class ScenePass {
   /** Text nodes queued by this walk, in walk order (spec 7.3). */
   private pendingText = new Int32Array(64);
   private pendingCount = 0;
+  /**
+   * Per program id, the program its quads that bind the white texture draw
+   * with (ShaderRegistry.untextured); a program past its end draws with
+   * itself.
+   */
+  private readonly untextured: readonly number[];
 
   constructor(
     nodes: NodeStore,
@@ -260,8 +280,10 @@ export class ScenePass {
     hooks: PassHooks,
     flush: () => void,
     textures: Pick<TextureStore, 'drawId' | 'kind' | 'state'> | null = null,
+    untextured: readonly number[] = [],
   ) {
     this.textures = textures;
+    this.untextured = untextured;
     this.nodes = nodes;
     this.clips = clips;
     this.view = view;
@@ -417,10 +439,14 @@ export class ScenePass {
 
     if (d === 0 && inherit === 0) {
       const vis = (state & ST_VIS_MASK) >>> ST_VIS_SHIFT;
-      if (vis === VIS_OUT || s.f64[fo + F_WORLD_ALPHA] === 0) {
+      const wa = s.f64[fo + F_WORLD_ALPHA]!;
+      if (vis === VIS_OUT || wa === 0) {
         return -1;
       }
-      if ((state & ST_RENDERABLE) !== 0) {
+      if (
+        (state & ST_RENDERABLE) !== 0 &&
+        (wa >= MIN_DRAWN_ALPHA || (state & ST_ALPHA_UNSCALED) !== 0)
+      ) {
         this.emit(id, state);
       }
       return 0;
@@ -695,7 +721,11 @@ export class ScenePass {
     }
     s.u32[o + I_STATE] = state;
     s.u32[o + I_DIRTY] = s.u32[o + I_DIRTY]! | pending;
-    if ((state & ST_RENDERABLE) !== 0) {
+    if (
+      (state & ST_RENDERABLE) !== 0 &&
+      (s.f64[fo + F_WORLD_ALPHA]! >= MIN_DRAWN_ALPHA ||
+        (state & ST_ALPHA_UNSCALED) !== 0)
+    ) {
       this.emit(id, state);
     }
     return childMask;
@@ -1115,7 +1145,7 @@ export class ScenePass {
     // the store when the node's shader, a shader prop or its size changed.
     // A placeholder draws with the white texture, though its record may
     // be uploaded (a size change that defers the image to the next walk).
-    const program = i32[o + I_SHADER]!;
+    let program = i32[o + I_SHADER]!;
     const params = s.params[id] as Float32Array | null;
     const record = i32[o + I_TEXTURE]!;
     let texture = 0;
@@ -1124,6 +1154,14 @@ export class ScenePass {
       // can grow it, replacing drawId.
       const textures = this.textures;
       texture = textures === null ? record : textures.drawId[record]!;
+    } else {
+      // The white texture: the program's form without the texture fetch,
+      // where it has one. Such quads split from textured ones on the
+      // texture key already, so batching is unchanged.
+      const flat = this.untextured[program];
+      if (flat !== undefined) {
+        program = flat;
+      }
     }
     const clip = i32[o + I_CLIP]!;
     // Only a program with per-op uniforms can split an op whose keys match,

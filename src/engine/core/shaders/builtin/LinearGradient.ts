@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { PRECISION, defaultVertex } from '../glsl.js';
+import { PRECISION, defaultVertex, texelGlsl } from '../glsl.js';
 import type { ShaderType } from '../ShaderType.js';
 import {
   colorsProp,
@@ -36,6 +36,8 @@ export const LinearGradient: ShaderType<LinearGradientProps> = {
     stops: stopsProp([0, 1]),
     angle: 0,
   } as ShaderType<LinearGradientProps>['props'],
+  untextured: true,
+  alphaScaled: true,
   variant: (props) => String(props.colors.length),
   // A colors write that changes the count switches the program.
   variantProps: ['colors'],
@@ -46,14 +48,16 @@ export const LinearGradient: ShaderType<LinearGradientProps> = {
         'varying float v_dist;',
       'v_dist=dot(a_textureCoords,u_params[0].xy)+u_params[0].z;',
     ),
-  fragment: (_ctx, props) => {
+  fragment: (ctx, props) => {
     const n = props.colors.length;
     return (
       PRECISION +
       'uniform float u_alpha;uniform sampler2D u_texture;' +
       paramsUniform(1 + gradientRows(n)) +
       'varying vec4 v_color;varying vec2 v_textureCoords;varying float v_dist;\n' +
-      'void main(){vec4 color=texture2D(u_texture,v_textureCoords)*v_color;' +
+      'void main(){vec4 color=' +
+      texelGlsl(ctx) +
+      '*v_color;' +
       'float dist=clamp(v_dist,0.0,1.0);' +
       gradientGlsl(n, 1, 'dist') +
       'gl_FragColor=mix(color,colorOut*u_alpha,clamp(colorOut.a,0.0,1.0));}'

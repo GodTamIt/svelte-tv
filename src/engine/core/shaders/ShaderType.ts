@@ -45,6 +45,11 @@ export interface ShaderContext {
   readonly viewport: string;
   /** 1.10 source functions read `renderer.stage.pixelRatio`. */
   readonly stage: { readonly pixelRatio: number };
+  /**
+   * False when building the form of an `untextured` type for quads that
+   * bind the 1x1 white texture: `texelGlsl` is then a constant.
+   */
+  readonly textured: boolean;
 }
 
 export type ShaderSource<P> =
@@ -107,6 +112,25 @@ export interface ShaderType<P extends object = Record<string, unknown>> {
    * frame. A write through an alias never re-derives it.
    */
   variantProps?: string[];
+  /**
+   * The source functions also build a form for quads that bind the 1x1
+   * white texture (a node without a texture of its own, or showing its
+   * placeholder), when called with `ctx.textured` false: the same output
+   * without the texture fetch, which costs about 2 ms per full-screen
+   * quad on a MediaTek TV GPU. It compiles the first time a node without a
+   * texture packs the variant; such quads draw with it from then on. Its
+   * uniforms must be those of the textured form.
+   */
+  untextured?: boolean;
+  /**
+   * Every colour the shader writes is scaled by the node's world alpha:
+   * through its premultiplied vertex colour (`v_color`) or `u_alpha`. A
+   * node whose world alpha is under 1/510 then changes no pixel and is not
+   * drawn, though it stays renderable (its texture loads). The built-in
+   * types declare it; a type that writes any colour at world alpha 0.001
+   * must not.
+   */
+  alphaScaled?: boolean;
   /** Defaults to the default vertex shader with `v_nodeCoords`. */
   vertex?: ShaderSource<P>;
   fragment: ShaderSource<P>;

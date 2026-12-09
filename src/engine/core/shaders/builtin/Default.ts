@@ -10,3 +10,12 @@ export const DEFAULT_FRAGMENT =
   PRECISION +
   'uniform sampler2D u_texture;varying vec4 v_color;varying vec2 v_textureCoords;\n' +
   'void main(){gl_FragColor=v_color*texture2D(u_texture,v_textureCoords);}';
+
+/**
+ * Default for quads that bind the 1x1 white texture (a plain rect, a
+ * placeholder): the same colour without the texture fetch.
+ */
+export const DEFAULT_UNTEXTURED_FRAGMENT =
+  PRECISION +
+  'varying vec4 v_color;\n' +
+  'void main(){gl_FragColor=v_color;}';

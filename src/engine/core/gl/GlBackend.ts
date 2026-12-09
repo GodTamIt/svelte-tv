@@ -3,7 +3,10 @@ import type { RendererCapabilities } from '../../common/types.js';
 import { ENABLE_COMPRESSED_TEXTURES } from '../../common/flags.js';
 import type { ClipStore } from '../scene/ClipStore.js';
 import { defaultVertex, viewportGlsl } from '../shaders/glsl.js';
-import { DEFAULT_FRAGMENT } from '../shaders/builtin/Default.js';
+import {
+  DEFAULT_FRAGMENT,
+  DEFAULT_UNTEXTURED_FRAGMENT,
+} from '../shaders/builtin/Default.js';
 import { ContextSpy } from './contextSpy.js';
 import {
   ARRAY_BUFFER,
@@ -52,15 +55,18 @@ export interface GlBackendSettings {
  * 63 stale quads (6 KB) ride along per upload.
  */
 const UPLOAD_QUADS = 64;
+/** The program id of Default's untextured form, registered after it. */
+export const DEFAULT_UNTEXTURED = 1;
 /** Every attribute of Program ATTRIBUTES (5), one bit each. */
 const ALL_ATTRIBUTES = 0x1f;
 
 /**
  * The WebGL backend (spec 7): static buffers, textures (0 is a 1x1 white
- * texture), programs (0 is Default), one vertex layout for every program,
- * and the draw loop. The OpList has already merged quads that share a
- * program, params block, texture and clip; a draw issues one drawElements
- * per op plus the state changes GlContext cannot skip.
+ * texture), programs (0 is Default, DEFAULT_UNTEXTURED its untextured
+ * form), one vertex layout for every program, and the draw loop. The
+ * OpList has already merged quads that share a program, params block,
+ * texture and clip; a draw issues one drawElements per op plus the state
+ * changes GlContext cannot skip.
  */
 export class GlBackend {
   readonly ctx: GlContext;
@@ -157,11 +163,13 @@ export class GlBackend {
     ctx.enableAttribs(ALL_ATTRIBUTES);
     this.uploadTexture(0, new Uint8Array([255, 255, 255, 255]), 1, 1, false);
     this.white = this.textures[0]!;
+    const vertex = defaultVertex(this.viewport, '', '');
+    this.registerProgram(vertex, DEFAULT_FRAGMENT, null, 'Default');
     this.registerProgram(
-      defaultVertex(this.viewport, '', ''),
-      DEFAULT_FRAGMENT,
+      vertex,
+      DEFAULT_UNTEXTURED_FRAGMENT,
       null,
-      'Default',
+      'Default:untextured',
     );
     this.lost = (): void => {
       const onContextLost = this.onContextLost;
