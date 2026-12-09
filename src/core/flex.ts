@@ -34,12 +34,13 @@ export default function (node: ElementNode): boolean {
   for (let i = 0; i < numChildren; i++) {
     const c = children[i]!;
 
-    if (isElementText(c) && c.text && !(c.width || c.height)) {
-      return false;
+    // Not displayed: no room, and its size may never be measured.
+    if (isTextNode(c) || c.flexItem === false || c._display === "none") {
+      continue;
     }
 
-    if (isTextNode(c) || c.flexItem === false) {
-      continue;
+    if (isElementText(c) && c.text && !(c.width || c.height)) {
+      return false;
     }
 
     if (c.flexOrder !== undefined) {

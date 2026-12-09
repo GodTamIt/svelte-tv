@@ -78,14 +78,14 @@ function hitPath(root: ElementNode, event: MouseEvent, respectClipping: boolean)
     // Outside siblings cannot win the hit test, but clipping above the scope
     // still applies to its subtree.
     for (let parent = scope.parent; ; parent = parent.parent) {
-      if (!parent || parent.alpha === 0 || parent.skipFocus || parent.destroyed ||
+      if (!parent || parent.alpha === 0 || parent.display === "none" || parent.skipFocus || parent.destroyed ||
         ((!respectClipping || parent.clipping) && !contains(parent, x, y))) return path;
       if (parent === root) break;
     }
     root = scope;
   }
   function visit(node: RenderableNode): boolean {
-    if (!isElementNode(node) || node.alpha === 0 || node.skipFocus || node.destroyed) return false;
+    if (!isElementNode(node) || node.alpha === 0 || node.display === "none" || node.skipFocus || node.destroyed) return false;
     const hit = contains(node, x, y);
     if (!hit && (!respectClipping || node.clipping)) return false;
     if (hit) path.push(node);
@@ -96,7 +96,7 @@ function hitPath(root: ElementNode, event: MouseEvent, respectClipping: boolean)
     } else {
       let top: ElementNode | undefined;
       for (const child of node.children) {
-        if (isElementNode(child) && child.alpha !== 0 && !child.skipFocus && !child.destroyed && contains(child, x, y)
+        if (isElementNode(child) && child.alpha !== 0 && child.display !== "none" && !child.skipFocus && !child.destroyed && contains(child, x, y)
           && (!top || (child.zIndex ?? -1) >= (top.zIndex ?? -1))) top = child;
       }
       if (top) visit(top);

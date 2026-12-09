@@ -529,6 +529,9 @@ export function applyTextProps(
       case 'ignoreParentAlpha':
         node.ignoreParentAlpha = value as boolean;
         break;
+      case 'displayNone':
+        node.displayNone = value as boolean;
+        break;
       case 'placeholderColor':
         node.placeholderColor = value as number;
         break;

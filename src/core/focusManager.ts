@@ -389,7 +389,7 @@ export function openFocusScope(root: ElementNode, options: FocusScopeOptions): (
 function canRestoreFocus(node: ElementNode, scene: ElementNode, remaining: number): boolean {
   if (node.skipFocus) return false;
   for (let parent: ElementNode | undefined = node; parent; parent = parent.parent) {
-    if (!parent.rendered || parent.alpha === 0 || parent._suspendAutofocus ||
+    if (!parent.rendered || parent.alpha === 0 || parent.display === "none" || parent._suspendAutofocus ||
       parent._parkedAutofocus !== undefined || isDestroyedFocusTarget(parent)) return false;
     for (let i = remaining + 1; i < focusScopes.length; i++) {
       if (parent === focusScopes[i]!.root) return false;

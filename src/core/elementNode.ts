@@ -84,6 +84,8 @@ const afterLayoutQueue: Array<() => void> = [];
 const settledListeners = new Set<() => void>();
 const suspendedAutofocus = new WeakMap<ElementNode, ElementNode | undefined>();
 const layoutQueue = new Set<ElementNode>();
+/** Above 0 while a layout runs: the sizes it writes don't queue another. */
+let layoutDepth = 0;
 const layoutBatch: Array<ElementNode | undefined> = [];
 let layoutBatchLength = 0;
 const elementDeleteQueue: ElementNode[] = [];
@@ -601,7 +603,8 @@ export interface ElementNode extends RendererNode, FocusNode {
   _type: "element" | "textNode";
   _undoStyles?: string[];
   _stateBase?: Record<string, unknown>;
-  _display?: "flex" | "block";
+  _display?: "flex" | "block" | "none";
+  _flexItem?: boolean;
   _onLayout?: (this: ElementNode, target: ElementNode) => void;
   _requiresLayout: boolean;
   /** @internal the focus manager's generation stamp for the focus-path diff */
@@ -644,11 +647,6 @@ export interface ElementNode extends RendererNode, FocusNode {
    * @see https://solid-tv.github.io/solid/#/flow/layout?id=flex
    */
   flexWrap?: "nowrap" | "wrap" | "wrap-reverse";
-  /**
-   * Determines if an element is a flex item. If set to `false`, the element will be ignored by the flexbox layout.
-   * @default false
-   */
-  flexItem?: boolean;
   /**
    * Specifies the order of a flex item relative to the rest of the flex items.
    *
@@ -1107,6 +1105,7 @@ export class ElementNode {
     this._undoStyles = undefined;
     this._stateBase = undefined;
     this._display = undefined;
+    this._flexItem = undefined;
     this._onLayout = undefined;
     this._requiresLayout = false;
     this._focusGen = 0;
@@ -1240,7 +1239,9 @@ export class ElementNode {
   }
 
   set height(h: number) {
+    const changed = this.h !== h;
     this.h = h;
+    if (changed) this._queueParentLayout();
   }
 
   get width(): number {
@@ -1248,7 +1249,34 @@ export class ElementNode {
   }
 
   set width(w: number) {
+    const changed = this.w !== w;
     this.w = w;
+    if (changed) this._queueParentLayout();
+  }
+
+  /**
+   * Whether the element takes part in its parent's flex layout. Set to
+   * `false`, the layout leaves it where it is and gives it no room.
+   * @default true
+   */
+  get flexItem(): boolean | undefined {
+    return this._flexItem;
+  }
+
+  set flexItem(v: boolean | undefined) {
+    if (this._flexItem === v) return;
+    this._flexItem = v;
+    this._queueParentLayout();
+  }
+
+  /**
+   * A flex parent lays its children out again when one changes size or
+   * leaves or joins the layout. Not for the writes a layout makes itself.
+   */
+  _queueParentLayout() {
+    if (layoutDepth !== 0 || !this.rendered) return;
+    const parent = this.parent;
+    if (parent && parent.requiresLayout()) addToLayoutQueue(parent);
   }
 
   set fontWeight(v) {
@@ -1804,18 +1832,26 @@ export class ElementNode {
   }
 
   /**
-   * Specifies the display behavior of an element. 'flex' enables flexbox layout.
+   * Specifies the display behavior of an element. 'flex' enables flexbox
+   * layout. 'none' takes the element out of its parent's layout and out of
+   * drawing, subtree and all, as if it were not mounted, while its nodes,
+   * textures and alpha stay; the parent lays out again.
    *
    * @default 'block'
    * @see https://solid-tv.github.io/solid/#/flow/layout?id=flex
    */
-  get display(): "flex" | "block" | undefined {
+  get display(): "flex" | "block" | "none" | undefined {
     return this._display;
   }
 
-  set display(v: "flex" | "block" | undefined) {
+  set display(v: "flex" | "block" | "none" | undefined) {
+    const was = this._display;
     this._display = v;
     this._requiresLayout = v === "flex" || this._onLayout !== undefined;
+    if ((was === "none") !== (v === "none")) {
+      this.lng.displayNone = v === "none";
+      this._queueParentLayout();
+    }
   }
 
   /**
@@ -1849,6 +1885,15 @@ export class ElementNode {
   }
 
   updateLayout() {
+    layoutDepth++;
+    try {
+      this._layout();
+    } finally {
+      layoutDepth--;
+    }
+  }
+
+  private _layout() {
     if (this.hasChildren) {
       if (isDev) log("Layout: ", this);
 

@@ -23,7 +23,7 @@ function findDeepestAtPosition(
     let best: ElementNode | undefined;
     let bestZ = -Infinity;
     for (const child of current.children) {
-      if (!isElementNode(child) || child.alpha === 0) continue;
+      if (!isElementNode(child) || child.alpha === 0 || child.display === "none") continue;
       const cx = (child.lng.absX as number) || 0;
       const cy = (child.lng.absY as number) || 0;
       const cw = child.width || 0;

@@ -33,6 +33,7 @@ import {
   ST_CLIPS,
   ST_CONTAIN,
   ST_IGNORE_PARENT_ALPHA,
+  ST_DISPLAY_NONE,
   ST_PRELOAD,
   ST_RTL,
   ST_SRC,
@@ -145,6 +146,7 @@ export interface INodeProps {
   clipping: ClippingValue;
   parent: Node | null;
   ignoreParentAlpha: boolean;
+  displayNone: boolean;
   placeholderColor: number;
   autosize: boolean;
   /**
@@ -233,7 +235,8 @@ function setStateBit(n: Node, bit: number, on: boolean, dirty: number): void {
   }
   const s = n.renderer.nodes;
   const state = s.u32[id * I_STRIDE + I_STATE]!;
-  const next = on === true ? state | bit : state & ~bit;
+  // Unsigned, as the store reads back: ST_DISPLAY_NONE is the sign bit.
+  const next = (on === true ? state | bit : state & ~bit) >>> 0;
   if (next === state) {
     return;
   }
@@ -704,6 +707,18 @@ export class Node extends EventEmitter {
   }
   set ignoreParentAlpha(v: boolean) {
     setStateBit(this, ST_IGNORE_PARENT_ALPHA, v, DIRTY_ALPHA);
+  }
+
+  get displayNone(): boolean {
+    return (
+      (this.renderer.nodes.u32[this.id * I_STRIDE + I_STATE]! &
+        ST_DISPLAY_NONE) !==
+      0
+    );
+  }
+  /** Culls the node and its subtree as world alpha 0 would, keeping its own alpha. */
+  set displayNone(v: boolean) {
+    setStateBit(this, ST_DISPLAY_NONE, v === true, DIRTY_ALPHA);
   }
 
   get autosize(): boolean {

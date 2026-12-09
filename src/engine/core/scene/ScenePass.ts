@@ -40,6 +40,7 @@ import {
   ST_HAS_COLOR,
   ST_HIDDEN,
   ST_IGNORE_PARENT_ALPHA,
+  ST_DISPLAY_NONE,
   ST_PER_OP,
   ST_PLACEHOLDER,
   ST_QUAD_GROWS,
@@ -539,7 +540,9 @@ export class ScenePass {
     if ((d & DIRTY_ALPHA) !== 0 || (inherit & INH_ALPHA) !== 0) {
       const a = s.f64[fo + F_ALPHA]!;
       let wa =
-        parent === NULL || (state & ST_IGNORE_PARENT_ALPHA) !== 0
+        (state & ST_DISPLAY_NONE) !== 0
+          ? 0
+          : parent === NULL || (state & ST_IGNORE_PARENT_ALPHA) !== 0
           ? a
           : s.f64[parent * F_STRIDE + F_WORLD_ALPHA]! * a;
       // Clamped to [0, 1]: eased alpha overshoots (back easings), and both

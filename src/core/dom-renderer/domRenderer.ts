@@ -541,6 +541,7 @@ function updateNodeStyles(node: DOMNode | DOMText) {
   let style = `position: absolute; z-index: ${props.zIndex};`;
 
   if (props.alpha !== 1) style += `opacity: ${props.alpha};`;
+  if (props.displayNone === true) style += "display: none;";
 
   if (Array.isArray(props.clipping)) {
     // [top, right, bottom, left] margins grow the clip box past the node's
@@ -1495,6 +1496,7 @@ function resolveNodeDefaults(
     h: props.h ?? 0,
     alpha: props.alpha ?? 1,
     ignoreParentAlpha: props.ignoreParentAlpha ?? false,
+    displayNone: props.displayNone ?? false,
     autosize: props.autosize ?? false,
     clipping: props.clipping ?? false,
     color,
@@ -2115,6 +2117,14 @@ export class DOMNode extends EventEmitter implements IRendererNode {
   }
   set ignoreParentAlpha(v: boolean) {
     this.props.ignoreParentAlpha = v;
+    updateNodeStyles(this);
+  }
+
+  get displayNone(): boolean {
+    return this.props.displayNone;
+  }
+  set displayNone(v: boolean) {
+    this.props.displayNone = v;
     updateNodeStyles(this);
   }
 

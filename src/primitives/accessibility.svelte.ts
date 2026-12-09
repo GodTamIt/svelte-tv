@@ -30,7 +30,7 @@ interface Entry {
 function isVisible(node: ElementNode): boolean {
   if (!node.parent || isParkedFocusTarget(node)) return false;
   for (let current: ElementNode | undefined = node; current; current = current.parent) {
-    if (!current.rendered || isDestroyedFocusTarget(current) || current.hidden || current._suspendAutofocus) return false;
+    if (!current.rendered || isDestroyedFocusTarget(current) || current.hidden || current.display === "none" || current._suspendAutofocus) return false;
   }
   return isFocusAllowed(node);
 }

@@ -12,6 +12,8 @@ For type checking, `svelte-check` uses the original handler names, not the `scen
 
 Use `bind:ref` on the wrappers and `bind:this` on intrinsic `<view>` and `<text>` nodes. They expose `ElementNode`, which provides scene geometry, focus, and renderer-backed animation. Svelte attachments on either wrapper receive the same kind of node and can return a cleanup function. Attachments that expect an `HTMLElement` do not work on scene nodes.
 
+To hide part of a scene without unmounting it, set `display="none"` on it. The node and its subtree leave the parent's flex layout and are not drawn, and the parent lays out again; the nodes, their textures and their own alpha stay, so setting `display` back (to `undefined`, `"block"` or `"flex"`) shows it without mounting anything. An element at `alpha={0}` keeps its room in the layout. Like alpha 0, `display="none"` keeps a node from mouse hits and from taking back focus, but key navigation can still reach a focusable node inside: give it `skipFocus` too. A flex parent also lays out again when a child's `width`, `height` or `flexItem` changes.
+
 Scene components are client-rendered. The custom renderer does not hydrate HTML or support DOM-specific syntax such as `{@html}`, DOM-only bindings, or the `animate:` directive. Put any HTML-only controls or browser services in the host, outside the scene.
 
 ## Transitions
